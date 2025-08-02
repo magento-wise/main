@@ -224,7 +224,7 @@ export class ApiKeyService {
       }
 
       console.log(`✅ ApiKeyService: Found ${data?.length || 0} keys for provider: ${provider}`);
-      return (data || []).map(key => ({ ...key, provider: 'youtube' }));
+      return data || [];
     } catch (error) {
       console.error(`❌ ApiKeyService: Exception fetching keys for ${provider}:`, error);
       throw error;

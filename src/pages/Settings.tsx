@@ -31,8 +31,8 @@ const Settings = () => {
 
         if (customerError) {
           console.error('Error loading customer settings:', customerError);
-        } else if (customer) {
-          // Customer exists but no timezone field - can be ignored for now
+        } else if (customer?.timezone) {
+          setTimezone(customer.timezone);
         }
       } catch (error) {
         console.error('Error loading settings:', error);
@@ -50,10 +50,10 @@ const Settings = () => {
 
     setIsSaving(true);
     try {
-      // Update customer record with new timezone (field not implemented yet)
+      // Update customer record with new timezone
       const { error } = await supabase
         .from('customers')
-        .update({ updated_at: new Date().toISOString() })
+        .update({ timezone: newTimezone })
         .eq('user_id', user.id);
 
       if (error) {

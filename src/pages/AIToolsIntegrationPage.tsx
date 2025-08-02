@@ -19,7 +19,6 @@ import {
   Plus
 } from 'lucide-react';
 import { UserYouTubeApiKeyManager } from '@/components/admin/youtube/UserYouTubeApiKeyManager';
-import { ComprehensiveApiKeyManager } from '@/components/settings/ComprehensiveApiKeyManager';
 
 interface IntegrationService {
   id: string;
@@ -312,7 +311,27 @@ export default function AIToolsIntegrationPage() {
           </TabsContent>
 
           <TabsContent value="api-keys">
-            <ComprehensiveApiKeyManager />
+            <Card className="bg-white/5 backdrop-blur-md border-white/10">
+              <CardHeader>
+                <CardTitle className="text-white">API Key Management</CardTitle>
+                <CardDescription className="text-gray-300">
+                  Manage all your API keys for different services in one place
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-12">
+                  <Key className="w-16 h-16 text-gray-500 mx-auto mb-4" />
+                  <h3 className="text-xl font-semibold text-white mb-2">API Key Management</h3>
+                  <p className="text-gray-400 mb-6">
+                    Centralized API key management coming soon. For now, manage YouTube keys in the YouTube tab.
+                  </p>
+                  <Button className="bg-blue-600 hover:bg-blue-700">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add API Key
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="usage">

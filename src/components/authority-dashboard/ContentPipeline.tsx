@@ -15,8 +15,7 @@ import {
   Star, Trophy, Flame, Timer, Target, ArrowRight,
   Clock, TrendingUp, PlayCircle, Check, X, CheckSquare,
   Square, ChevronDown, History, BarChart3, Loader2,
-  Shuffle, FastForward, Activity, Settings, Image as ImageIcon,
-  Palette
+  Shuffle, FastForward, Activity, Settings, Image as ImageIcon
 } from 'lucide-react';
 
 interface Article {
@@ -178,7 +177,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
     if (bannerDiff > 0) {
       toast({
-        title: "Banner Creation Started",
+        title: "🎨 Banner Creation Started",
         description: `${bannerDiff} articles started banner generation.`,
         variant: "default"
       });
@@ -1131,13 +1130,13 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       )
     },
     'banner_approval': {
-              name: 'Awaiting Banner Approval',
+      name: '🎨 Awaiting Banner Approval',
       color: 'border-purple-500/30 bg-purple-500/5',
       icon: ImageIcon,
       items: localArticles.filter(article => article.workflow_stage === 'banner_approval')
     },
     'enhancement': {
-              name: 'Enhancement',
+      name: '🎨 Enhancement',
       color: 'border-pink-500/30 bg-pink-500/5',
       icon: Sparkles,
       items: localArticles.filter(article => article.status === 'draft')
@@ -1560,8 +1559,8 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                   )}
                   {currentStreak >= 7 && (
                     <p className="text-sm text-red-300 flex items-center gap-2 font-medium">
-                      <Flame className="h-4 w-4 inline mr-1" />
-                      Streak bonus: +20 XP
+                      <Flame className="w-4 h-4" />
+                      🔥 Streak bonus: +20 XP
                     </p>
                   )}
                   
@@ -1863,7 +1862,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
           {/* Pipeline Grid */}
           <div 
-            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 pipeline-grid gap-4 p-6 rounded-lg transition-all duration-500 ${
+            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-4 p-6 rounded-lg transition-all duration-500 ${
               focusedStage === 'review' ? 'bg-orange-500/10 border border-orange-500/20' :
               focusedStage === 'final_approval' ? 'bg-yellow-500/10 border border-yellow-500/20' :
               focusedStage === 'banner_approval' ? 'bg-purple-500/10 border border-purple-500/20' :
@@ -1885,7 +1884,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                   aria-label={`${stage.name} stage with ${stage.items.length} items`}
                 >
                   {/* Stage Header */}
-                  <Card className={`${stage.color} border pipeline-card transition-all duration-300 hover:shadow-lg hover:scale-[1.02] transform-gpu hc-mode:border-hc-border ${stageKey === focusedStage ? 'border-[3px] border-white shadow-glow' : ''}`}>
+                  <Card className={`${stage.color} border transition-all duration-300 hover:shadow-lg hover:scale-[1.02] transform-gpu hc-mode:border-hc-border ${stageKey === focusedStage ? 'border-[3px] border-white shadow-glow' : ''}`}>
                     <CardHeader className="p-5">
                       <CardTitle className="text-base font-bold text-white flex items-center justify-between hc-mode:text-hc-text">
                         <div className="flex items-center gap-3">

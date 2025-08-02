@@ -13,8 +13,7 @@ import {
   Save, Palette, Sparkles, Settings, Eye, Brush, TestTube, 
   BarChart3, Key, Upload, Download, RefreshCw, Star,
   Clock, CheckCircle, AlertCircle, TrendingUp, Zap,
-  Image as ImageIcon, Target, Shield, Globe,
-  Lightbulb, Rocket, Gem
+  Image as ImageIcon, Target, Shield, Globe
 } from 'lucide-react';
 import { useBannerSettings, UserBannerSettings } from '@/hooks/useBannerSettings';
 import { useBannerPreviewLimits } from '@/hooks/useBannerPreviewLimits';
@@ -588,9 +587,7 @@ const ComprehensiveBannerSettingsManager: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <span className="mr-2">
-                    <Palette className="h-4 w-4" />
-                  </span>
+                  <span className="mr-2">🎨</span>
                   Generate Sample Banner ({(limits?.previews_limit || 1) - (limits?.previews_used || 0)} remaining)
                 </>
               )}
@@ -598,8 +595,7 @@ const ComprehensiveBannerSettingsManager: React.FC = () => {
             
             {!limits?.can_preview && (
               <p className="text-sm text-gray-400 mt-2">
-                <Lightbulb className="h-4 w-4 inline mr-1" />
-                This preview doesn't count toward your article limits
+                💡 This preview doesn't count toward your article limits
               </p>
             )}
           </div>
@@ -655,14 +651,10 @@ const ComprehensiveBannerSettingsManager: React.FC = () => {
               </div>
 
               <div className="mt-4 text-center">
-                <p className="text-gray-400 mb-2">
-                  <Rocket className="h-4 w-4 inline mr-1" />
-                  Want unlimited previews?
-                </p>
+                <p className="text-gray-400 mb-2">🚀 Want unlimited previews?</p>
                 <div className="flex gap-2 justify-center">
                   <Button variant="outline" className="border-purple-500/30 text-purple-300 hover:bg-purple-500/10">
-                    <Gem className="h-4 w-4 inline mr-1" />
-                    Upgrade to Pro
+                    💎 Upgrade to Pro
                   </Button>
                   <Button 
                     variant="outline" 
@@ -745,10 +737,7 @@ const ComprehensiveBannerSettingsManager: React.FC = () => {
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-white font-medium">○ Your OpenAI API Key (Unlimited)</span>
-                    <Badge className="bg-purple-600/20 text-purple-300 border-purple-500/30">
-                      <Gem className="h-4 w-4 inline mr-1" />
-                      PRO FEATURE
-                    </Badge>
+                    <Badge className="bg-purple-600/20 text-purple-300 border-purple-500/30">💎 PRO FEATURE</Badge>
                   </div>
                   <ul className="text-sm text-gray-300 mt-1 space-y-1">
                     <li>• Unlimited banner generation</li>

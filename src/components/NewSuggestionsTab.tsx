@@ -1,628 +1,619 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { 
-  TrendingUp, 
-  RefreshCw, 
-  CheckCircle, 
-  XCircle, 
-  PlayCircle, 
-  Clock, 
-  Eye, 
-  Star,
-  Zap,
-  Target,
-  Users,
-  Calendar,
-  Info,
-  ExternalLink,
-  ThumbsUp,
-  ThumbsDown,
-  MessageSquare,
-  BarChart3
-} from 'lucide-react';
+import { enforcePromptInApprovalFlow } from '@/lib/prompt-system/approval-integration';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from '@/hooks/use-toast';
-import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload, RotateCcw, Copy, Clipboard, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { formatVideoDuration } from '@/utils/timeFormat';
+import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
+import { BulkActionBar } from '@/components/bulk/BulkActionBar';
+import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
+import { useBulkActions } from '@/hooks/useBulkActions';
+import { showErrorToast, showSuccessToast } from '@/utils/toastUtils';
+import { useProcessingContext } from '@/contexts/ProcessingContext';
+
 
 interface ArticlePreview {
   id: string;
+  video_id: string;
   video_title: string;
-  summary: string;
-  channel_name: string;
   video_url: string;
-  youtube_thumbnail_url?: string;
-  status: string;
+  channel_name: string;
+  video_duration: string;
+  summary: string;
+  strategic_fit: string;
+  strategic_value: string;
   created_at: string;
-  updated_at: string;
   user_id: string;
   customer_id: string;
-  video_id?: string;
-  video_duration?: string;
-  suggested_title?: string;
-  strategic_fit?: string;
-  strategic_value?: string;
-  client_feedback?: string;
   youtube_upload_date?: string;
+  youtube_thumbnail_url?: string;
   youtube_view_count?: number;
   youtube_data_fetched_at?: string;
+  suggested_title: string;
+  client_feedback?: string;
+  video_uuid?: string;
+  status: string;
   generation_article_id?: string;
   moved_to_generation_at?: string;
-  approved_at?: string;
-  rejected_at?: string;
-  featured_image_url?: string;
-  seo_keywords?: string[];
-  content_quality_score?: number;
-  engagement_potential?: number;
-  monetization_potential?: number;
-  estimated_read_time?: number;
-  priority?: number;
 }
 
-interface NewSuggestionsTabProps {
-  viewMode?: 'grid' | 'list' | 'compact';
+interface NewSuggestionsContentProps {
+  viewMode?: 'grid' | 'list';
 }
 
-export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode = 'grid' }) => {
-  const { user } = useAuth();
-  const [previews, setPreviews] = useState<ArticlePreview[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'high_priority' | 'recent' | 'quality'>('all');
-  const [sortBy, setSortBy] = useState<'date' | 'priority' | 'quality' | 'engagement'>('date');
-  const [selectedPreviews, setSelectedPreviews] = useState<Set<string>>(new Set());
-  const [bulkAction, setBulkAction] = useState<'approve' | 'reject' | null>(null);
+const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid' }) => {
+  const queryClient = useQueryClient();
+  const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
+  const [approvingId, setApprovingId] = React.useState<string | null>(null);
+  const [processingIds, setProcessingIds] = React.useState<Set<string>>(new Set()); // Track processing articles
+  const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
+  const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
+  const { addProcessingArticle } = useProcessingContext();
 
-  useEffect(() => {
-    fetchPreviews();
-  }, [user]);
+  // Fetch pending article previews
+  const { data: previews = [], isLoading, refetch } = useQuery({
+    queryKey: ['new-suggestions'],
+    queryFn: async () => {
+      console.log('🔄 NewSuggestionsTab: Refetching data...')
+      // Get article previews with YouTube metadata
+      const currentUser = (await supabase.auth.getUser()).data.user;
+      console.log('🔍 NewSuggestionsTab: Current user ID:', currentUser?.id);
+      
+      // First, let's check what previews exist in the database
+      const { data: allPreviews, error: allPreviewsError } = await supabase
+        .from('article_previews')
+        .select('id, user_id, customer_id, status, created_at, video_title')
+        .order('created_at', { ascending: false })
+        .limit(10);
 
-  const fetchPreviews = async () => {
-    if (!user) return;
+      console.log('🔍 NewSuggestionsTab: All previews in DB:', allPreviews?.length, 'error:', allPreviewsError);
+      console.log('🔍 NewSuggestionsTab: Sample previews:', allPreviews?.slice(0, 3));
 
-    try {
-      setLoading(true);
+      // Query only pending previews - approved previews should not be shown here
       const { data, error } = await supabase
         .from('article_previews')
-        .select('*')
-        .eq('user_id', user.id)
+        .select(`
+          id,
+          video_id,
+          suggested_title,
+          summary,
+          strategic_value,
+          strategic_fit,
+          client_feedback,
+          created_at,
+          user_id,
+          customer_id,
+          video_duration,
+          channel_name,
+          video_title,
+          video_url,
+          video_uuid,
+          status,
+          youtube_upload_date,
+          youtube_thumbnail_url,
+          youtube_view_count,
+          youtube_data_fetched_at,
+          generation_article_id,
+          moved_to_generation_at
+        `)
+        .eq('user_id', currentUser?.id)
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
-      if (error) {
-        console.error('Error fetching previews:', error);
-        toast({
-          title: "Error",
-          description: "Failed to load new suggestions",
-          variant: "destructive"
-        });
-        return;
-      }
+      console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
 
-      setPreviews(data || []);
-    } catch (error) {
-      console.error('Error fetching previews:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load new suggestions",
-        variant: "destructive"
+      if (error) throw error;
+
+      // Only show pending previews - approved previews should not be shown here
+      const filteredData = (data as ArticlePreview[]).filter(preview => {
+        // Only include pending previews
+        return preview.status === 'pending';
       });
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  const handleApprove = async (previewId: string) => {
-    try {
-      const { error } = await supabase
+      console.log('🔍 NewSuggestionsTab: Filtered data:', filteredData.length);
+
+      // NOTE: Removed YouTube API calls to avoid dependency on invalid API keys
+      // The system will work with existing YouTube data or use fallback thumbnails
+      
+      // Check if any processing articles are now complete
+      const currentProcessingIds = Array.from(processingIds);
+      if (currentProcessingIds.length > 0) {
+        // Check if these articles have completed generation and moved to awaiting_final_approval
+        const { data: completedArticles } = await supabase
+          .from('articles')
+          .select('preview_id, content, workflow_stage')
+          .in('preview_id', currentProcessingIds)
+          .eq('workflow_stage', 'awaiting_final_approval') // Check for final completion stage
+          .not('content', 'is', null)
+          .neq('content', '');
+
+        if (completedArticles && completedArticles.length > 0) {
+          const newlyCompletedIds = completedArticles.map(article => article.preview_id);
+          
+          // Mark these as completed (they'll disappear in 1 second)
+          setCompletedIds(prev => new Set([...prev, ...newlyCompletedIds]));
+          
+          // Remove them from processing state after 1 second delay
+          setTimeout(() => {
+            setProcessingIds(prev => {
+              const updated = new Set(prev);
+              newlyCompletedIds.forEach(id => updated.delete(id));
+              return updated;
+            });
+            
+            // Filter out completed articles after the 1-second delay
+            return filteredData.filter(preview => 
+              !newlyCompletedIds.includes(preview.id)
+            );
+          }, 1000);
+        }
+      }
+      
+      return filteredData.filter(preview => 
+        !completedIds.has(preview.id)
+      );
+    },
+    refetchInterval: 3000, // Check every 3 seconds for completion status
+  });
+
+  // Approve preview mutation
+  const approveMutation = useMutation({
+    mutationFn: async (previewId: string) => {
+      setApprovingId(previewId);
+      const { data: preview } = await supabase
         .from('article_previews')
-        .update({ 
-          status: 'approved',
-          approved_at: new Date().toISOString()
-        })
-        .eq('id', previewId);
+        .select('suggested_title, customer_id, user_id')
+        .eq('id', previewId)
+        .single();
 
-      if (error) {
-        console.error('Error approving preview:', error);
-        toast({
-          title: "Error",
-          description: "Failed to approve suggestion",
-          variant: "destructive"
-        });
-        return;
+      if (!preview) throw new Error('Preview not found');
+
+      // 🚀 HIERARCHICAL PROMPT ENFORCEMENT
+      try {
+        const userSettings = preview; // Use preview data as user settings
+        const enforcedPrompt = await enforcePromptInApprovalFlow(
+          userSettings, 
+          '', // No transcript for approval
+          'suggestions-tab-approval'
+        );
+        console.log('✅ Hierarchical prompt enforced for approval');
+      } catch (enforcementError) {
+        console.error('🛑 Prompt enforcement failed:', enforcementError);
+        throw new Error('Prompt enforcement validation failed. Cannot proceed with approval.');
       }
 
-      toast({
-        title: "Success",
-        description: "Suggestion approved successfully",
+      // Use the standalone approval function that avoids trigger issues
+      const { data: result, error: rpcError } = await supabase.rpc('approve_preview_standalone', {
+        p_preview_id: previewId
       });
 
-      // Refresh the list
-      fetchPreviews();
-    } catch (error) {
+      if (rpcError) {
+        console.error('🔧 Direct approval error:', rpcError);
+        throw rpcError;
+      }
+
+      return { previewId, title: preview.suggested_title, preview };
+    },
+    onSuccess: (data) => {
+      setApprovingId(null);
+      // Add to processing state instead of immediately removing from view
+      setProcessingIds(prev => new Set([...prev, data.previewId]));
+      
+      // Don't invalidate immediately - let the article stay visible with processing animation
+      // queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
+      
+      // Show success toast with enhanced message
+      showSuccessToast(
+        'Article Approved! 🎉',
+        "We're generating your full article now. Watch for the blinking indicator!"
+      );
+      
+      // Add to processing context immediately to show Live Processing Card
+      addProcessingArticle(data.previewId, data.title, data.previewId, data.preview.customer_id);
+    },
+    onError: (error) => {
+      setApprovingId(null);
       console.error('Error approving preview:', error);
-      toast({
-        title: "Error",
-        description: "Failed to approve suggestion",
-        variant: "destructive"
-      });
-    }
-  };
+      showErrorToast('Failed to approve article', error.message);
+    },
+  });
 
-  const handleReject = async (previewId: string) => {
-    try {
+  // Reject preview mutation
+  const rejectMutation = useMutation({
+    mutationFn: async (previewId: string) => {
       const { error } = await supabase
         .from('article_previews')
-        .update({ 
+        .update({
           status: 'rejected',
-          rejected_at: new Date().toISOString()
+          rejected_at: new Date().toISOString(),
         })
         .eq('id', previewId);
 
-      if (error) {
-        console.error('Error rejecting preview:', error);
-        toast({
-          title: "Error",
-          description: "Failed to reject suggestion",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      toast({
-        title: "Success",
-        description: "Suggestion rejected successfully",
-      });
-
-      // Refresh the list
-      fetchPreviews();
-    } catch (error) {
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
+      toast.success('Article preview rejected');
+    },
+    onError: (error) => {
       console.error('Error rejecting preview:', error);
-      toast({
-        title: "Error",
-        description: "Failed to reject suggestion",
-        variant: "destructive"
+      toast.error('Failed to reject article preview');
+    },
+  });
+
+  const toggleExpanded = (previewId: string) => {
+    const newExpanded = new Set(expandedCards);
+    if (newExpanded.has(previewId)) {
+      newExpanded.delete(previewId);
+    } else {
+      newExpanded.add(previewId);
+    }
+    setExpandedCards(newExpanded);
+  };
+
+  const copyPreviewId = async (previewId: string) => {
+    try {
+      await navigator.clipboard.writeText(previewId);
+      toast.success('Preview ID copied to clipboard!', {
+        description: 'You can now use this ID in the Manual Article Generator'
       });
+    } catch (error) {
+      console.error('Failed to copy preview ID:', error);
+      toast.error('Failed to copy Preview ID');
     }
   };
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchPreviews();
-    setRefreshing(false);
+  const formatDuration = (duration: string) => {
+    return formatVideoDuration(duration);
   };
 
-  const getPriorityColor = (priority: number) => {
-    if (priority >= 8) return 'bg-red-500 text-white';
-    if (priority >= 6) return 'bg-orange-500 text-white';
-    if (priority >= 4) return 'bg-yellow-500 text-white';
-    return 'bg-gray-500 text-white';
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString();
   };
 
-  const getQualityColor = (score: number) => {
-    if (score >= 8) return 'text-green-600';
-    if (score >= 6) return 'text-yellow-600';
-    return 'text-red-600';
-  };
-
-  const getEngagementColor = (potential: number) => {
-    if (potential >= 8) return 'text-green-600';
-    if (potential >= 6) return 'text-yellow-600';
-    return 'text-red-600';
-  };
-
-  const getBusinessPriorityColor = (priority: number) => {
-    if (priority >= 8) return 'bg-gradient-to-r from-red-500 to-pink-500';
-    if (priority >= 6) return 'bg-gradient-to-r from-orange-500 to-red-500';
-    if (priority >= 4) return 'bg-gradient-to-r from-yellow-500 to-orange-500';
-    return 'bg-gradient-to-r from-gray-500 to-gray-600';
-  };
-
-  const calculateReadTime = (summary: string, videoDuration?: string): number => {
-    const wordsPerMinute = 200;
-    const wordCount = summary.split(' ').length;
-    const baseReadTime = Math.ceil(wordCount / wordsPerMinute);
-    
-    if (videoDuration) {
-      const videoMinutes = parseVideoDuration(videoDuration);
-      return Math.max(baseReadTime, Math.ceil(videoMinutes / 2));
-    }
-    
-    return baseReadTime;
-  };
-
-  const parseVideoDuration = (duration: string): number => {
-    const match = duration.match(/(\d+):(\d+)/);
-    if (match) {
-      const minutes = parseInt(match[1]);
-      const seconds = parseInt(match[2]);
-      return minutes + seconds / 60;
-    }
-    return 0;
-  };
-
-  const calculateQualityScore = (preview: ArticlePreview): number => {
-    let score = 5; // Base score
-    
-    // Add points for having strategic fit
-    if (preview.strategic_fit) score += 1;
-    
-    // Add points for having strategic value
-    if (preview.strategic_value) score += 1;
-    
-    // Add points for having a suggested title
-    if (preview.suggested_title) score += 1;
-    
-    // Add points for having a thumbnail
-    if (preview.youtube_thumbnail_url) score += 1;
-    
-    // Add points for having video duration
-    if (preview.video_duration) score += 1;
-    
-    return Math.min(score, 10);
-  };
-
-  const calculateEngagementPotential = (preview: ArticlePreview): number => {
-    let potential = 5; // Base potential
-    
-    // Add potential for having view count
-    if (preview.youtube_view_count && preview.youtube_view_count > 1000) potential += 2;
-    
-    // Add potential for having strategic fit
-    if (preview.strategic_fit) potential += 1;
-    
-    // Add potential for having a good summary length
-    if (preview.summary && preview.summary.length > 200) potential += 1;
-    
-    // Add potential for having a suggested title
-    if (preview.suggested_title) potential += 1;
-    
-    return Math.min(potential, 10);
-  };
-
-  const calculateBusinessPriorityScore = (preview: ArticlePreview): number => {
-    let priority = 5; // Base priority
-    
-    // Add priority for high quality score
-    const qualityScore = calculateQualityScore(preview);
-    if (qualityScore >= 8) priority += 2;
-    else if (qualityScore >= 6) priority += 1;
-    
-    // Add priority for high engagement potential
-    const engagementPotential = calculateEngagementPotential(preview);
-    if (engagementPotential >= 8) priority += 2;
-    else if (engagementPotential >= 6) priority += 1;
-    
-    // Add priority for having strategic fit
-    if (preview.strategic_fit) priority += 1;
-    
-    // Add priority for recent content
-    const daysSinceCreation = (Date.now() - new Date(preview.created_at).getTime()) / (1000 * 60 * 60 * 24);
-    if (daysSinceCreation <= 1) priority += 1;
-    else if (daysSinceCreation <= 3) priority += 0.5;
-    
-    return Math.min(priority, 10);
-  };
-
-  const extractVideoId = (url: string): string | null => {
-    const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/);
-    return match ? match[1] : null;
-  };
-
-  // Filter and sort previews
-  const filteredAndSortedPreviews = previews
-    .filter(preview => {
-      const matchesSearch = 
-        preview.video_title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        preview.channel_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        preview.summary.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (preview.suggested_title && preview.suggested_title.toLowerCase().includes(searchTerm.toLowerCase()));
-
-      if (!matchesSearch) return false;
-
-      switch (selectedFilter) {
-        case 'high_priority':
-          return calculateBusinessPriorityScore(preview) >= 7;
-        case 'recent':
-          const daysSinceCreation = (Date.now() - new Date(preview.created_at).getTime()) / (1000 * 60 * 60 * 24);
-          return daysSinceCreation <= 1;
-        case 'quality':
-          return calculateQualityScore(preview) >= 7;
-        default:
-          return true;
-      }
-    })
-    .sort((a, b) => {
-      switch (sortBy) {
-        case 'priority':
-          return calculateBusinessPriorityScore(b) - calculateBusinessPriorityScore(a);
-        case 'quality':
-          return calculateQualityScore(b) - calculateQualityScore(a);
-        case 'engagement':
-          return calculateEngagementPotential(b) - calculateEngagementPotential(a);
-        default:
-          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      }
-    });
-
-  if (loading) {
+  if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="flex items-center space-x-2">
-          <RefreshCw className="h-5 w-5 animate-spin text-blue-500" />
-          <span className="text-gray-600">Loading new suggestions...</span>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-foreground">New Suggestions</h3>
+          <Badge variant="secondary">Loading...</Badge>
+        </div>
+        <div className="grid gap-4">
+          {[1, 2, 3].map((i) => (
+            <Card key={i} className="animate-pulse">
+              <CardHeader>
+                <div className="h-4 bg-muted rounded w-3/4"></div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="h-3 bg-muted rounded w-full"></div>
+                  <div className="h-3 bg-muted rounded w-2/3"></div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </div>
     );
   }
 
+  const allPreviewIds = previews.map(p => p.id);
+
   return (
-    <div className="space-y-6">
-      {/* Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <TrendingUp className="h-6 w-6 text-blue-600" />
-            New Suggestions
-          </h2>
-          <p className="text-gray-600 mt-1">
-            {filteredAndSortedPreviews.length} suggestions available for review
-          </p>
+    <div className="space-y-4">
+      {/* Header with Bulk Select All */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+            <h3 className="text-lg font-semibold text-muted-foreground">New Suggestions</h3>
+          {previews.length > 0 && (
+            <BulkSelectAllCheckbox allIds={allPreviewIds} />
+          )}
         </div>
-        
         <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="flex items-center gap-2"
-          >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <Badge variant="secondary" className="bg-accent/20 text-accent-foreground border-accent/30">
+            {previews.length} suggestions
+          </Badge>
         </div>
       </div>
 
-      {/* Filters and Search */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row gap-4">
-          {/* Search */}
-          <div className="flex-1">
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Search by title, channel or content..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-4 py-3 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-              />
-              <Eye className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+      {previews.length === 0 ? (
+        <Card className="text-center py-8">
+          <CardContent>
+            <div className="flex flex-col items-center space-y-4">
+              <Play className="h-12 w-12 text-muted-foreground" />
+              <div>
+                <h4 className="text-lg font-medium text-foreground">No new suggestions</h4>
+                <p className="text-sm text-muted-foreground">
+                  Article previews and approved suggestions waiting for generation will appear here
+                </p>
+              </div>
             </div>
-          </div>
+          </CardContent>
+        </Card>
+              ) : (
+          <div className="w-full">
+           {/* Content Grid */}
+           {!isLoading && previews.length > 0 && (
+             <div className="w-full">
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-6">
+              {previews.map((preview) => {
+                const isProcessing = processingIds.has(preview.id);
+                const isCompleted = completedIds.has(preview.id);
+                const isExpanded = expandedCards.has(preview.id);
 
-          {/* Filters */}
-          <div className="flex flex-wrap gap-3">
-            <select
-              value={selectedFilter}
-              onChange={(e) => setSelectedFilter(e.target.value as any)}
-              className="px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 bg-white"
-            >
-              <option value="all">All Suggestions</option>
-              <option value="high_priority">High Priority</option>
-              <option value="recent">Recent (24 hours)</option>
-              <option value="quality">High Quality</option>
-            </select>
-
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 bg-white"
-            >
-              <option value="date">Sort by Date</option>
-              <option value="priority">Sort by Priority</option>
-              <option value="quality">Sort by Quality</option>
-              <option value="engagement">Sort by Potential</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Content Cards */}
-      <div className="w-full overflow-hidden">
-        {filteredAndSortedPreviews.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="mx-auto w-20 h-20 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full flex items-center justify-center mb-6">
-              <Info className="h-10 w-10 text-blue-500" />
-            </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-3">No New Suggestions</h3>
-            <p className="text-gray-600 max-w-md mx-auto">No new suggestions found for review at this time. Check back later or trigger a manual scan.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredAndSortedPreviews.map((preview) => {
-              const qualityScore = calculateQualityScore(preview);
-              const engagementPotential = calculateEngagementPotential(preview);
-              const businessPriority = calculateBusinessPriorityScore(preview);
-              const readTime = calculateReadTime(preview.summary, preview.video_duration);
-
-              return (
-                <Card key={preview.id} className="group hover:shadow-xl transition-all duration-300 border border-gray-200 bg-white overflow-hidden transform hover:-translate-y-1">
-                  {/* Enhanced Card Header */}
-                  <div className="p-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-                        <span className="text-sm font-semibold text-green-700">Ready for Review</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge className={`${getBusinessPriorityColor(businessPriority)} text-white text-xs px-2 py-1`}>
-                          Priority {Math.round(businessPriority)}
-                        </Badge>
-                        <span className="text-xs text-gray-500">
-                          {new Date(preview.created_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
-                    <CardTitle className="text-lg font-bold text-gray-900 line-clamp-2 leading-tight mb-2">
-                      {preview.suggested_title || preview.video_title}
-                    </CardTitle>
-                    
-                    {/* Quality Metrics */}
-                    <div className="flex items-center gap-4 text-xs">
-                      <div className="flex items-center gap-1">
-                        <Star className="h-3 w-3 text-yellow-500" />
-                        <span className={`font-medium ${getQualityColor(qualityScore)}`}>
-                          Quality: {qualityScore}/10
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Zap className="h-3 w-3 text-blue-500" />
-                        <span className={`font-medium ${getEngagementColor(engagementPotential)}`}>
-                          Potential: {engagementPotential}/10
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Clock className="h-3 w-3 text-gray-500" />
-                        <span className="text-gray-600">{readTime} min read</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Enhanced Card Content */}
-                  <CardContent className="p-6">
-                    {/* Video Thumbnail with Enhanced Overlay */}
-                    <div className="relative mb-6 rounded-xl overflow-hidden bg-gray-100 shadow-lg">
-                      {preview.youtube_thumbnail_url ? (
-                        <img
-                          src={preview.youtube_thumbnail_url}
-                          alt={preview.video_title}
-                          className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
-                          onError={(e) => {
-                            const videoId = extractVideoId(preview.video_url);
-                            if (videoId) {
-                              e.currentTarget.src = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
-                            } else {
-                              e.currentTarget.src = '/placeholder.svg';
-                            }
-                          }}
-                        />
-                      ) : preview.video_url ? (
-                        <img
-                          src={`https://img.youtube.com/vi/${extractVideoId(preview.video_url)}/mqdefault.jpg`}
-                          alt={preview.video_title}
-                          className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
-                          onError={(e) => {
-                            e.currentTarget.src = '/placeholder.svg';
-                          }}
-                        />
-                      ) : (
-                        <div className="w-full h-48 bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
-                          <PlayCircle className="h-16 w-16 text-gray-400" />
+                return (
+                                     <Card 
+                     key={preview.id} 
+                     className="w-full h-fit border border-[#2C2F38] bg-[#1A1D26] hover:border-[#3B82F6] transition-all duration-300 shadow-lg hover:shadow-xl"
+                   >
+                    <CardHeader>
+                      {/* Processing indicator overlay */}
+                      {isProcessing && !isCompleted && (
+                        <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-yellow-500/20 backdrop-blur-sm rounded-lg border border-orange-400/50 z-10 flex items-center justify-center">
+                          <div className="text-center">
+                            <div className="flex items-center justify-center mb-2 space-x-1">
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
+                              <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                            </div>
+                            <p className="text-orange-200 text-sm font-medium">🚀 Generating Full Article...</p>
+                            <p className="text-orange-300 text-xs mt-1">This may take a few minutes</p>
+                          </div>
                         </div>
                       )}
                       
-                      {/* Enhanced YouTube Play Button Overlay */}
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <div className="w-20 h-20 bg-red-600 rounded-full flex items-center justify-center shadow-2xl transform scale-90 group-hover:scale-100 transition-transform duration-300">
-                          <PlayCircle className="h-10 w-10 text-white fill-current" />
-                        </div>
-                      </div>
-                      
-                      {/* Enhanced Duration Badge */}
-                      {preview.video_duration && (
-                        <div className="absolute bottom-3 right-3 bg-black/80 text-white text-xs px-3 py-1.5 rounded-full font-medium backdrop-blur-sm">
-                          {preview.video_duration}
+                      {isCompleted && (
+                        <div className="absolute inset-0 bg-gradient-to-r from-green-500/20 to-blue-500/20 backdrop-blur-sm rounded-lg border border-green-400/50 z-10 flex items-center justify-center">
+                          <div className="text-center">
+                            <div className="flex items-center justify-center mb-2">
+                              <div className="w-4 h-4 bg-green-400 rounded-full flex items-center justify-center">
+                                <Check className="w-2 h-2 text-green-900" />
+                              </div>
+                            </div>
+                            <p className="text-green-200 text-sm font-medium">✅ Article Ready!</p>
+                            <p className="text-green-300 text-xs mt-1">Moving to next stage...</p>
+                          </div>
                         </div>
                       )}
-
-                      {/* Channel Badge */}
-                      <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-gray-800 text-xs px-3 py-1.5 rounded-full font-medium">
-                        {preview.channel_name}
-                      </div>
-                    </div>
-
-                    {/* Original Video Details */}
-                    <div className="mb-4">
-                      <div className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Original Video</div>
-                      <div className="text-sm text-gray-800 font-medium leading-relaxed">{preview.video_title}</div>
-                    </div>
-
-                    {/* Enhanced Summary Section */}
-                    <div className="mb-4">
-                      <div className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Summary</div>
-                      <p className="text-sm text-gray-700 leading-relaxed line-clamp-3">
-                        {preview.summary}
-                      </p>
-                      <button className="text-xs text-blue-600 hover:text-blue-800 font-medium mt-2 flex items-center gap-1 transition-colors duration-200">
-                        <Eye className="h-3 w-3" />
-                        Show More
-                      </button>
-                    </div>
-
-                    {/* Enhanced Strategic Fit Section */}
-                    {preview.strategic_fit && (
-                      <div className="mb-4">
-                        <div className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Strategic Fit</div>
-                        <div className="flex flex-wrap gap-2">
-                          <Badge className="bg-gradient-to-r from-blue-500 to-blue-600 text-white text-xs px-3 py-1.5 font-medium">
-                            {preview.strategic_fit}
-                          </Badge>
+                      
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1 space-y-3">
+                          {/* YouTube Thumbnail */}
+                          {preview.video_id && (
+                            <div className="relative w-full">
+                              <img 
+                                src={`https://img.youtube.com/vi/${preview.video_id}/maxresdefault.jpg`}
+                                alt="YouTube thumbnail"
+                                className="w-full h-32 object-cover rounded-lg"
+                                onError={(e) => {
+                                  // Fallback to lower resolution if maxresdefault fails
+                                  e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`;
+                                }}
+                              />
+                              <button
+                                onClick={() => window.open(`https://www.youtube.com/watch?v=${preview.video_id}`, '_blank')}
+                                className="absolute top-2 right-2 bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1 rounded-full transition-colors duration-200 cursor-pointer flex items-center gap-1"
+                                title="Click to open YouTube video"
+                              >
+                                <Play className="h-3 w-3" />
+                                YouTube
+                              </button>
+                            </div>
+                          )}
+                          
+                          {/* Title with Checkbox */}
+                          <div className="flex items-start gap-3">
+                            <BulkSelectionCheckbox 
+                              itemId={preview.id} 
+                              variant="list"
+                              className="flex-shrink-0 mt-1"
+                            />
+                            <div className="flex-1">
+                              <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
+                                {preview.video_title}
+                              </CardTitle>
+                              {/* Status Badge */}
+                              <div className="flex items-center gap-2 mt-1">
+                                {preview.status === 'pending' && (
+                                  <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 text-xs">
+                                    Pending Review
+                                  </Badge>
+                                )}
+                                {preview.status === 'approved' && !preview.generation_article_id && (
+                                  <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs animate-pulse">
+                                    Approved - Waiting for Generation
+                                  </Badge>
+                                )}
+                                {preview.status === 'approved' && preview.generation_article_id && (
+                                  <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
+                                    Article Generated
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          
+                           <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
+                              <div className="flex items-center space-x-1">
+                                <Play className="h-3 w-3" />
+                                <span>{preview.channel_name}</span>
+                              </div>
+                              <div className="flex items-center space-x-1">
+                                <Clock className="h-3 w-3" />
+                                <span>{formatDuration(preview.video_duration)}</span>
+                              </div>
+                            </div>
+                            
+                            {/* Date Information - Two dates */}
+                            <div className="flex flex-col gap-1 text-xs text-[#A5A5A5]">
+                              <div className="flex items-center space-x-1">
+                                <Upload className="h-3 w-3" />
+                                <span>YouTube: {
+                                  preview.youtube_upload_date 
+                                    ? formatDate(preview.youtube_upload_date)
+                                    : 'Not available'
+                                }</span>
+                              </div>
+                              <div className="flex items-center space-x-1">
+                                <Calendar className="h-3 w-3" />
+                                <span>Preview: {formatDate(preview.created_at)}</span>
+                              </div>
+                            </div>
                         </div>
                       </div>
-                    )}
+                    </CardHeader>
 
-                    {/* Enhanced Strategic Value Section */}
-                    {preview.strategic_value && (
-                      <div className="mb-6">
-                        <div className="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">Strategic Value</div>
-                        <p className="text-sm text-gray-700 leading-relaxed">
-                          {preview.strategic_value}
+                    <CardContent className="space-y-4 p-5">
+                      {/* Summary */}
+                      <div>
+                        <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Summary</h5>
+                        <p className="text-sm text-[#DADADA] line-clamp-3">
+                          {preview.summary}
                         </p>
                       </div>
-                    )}
 
-                    {/* Enhanced Action Buttons */}
-                    <div className="flex gap-3 mb-4">
-                      <Button
-                        size="sm"
-                        onClick={() => handleApprove(preview.id)}
-                        className="flex-1 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold py-2.5 transition-all duration-200 transform hover:scale-105"
-                      >
-                        <CheckCircle className="h-4 w-4 mr-2" />
-                        Approve
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleReject(preview.id)}
-                        className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold py-2.5 transition-all duration-200"
-                      >
-                        <XCircle className="h-4 w-4 mr-2" />
-                        Reject
-                      </Button>
-                    </div>
+                      {/* Strategic Fit & Value */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <h5 className="text-sm font-semibold text-[#3B82F6] mb-1">Strategic Fit</h5>
+                          <p className="text-sm text-[#DADADA]">
+                            {preview.strategic_fit}
+                          </p>
+                        </div>
+                        <div>
+                          <h5 className="text-sm font-semibold text-[#22C55E] mb-1">Strategic Value</h5>
+                          <p className="text-sm text-[#DADADA]">
+                            {preview.strategic_value}
+                          </p>
+                        </div>
+                      </div>
 
-                    {/* Enhanced Footer */}
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
-                        <Calendar className="h-3 w-3" />
-                        <span>{new Date(preview.created_at).toLocaleDateString()}</span>
+                      {/* Script Summary (Collapsible) */}
+                      <Collapsible open={isExpanded} onOpenChange={() => toggleExpanded(preview.id)}>
+                        <CollapsibleTrigger className="flex items-center justify-between w-full text-left text-[#56CCF2] hover:underline">
+                          <h5 className="text-sm font-medium">Script Summary</h5>
+                          {isExpanded ? (
+                            <ChevronUp className="h-4 w-4 text-[#56CCF2]" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 text-[#56CCF2]" />
+                          )}
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="mt-2">
+                          <p className="text-sm text-[#DADADA]">
+                            {preview.summary} {/* Using summary as script summary for now */}
+                          </p>
+                        </CollapsibleContent>
+                      </Collapsible>
+
+                      {/* Action Buttons */}
+                      <div className="flex items-center justify-center gap-3 pt-4 border-t border-[#2C2F38]">
+                        {/* Debug info - show preview status */}
+                        <div className="text-xs text-gray-400 mb-2 w-full text-center">
+                          Status: {preview.status} | Processing: {isProcessing ? 'Yes' : 'No'} | Completed: {isCompleted ? 'Yes' : 'No'} | Is Pending: {preview.status === 'pending' ? 'Yes' : 'No'} | Has Generation: {preview.generation_article_id ? 'Yes' : 'No'}
+                        </div>
+                        
+                        {isProcessing && !isCompleted ? (
+                          // Show processing state instead of action buttons
+                          <div className="flex items-center justify-center gap-2 text-orange-400 py-2">
+                            <div className="flex space-x-1">
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                            </div>
+                            <span className="text-sm font-medium">Article Generation in Progress...</span>
+                          </div>
+                        ) : isCompleted ? (
+                          // Show completion state
+                          <div className="flex items-center justify-center gap-2 text-green-400 py-2">
+                            <Check className="w-4 h-4" />
+                            <span className="text-sm font-medium">Article Complete - Moving to next stage...</span>
+                          </div>
+                                ) : preview.status === 'pending' ? (
+          // Show normal action buttons for pending previews only
+          <>
+                            <Button
+                              onClick={() => approveMutation.mutate(preview.id)}
+                              disabled={approvingId === preview.id}
+                              size="default"
+                              className="h-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
+                            >
+                              {approvingId === preview.id ? (
+                                <>
+                                  <Zap className="h-4 w-4 mr-2 animate-spin" />
+                                  Approving...
+                                </>
+                              ) : (
+                                <>
+                                  <Check className="h-4 w-4 mr-2" />
+                                  Approve
+                                </>
+                              )}
+                            </Button>
+                            
+                            <Button
+                              onClick={() => rejectMutation.mutate(preview.id)}
+                              disabled={rejectMutation.isPending}
+                              size="default"
+                              className="h-10 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
+                              title="Reject and move to trash"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Reject
+                            </Button>
+
+                            <Button
+                              onClick={() => copyPreviewId(preview.id)}
+                              size="sm"
+                              variant="outline"
+                              className="h-9 border-gray-400 text-gray-300 hover:bg-gray-700 hover:text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
+                              title="Copy Preview ID for Manual Article Generator"
+                            >
+                              <Copy className="h-4 w-4 mr-2" />
+                              Copy ID
+                            </Button>
+                          </>
+                        ) : (
+                          // Show fallback for other statuses
+                          <div className="text-center text-gray-400 py-2">
+                            <span className="text-sm">Status: {preview.status}</span>
+                          </div>
+                        )}
                       </div>
-                      <div className="flex items-center gap-1">
-                        <BarChart3 className="h-3 w-3 text-gray-400" />
-                        <span className="text-xs text-gray-500">Article Generated</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                                         </CardContent>
+                   </Card>
+                 );
+               })}
+               </div>
+             </div>
+           )}
           </div>
         )}
-      </div>
+      
+      {/* Bulk Action Bar */}
+      <BulkActionBar
+        stage="New Suggestions"
+        onApprove={bulkApprove}
+        onReject={bulkReject}
+        onDelete={bulkDelete}
+        showMoveToNext={false}
+      />
     </div>
+  );
+};
+
+interface NewSuggestionsTabProps {
+  viewMode?: 'list' | 'grid';
+}
+
+export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode = 'grid' }) => {
+  return (
+    <BulkSelectionProvider>
+      <NewSuggestionsContent viewMode={viewMode} />
+    </BulkSelectionProvider>
   );
 };

@@ -44,7 +44,7 @@ export class AutomatedKeyRotationService {
       const detectionResult = await UnifiedYouTubeKeyDetector.getAllWorkingKeys();
       
       const sources = {
-        youtube_api_keys: detectionResult.totalKeys.filter(k => k.source === 'youtube_api_keys').length,
+        platform_api_keys: detectionResult.totalKeys.filter(k => k.source === 'platform_api_keys').length,
         customers: detectionResult.totalKeys.filter(k => k.source === 'customers').length
       };
       
@@ -96,8 +96,8 @@ export class AutomatedKeyRotationService {
         totalQuotaLimit: 0,
         rotationInProgress: false,
         lastRotationTime: Date.now(),
-        sources: { youtube_api_keys: 0, customers: 0 },
-        detectionSummary: { totalKeys: 0, activeKeys: 0, sources: { youtube_api_keys: 0, customers: 0 } },
+        sources: { platform_api_keys: 0, customers: 0 },
+        detectionSummary: { totalKeys: 0, activeKeys: 0, sources: { platform_api_keys: 0, customers: 0 } },
         diagnosticAlignment: { isAligned: false, consistencyPercentage: 0, recommendations: ['Detection failed'] }
       };
     }

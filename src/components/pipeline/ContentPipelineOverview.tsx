@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { RefreshCw, Search, Filter, Download, Settings, Eye, Edit, Globe, Calendar, AlertTriangle, Archive, Trophy } from 'lucide-react';
+import { RefreshCw, Search, Filter, Download, Settings, Eye, Edit, Globe, Calendar, AlertTriangle, Archive } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import PipelineStatsHeader from './PipelineStatsHeader';
@@ -396,10 +396,7 @@ const ContentPipelineOverview = () => {
 
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
           <CardHeader>
-            <CardTitle className="text-white">
-              <Trophy className="h-4 w-4 inline mr-1" />
-              Top Performing Channels
-            </CardTitle>
+            <CardTitle className="text-white">🏆 Top Performing Channels</CardTitle>
             <CardDescription className="text-gray-300">Based on quality and traffic</CardDescription>
           </CardHeader>
           <CardContent>

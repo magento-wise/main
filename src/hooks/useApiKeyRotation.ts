@@ -70,7 +70,7 @@ export function useApiKeyRotation(provider: string = 'youtube'): UseApiKeyRotati
       setLoading(true);
       setError(null);
       
-      const rotationStats = await ApiKeyRotationService.getRotationStats();
+      const rotationStats = await ApiKeyRotationService.getRotationStats(provider);
       setStats(rotationStats);
       
     } catch (err) {
@@ -84,7 +84,7 @@ export function useApiKeyRotation(provider: string = 'youtube'): UseApiKeyRotati
 
   const startBackgroundRotation = useCallback((rotationProvider: string = provider) => {
     try {
-      ApiKeyRotationService.startBackgroundRotation();
+      ApiKeyRotationService.startBackgroundRotation(rotationProvider);
       toast.success('Background API key rotation started');
       console.log(`✅ Started background rotation for ${rotationProvider}`);
       
@@ -115,13 +115,13 @@ export function useApiKeyRotation(provider: string = 'youtube'): UseApiKeyRotati
     setError(null);
     
     try {
-      const result = await ApiKeyRotationService.forceRotation();
+      const result = await ApiKeyRotationService.forceRotation(rotationProvider);
       
       if (result.success) {
-        toast.success(`API key rotated successfully`);
+        toast.success(`API key rotated successfully: ${result.fromKeyId?.substring(0, 8)} → ${result.toKeyId?.substring(0, 8)}`);
         console.log(`✅ Force rotation successful:`, result);
       } else {
-        toast.error(`Rotation failed: ${result.error || 'Unknown error'}`);
+        toast.error(`Rotation failed: ${result.error}`);
         console.error('❌ Force rotation failed:', result);
       }
       
@@ -137,9 +137,9 @@ export function useApiKeyRotation(provider: string = 'youtube'): UseApiKeyRotati
       
       return { 
         success: false, 
+        rotated: false, 
         error: errorMessage, 
-        attemptsUsed: 0,
-        provider: 'youtube'
+        nextKeyAvailable: false 
       };
     } finally {
       setLoading(false);
@@ -177,18 +177,27 @@ export function useApiKeyRotation(provider: string = 'youtube'): UseApiKeyRotati
     setError(null);
     
     try {
-      const result = await ApiKeyRotationService.checkAndRotate();
+      const results = await ApiKeyRotationService.checkAndRotate(rotationProvider);
       
-      if (result.success) {
-        toast.success(`Check completed successfully`);
+      if (results.length > 0) {
+        const successfulRotations = results.filter(r => r.success);
+        const failedRotations = results.filter(r => !r.success);
+        
+        if (successfulRotations.length > 0) {
+          toast.success(`${successfulRotations.length} API key(s) rotated successfully`);
+        }
+        
+        if (failedRotations.length > 0) {
+          toast.error(`${failedRotations.length} rotation(s) failed`);
+        }
       } else {
-        toast.error(`Check failed: ${result.error || 'Unknown error'}`);
+        console.log('No rotation needed at this time');
       }
       
       // Refresh stats after check
       await refreshStats();
       
-      return [result];
+      return results;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to check and rotate keys';
       setError(errorMessage);

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Rocket, FileText } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 
 interface StrategyPreviewModalProps {
   isOpen: boolean;
@@ -32,7 +32,7 @@ const StrategyPreviewModal: React.FC<StrategyPreviewModalProps> = ({
         title: "5 דרכים מוכחות להגדיל מכירות ב-2024",
         intro: "היי חברים! 👋 עייפים מלראות את המכירות עומדות במקום?\n(סגנון: רגשי + ידידותי)\n\nאנחנו בחברת [שם החברה] עוזרים לעסקים ישראליים כמוכם להגדיל מכירות, ואלה השיטות שעובדות הכי טוב:",
         content: "## שלב 1: בדקו את הקהל הנוכחי שלכם\n(מבנה: מדריך צעד אחר צעד)\n\n[תוכן המאמר ממשיך...]",
-        cta: "רוצים לראות איך זה עובד אצלכם?\nשלחו לנו וואטסאפ: 050-123-4567\nאו הזמינו שיחת ייעוץ חינם ►\n(CTA: ישראלי + יצירת לידים)"
+        cta: "🚀 רוצים לראות איך זה עובד אצלכם?\nשלחו לנו וואטסאפ: 050-123-4567\nאו הזמינו שיחת ייעוץ חינם ►\n(CTA: ישראלי + יצירת לידים)"
       };
     }
 
@@ -89,10 +89,7 @@ const StrategyPreviewModal: React.FC<StrategyPreviewModalProps> = ({
           {/* Sample Article Preview */}
           <Card className="bg-white/5 backdrop-blur-md border-white/10">
             <CardHeader>
-              <CardTitle className="text-white text-lg">
-                <FileText className="h-4 w-4 inline mr-1" />
-                Sample Article Preview
-              </CardTitle>
+              <CardTitle className="text-white text-lg">📄 Sample Article Preview</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="bg-black/20 p-4 rounded-lg text-white font-mono text-sm">

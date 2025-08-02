@@ -34,11 +34,7 @@ import {
   Cpu,
   Network,
   HardDrive,
-  Server,
-  Lightbulb,
-  Calendar,
-  User,
-  BarChart
+  Server
 } from 'lucide-react';
 
 interface ArticleFlowStage {
@@ -394,7 +390,7 @@ const DevDebugDashboard = () => {
               <Card className="bg-white/10 border-white/20">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-white flex items-center gap-2 text-sm">
-                    <Database className="h-4 w-4 inline mr-1" />
+                    <Database className="w-4 h-4 text-blue-400" />
                     Database
                   </CardTitle>
                 </CardHeader>
@@ -427,22 +423,15 @@ const DevDebugDashboard = () => {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-gray-300 text-sm">Status</span>
-                      <span className="text-green-400">
-                        <CheckCircle className="h-4 w-4 inline mr-1" />
-                        Healthy
-                      </span>
+                      {getStatusIcon(systemHealth?.apis?.openai?.status || 'unknown')}
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-300">Avg Response</span>
-                      <span className="text-white">234ms</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-300 text-sm">Response</span>
+                      <span className="text-white text-sm">{systemHealth?.apis?.openai?.responseTime}ms</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-300">Requests/min</span>
-                      <span className="text-white">12</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-300">Error Rate</span>
-                      <span className="text-green-400">0.2%</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-300 text-sm">Rate Limit</span>
+                      <span className="text-white text-sm">{systemHealth?.apis?.openai?.rateLimitRemaining}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -459,19 +448,15 @@ const DevDebugDashboard = () => {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-gray-300 text-sm">Status</span>
-                      <span className="text-yellow-400">⚠️ Warning</span>
+                      {getStatusIcon(systemHealth?.apis?.youtube?.status || 'unknown')}
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-300">Avg Response</span>
-                      <span className="text-white">890ms</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-300 text-sm">Response</span>
+                      <span className="text-white text-sm">{systemHealth?.apis?.youtube?.responseTime}ms</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-300">Rate Limit</span>
-                      <span className="text-yellow-400">150 left</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-300">Error Rate</span>
-                      <span className="text-yellow-400">2.1%</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-300 text-sm">Rate Limit</span>
+                      <span className="text-yellow-400 text-sm">{systemHealth?.apis?.youtube?.rateLimitRemaining}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -509,7 +494,7 @@ const DevDebugDashboard = () => {
             <Card className="bg-white/10 border-white/20">
               <CardHeader>
                 <CardTitle className="text-white flex items-center gap-2">
-                  <Database className="h-4 w-4 inline mr-1" />
+                  <Database className="w-5 h-5 text-blue-400" />
                   Database Operations Monitor
                 </CardTitle>
                 <CardDescription className="text-gray-300">
@@ -574,10 +559,7 @@ const DevDebugDashboard = () => {
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
                           <span className="text-gray-300">Status</span>
-                          <span className="text-green-400">
-                            <CheckCircle className="h-4 w-4 inline mr-1" />
-                            Healthy
-                          </span>
+                          <span className="text-green-400">✅ Healthy</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-gray-300">Avg Response</span>
@@ -602,10 +584,7 @@ const DevDebugDashboard = () => {
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
                           <span className="text-gray-300">Status</span>
-                          <span className="text-green-400">
-                            <CheckCircle className="h-4 w-4 inline mr-1" />
-                            Healthy
-                          </span>
+                          <span className="text-green-400">✅ Healthy</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-gray-300">Avg Response</span>
@@ -698,18 +677,9 @@ const DevDebugDashboard = () => {
                             </Badge>
                           </div>
                           <div className="text-sm text-gray-300 space-y-1">
-                            <div>
-                              <Calendar className="h-3 w-3 inline mr-1" />
-                              Created: {new Date(article.created_at).toLocaleString()}
-                            </div>
-                            <div>
-                              <User className="h-3 w-3 inline mr-1" />
-                              Customer: {article.customer_id.slice(0, 8)}...
-                            </div>
-                            <div>
-                              <BarChart className="h-3 w-3 inline mr-1" />
-                              Status: {article.status}
-                            </div>
+                            <div>📅 Created: {new Date(article.created_at).toLocaleString()}</div>
+                            <div>👤 Customer: {article.customer_id.slice(0, 8)}...</div>
+                            <div>📊 Status: {article.status}</div>
                           </div>
                           
                           {/* Article Processing Timeline */}
@@ -718,8 +688,8 @@ const DevDebugDashboard = () => {
                               Processing Timeline:
                               <div className="mt-1">
                                 ✓ YouTube Detection → ✓ Preview Generated → 
-                                {article.workflow_stage === 'awaiting_final_approval' ? ' Awaiting Approval' : ''}
-                                {article.workflow_stage === 'publishing' ? ' Publishing' : ''}
+                                {article.workflow_stage === 'awaiting_final_approval' ? ' 🔄 Awaiting Approval' : ''}
+                                {article.workflow_stage === 'publishing' ? ' 🔄 Publishing' : ''}
                               </div>
                             </div>
                           </div>
@@ -775,16 +745,14 @@ const DevDebugDashboard = () => {
                         <div className="text-red-400 font-medium">API Rate Limit Exceeded</div>
                         <div className="text-gray-300">YouTube API - 2 minutes ago</div>
                         <div className="text-xs text-gray-400 mt-1">
-                          <Lightbulb className="h-4 w-4 inline mr-1" />
-                          Suggested: Implement exponential backoff
+                          💡 Suggested: Implement exponential backoff
                         </div>
                       </div>
                       <div className="bg-yellow-500/10 border border-yellow-500/20 p-3 rounded">
                         <div className="text-yellow-400 font-medium">Slow Query Detected</div>
                         <div className="text-gray-300">articles table - 5 minutes ago</div>
                         <div className="text-xs text-gray-400 mt-1">
-                          <Lightbulb className="h-4 w-4 inline mr-1" />
-                          Suggested: Add index on workflow_stage
+                          💡 Suggested: Add index on workflow_stage
                         </div>
                       </div>
                     </div>
@@ -809,7 +777,7 @@ const DevDebugDashboard = () => {
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <Button variant="outline" className="bg-blue-600/20 border-blue-400 text-blue-400 hover:bg-blue-600/30">
-                    <RefreshCw className="h-4 w-4 inline mr-1" />
+                    <RefreshCw className="w-4 h-4 mr-2" />
                     Reset Pipeline
                   </Button>
                   <Button variant="outline" className="bg-yellow-600/20 border-yellow-400 text-yellow-400 hover:bg-yellow-600/30">
@@ -844,8 +812,7 @@ const DevDebugDashboard = () => {
                       🚨 Emergency Stop
                     </Button>
                     <Button variant="destructive" size="sm">
-                      <RefreshCw className="h-4 w-4 inline mr-1" />
-                      System Reset
+                      🔄 System Reset
                     </Button>
                   </div>
                 </div>

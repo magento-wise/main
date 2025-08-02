@@ -20,6 +20,7 @@ import { toast } from '@/hooks/use-toast';
 interface YouTubeKey {
   id: string;
   api_key: string;
+  status: string;
   daily_quota_used: number;
   daily_quota_limit: number;
   error_count: number;
@@ -44,21 +45,22 @@ export const YouTubeKeyManager = () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
+        .eq('provider', 'youtube')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      setKeys((data as any) || []);
+      setKeys(data || []);
       
-      // Calculate stats - youtube_api_keys doesn't have a status field like platform_api_keys
+      // Calculate stats
       const stats = {
         total: data?.length || 0,
-        active: data?.filter(k => (k as any).error_count < 10 && (k as any).daily_quota_used < (k as any).daily_quota_limit).length || 0,
-        quotaExceeded: data?.filter(k => (k as any).daily_quota_used >= (k as any).daily_quota_limit).length || 0,
-        failed: data?.filter(k => (k as any).error_count >= 10).length || 0,
-        disabled: 0 // youtube_api_keys doesn't have disabled status
+        active: data?.filter(k => k.status === 'active').length || 0,
+        quotaExceeded: data?.filter(k => k.status === 'quota_exceeded').length || 0,
+        failed: data?.filter(k => k.status === 'failed').length || 0,
+        disabled: data?.filter(k => k.status === 'disabled').length || 0
       };
       setStats(stats);
 
@@ -96,13 +98,17 @@ export const YouTubeKeyManager = () => {
         throw new Error('Invalid or non-working YouTube API key');
       }
 
-      // Add to database - using the correct youtube_api_keys schema
+      // Add to database
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .insert({
+          provider: 'youtube',
           api_key: newKey.trim(),
-          provider: 'youtube_v3',
-          status: 'active'
+          status: 'active',
+          daily_quota_limit: 10000,
+          daily_quota_used: 0,
+          error_count: 0,
+          priority: 1
         });
 
       if (error) throw error;
@@ -130,7 +136,7 @@ export const YouTubeKeyManager = () => {
   const deleteKey = async (keyId: string) => {
     try {
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .delete()
         .eq('id', keyId);
 
@@ -196,13 +202,18 @@ export const YouTubeKeyManager = () => {
     loadKeys();
   }, []);
 
-  const getStatusBadge = (key: YouTubeKey) => {
-    if (key.error_count >= 10) {
-      return <Badge variant="destructive">Failed</Badge>;
-    } else if (key.daily_quota_used >= key.daily_quota_limit) {
-      return <Badge variant="secondary" className="bg-orange-500">Quota Exceeded</Badge>;
-    } else {
-      return <Badge variant="default" className="bg-green-500">Active</Badge>;
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'active':
+        return <Badge variant="default" className="bg-green-500">Active</Badge>;
+      case 'quota_exceeded':
+        return <Badge variant="secondary" className="bg-orange-500">Quota Exceeded</Badge>;
+      case 'failed':
+        return <Badge variant="destructive">Failed</Badge>;
+      case 'disabled':
+        return <Badge variant="outline">Disabled</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
     }
   };
 
@@ -343,7 +354,7 @@ export const YouTubeKeyManager = () => {
                       <span className="text-sm font-mono truncate">
                         {key.api_key.substring(0, 8)}...{key.api_key.substring(key.api_key.length - 4)}
                       </span>
-                      {getStatusBadge(key)}
+                      {getStatusBadge(key.status)}
                     </div>
                     <div className="flex items-center gap-4 text-xs text-gray-500">
                       <span>Quota: {key.daily_quota_used}/{key.daily_quota_limit}</span>

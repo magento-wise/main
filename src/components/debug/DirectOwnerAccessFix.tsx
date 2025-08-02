@@ -43,18 +43,18 @@ export const DirectOwnerAccessFix: React.FC = () => {
 
       console.log('✅ Successfully added user to owner_config');
 
-      // Step 2: Update youtube_api_keys status to active if any are disabled
+      // Step 2: Update platform_api_keys to be owned by this user
       const { data: apiKeysData, error: apiKeysError } = await supabase
-        .from('youtube_api_keys')
-        .select('id')
-        .limit(1);
+        .from('platform_api_keys')
+        .update({ user_id: user.id })
+        .is('user_id', null);
 
       if (apiKeysError) {
-        console.error('❌ Error updating youtube_api_keys:', apiKeysError);
-        throw new Error('Failed to update youtube_api_keys: ' + apiKeysError.message);
+        console.error('❌ Error updating platform_api_keys:', apiKeysError);
+        throw new Error('Failed to update platform_api_keys: ' + apiKeysError.message);
       }
 
-      console.log('✅ Successfully updated youtube_api_keys');
+      console.log('✅ Successfully updated platform_api_keys');
 
       // Step 3: Verify the fix
       const { data: verifyData, error: verifyError } = await supabase

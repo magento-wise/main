@@ -218,11 +218,12 @@ export const NewSuggestionsDiagnostic = () => {
     try {
       console.log('🔍 Checking YouTube API status...');
       
-      // Check youtube API keys
+      // Check platform API keys
       const { data: apiKeys, error: keysError } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .limit(10);
+        .eq('provider', 'youtube')
+        .eq('status', 'active');
 
       if (keysError) {
         throw new Error(`Failed to fetch API keys: ${keysError.message}`);
@@ -271,22 +272,23 @@ export const NewSuggestionsDiagnostic = () => {
       
       const securityChecks = [];
 
-      // 1. Check if user can access youtube_api_keys
+      // 1. Check if user can access platform_api_keys
       try {
         const { data: apiKeys, error: keysError } = await supabase
-          .from('youtube_api_keys')
-          .select('id')
+          .from('platform_api_keys')
+          .select('id, provider, status')
+          .eq('provider', 'youtube')
           .limit(1);
         
         securityChecks.push({
-          test: 'YouTube API Keys Access',
+          test: 'Platform API Keys Access',
           success: !keysError,
           error: keysError?.message || null,
           data: apiKeys?.length || 0
         });
       } catch (error: any) {
         securityChecks.push({
-          test: 'YouTube API Keys Access',
+          test: 'Platform API Keys Access',
           success: false,
           error: error.message
         });

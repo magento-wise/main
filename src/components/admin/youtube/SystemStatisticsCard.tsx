@@ -24,7 +24,7 @@ const SystemStatisticsCard = () => {
         .order('created_at', { ascending: false });
 
       // Get API key statistics
-      const { data: apiKeys } = await (supabase as any)
+      const { data: apiKeys } = await supabase
         .from('platform_api_keys')
         .select('*')
         .eq('provider', 'youtube')

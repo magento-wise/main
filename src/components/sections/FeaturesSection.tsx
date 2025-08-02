@@ -5,7 +5,7 @@ const FeaturesSection = () => {
   const features = [
     {
       icon: Target,
-      title: "Real-Time Trend Capture",
+      title: "🎯 Real-Time Trend Capture",
       description: "Instantly identifies and transforms viral content into your expert authority"
     },
     {
@@ -15,7 +15,7 @@ const FeaturesSection = () => {
     },
     {
       icon: Target,
-      title: "Strategic Channel Selection",
+      title: "🎯 Strategic Channel Selection",
       description: "Choose the top YouTube authorities in your niche - we handle the rest automatically"
     },
     {

@@ -3,7 +3,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AudienceProfile } from '@/hooks/strategy/types';
-import { Rocket, Home, Lightbulb } from 'lucide-react';
 
 interface QuickProfilesProps {
   onProfileSelect: (profile: AudienceProfile) => void;
@@ -76,10 +75,7 @@ const QuickProfiles: React.FC<QuickProfilesProps> = ({ onProfileSelect }) => {
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
-        <CardTitle className="text-white">
-          <Rocket className="h-4 w-4 inline mr-1" />
-          Quick Audience Profiles
-        </CardTitle>
+        <CardTitle className="text-white">🚀 Quick Audience Profiles</CardTitle>
       </CardHeader>
       <CardContent>
         <p className="text-gray-300 text-sm mb-4">
@@ -97,10 +93,10 @@ const QuickProfiles: React.FC<QuickProfilesProps> = ({ onProfileSelect }) => {
                 <div className="font-medium text-sm">
                   {name.includes('B2B') && '💼 '}
                   {name.includes('Professional') && '👩‍💼 '}
-                  {name.includes('Tech') && <Rocket className="h-3 w-3 inline mr-1" />}
-                  {name.includes('Business') && <Home className="h-3 w-3 inline mr-1" />}
+                  {name.includes('Tech') && '🚀 '}
+                  {name.includes('Business') && '🏠 '}
                   {name.includes('Growth') && '📈 '}
-                  {name.includes('Innovation') && <Lightbulb className="h-3 w-3 inline mr-1" />}
+                  {name.includes('Innovation') && '💡 '}
                   {name}
                 </div>
               </div>

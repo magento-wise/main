@@ -152,8 +152,7 @@ export function PipelineTriggerManager() {
 
     for (const stage of PIPELINE_STAGES) {
       try {
-        // Use type assertion for dynamic table access
-        const { data, error } = await (supabase as any)
+        const { data, error } = await supabase
           .from(stage.table)
           .select('id', { count: 'exact' })
           .or(stage.condition);

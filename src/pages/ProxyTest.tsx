@@ -167,7 +167,7 @@ export const ProxyTest: React.FC = () => {
               </div>
               <Button 
                 onClick={testChannelValidation}
-                disabled={isTesting || !channelInput.trim()}
+                disabled={isTesting || !apiKey.trim() || !channelInput.trim()}
                 className="w-full"
               >
                 {isTesting ? (

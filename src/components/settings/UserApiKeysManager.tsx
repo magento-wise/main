@@ -177,7 +177,7 @@ export const UserApiKeysManager = () => {
       }
 
       const { error } = await supabase
-        .from(tableName as any)
+        .from(tableName)
         .insert(insertData);
 
       if (error) throw error;
@@ -230,7 +230,7 @@ export const UserApiKeysManager = () => {
       }
 
       const { error } = await supabase
-        .from(tableName as any)
+        .from(tableName)
         .update({ status: 'disabled' })
         .eq('id', id);
 

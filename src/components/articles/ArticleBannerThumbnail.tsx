@@ -9,8 +9,7 @@ import {
   Loader2,
   Download,
   ZoomIn,
-  Eye,
-  Palette
+  Eye
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useArticleBanners, ArticleBanner } from '@/hooks/useArticleBanners';
@@ -206,9 +205,7 @@ export const ArticleBannerThumbnail = ({
     return (
       <div className="flex items-center gap-2">
         <div className="w-24 h-16 bg-white/5 rounded-lg border border-white/10 flex items-center justify-center">
-          <span className="text-gray-400 text-lg">
-            <Palette className="h-4 w-4" />
-          </span>
+          <span className="text-gray-400 text-lg">🎨</span>
         </div>
         <Button
           size="sm"

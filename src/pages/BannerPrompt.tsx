@@ -20,9 +20,7 @@ import {
   Code,
   Download,
   Upload,
-  Shield,
-  CheckCircle,
-  XCircle
+  Shield
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useBannerSettings } from '@/hooks/useBannerSettings';
@@ -410,10 +408,7 @@ Create a horizontal banner that visually represents the specific content and the
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-white">
                 <div className="space-y-2">
-                  <h4 className="font-medium text-green-400">
-                    <CheckCircle className="h-4 w-4 inline mr-1" />
-                    Do Include:
-                  </h4>
+                  <h4 className="font-medium text-green-400">✅ Do Include:</h4>
                   <ul className="space-y-1 text-gray-300">
                     <li>• Clear style guidelines for consistency</li>
                     <li>• Brand-neutral color instructions</li>
@@ -423,10 +418,7 @@ Create a horizontal banner that visually represents the specific content and the
                   </ul>
                 </div>
                 <div className="space-y-2">
-                  <h4 className="font-medium text-red-400">
-                    <XCircle className="h-4 w-4 inline mr-1" />
-                    Avoid:
-                  </h4>
+                  <h4 className="font-medium text-red-400">❌ Avoid:</h4>
                   <ul className="space-y-1 text-gray-300">
                     <li>• Overly specific brand requirements</li>
                     <li>• Hard-coded colors (use variables instead)</li>

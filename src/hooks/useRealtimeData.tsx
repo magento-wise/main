@@ -9,7 +9,7 @@ interface RealtimeData {
   refetch: () => void;
 }
 
-export const useRealtimeData = (customerId: string, userId?: string): RealtimeData => {
+export const useRealtimeData = (customerId: string): RealtimeData => {
   const [articles, setArticles] = useState<any[] | null>(null);
   const [articlePreviews, setArticlePreviews] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,7 +21,7 @@ export const useRealtimeData = (customerId: string, userId?: string): RealtimeDa
     try {
       setLoading(true);
       
-      // Fetch articles - filter by customer_id only (articles table doesn't have user_id)
+      // Fetch articles
       const { data: articlesData, error: articlesError } = await supabase
         .from('articles')
         .select('*')
@@ -30,12 +30,11 @@ export const useRealtimeData = (customerId: string, userId?: string): RealtimeDa
 
       if (articlesError) throw articlesError;
 
-      // Fetch article previews - filter by customer_id and user_id
+      // Fetch article previews (filter by current user)
       const { data: previewsData, error: previewsError } = await supabase
         .from('article_previews')
         .select('*')
         .eq('customer_id', customerId)
-        .eq('user_id', userId) // Ensure user only sees their own previews
         .order('created_at', { ascending: false });
 
       if (previewsError) throw previewsError;
@@ -56,16 +55,16 @@ export const useRealtimeData = (customerId: string, userId?: string): RealtimeDa
   };
 
   useEffect(() => {
-    // Only proceed if we have a valid customerId and userId
-    if (!customerId || !userId) {
-      console.log('🔍 DEBUGGING: No customerId or userId provided, skipping data fetch');
+    // Only proceed if we have a valid customerId
+    if (!customerId) {
+      console.log('🔍 DEBUGGING: No customerId provided, skipping data fetch');
       setArticles(null);
       setArticlePreviews(null);
       setLoading(false);
       return;
     }
 
-    console.log('🔄 DEBUGGING: Setting up data fetch for customerId:', customerId, 'userId:', userId);
+    console.log('🔄 DEBUGGING: Setting up data fetch for customerId:', customerId);
     fetchInitialData();
 
     // Set up real-time subscriptions with optimistic updates
@@ -111,7 +110,7 @@ export const useRealtimeData = (customerId: string, userId?: string): RealtimeDa
           event: '*',
           schema: 'public',
           table: 'article_previews',
-          filter: `customer_id=eq.${customerId} AND user_id=eq.${userId}`
+          filter: `customer_id=eq.${customerId}`
         },
         (payload) => {
           console.log('Previews change:', payload);
@@ -147,7 +146,7 @@ export const useRealtimeData = (customerId: string, userId?: string): RealtimeDa
       supabase.removeChannel(articlesChannel);
       supabase.removeChannel(previewsChannel);
     };
-  }, [customerId, userId]);
+  }, [customerId]);
 
   return {
     articles,

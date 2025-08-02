@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { FileText, DollarSign, Timer, TrendingUp, CheckCircle, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X, Plus, Download, Palette, Lightbulb, Target } from 'lucide-react';
+import { FileText, DollarSign, Timer, TrendingUp, CheckCircle, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X, Plus, Download, Palette, Lightbulb } from 'lucide-react';
 import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { format } from 'date-fns';
@@ -377,7 +377,7 @@ const AuthorityDashboard = () => {
     articlePreviews,
     loading: realtimeLoading,
     refetch
-  } = useRealtimeData(customerId, user?.id);
+  } = useRealtimeData(customerId);
 
   // Calculate user stats from real data
   const calculateUserStats = (articles: any[], previews: any[]) => {
@@ -656,14 +656,14 @@ const AuthorityDashboard = () => {
     if (processingActions.has(articleId)) return; // Prevent multiple simultaneous approvals
 
     setProcessingActions(prev => new Set(prev).add(articleId));
-    console.log('Starting approval process for article:', articleId);
+    console.log('🎯 Starting approval process for article:', articleId);
     try {
       // Find the article in the current stage
       const article = getArticlesByStage(activeStage).find(a => a.id === articleId);
       if (!article) {
         throw new Error('Article not found in current stage');
       }
-      console.log('Found article to approve:', article);
+      console.log('🎯 Found article to approve:', article);
 
       // Handle different approval types based on current stage
       if (activeStage === 'processing') {
@@ -674,7 +674,7 @@ const AuthorityDashboard = () => {
           p_preview_id: articleId
         });
         if (approvalError) throw approvalError;
-        console.log('Article preview approved successfully via RPC function');
+        console.log('🎯 Article preview approved successfully via RPC function');
         toast({
           title: "Preview Approved! 🎉",
           description: "Article will be automatically moved to generation stage.",
@@ -689,7 +689,7 @@ const AuthorityDashboard = () => {
           workflow_stage: 'queued_for_publishing'
         }).eq('id', articleId);
         if (approvalError) throw approvalError;
-        console.log('Article finally approved successfully');
+        console.log('🎯 Article finally approved successfully');
         toast({
           title: "Article Approved! 🎉",
           description: "Banner generation has been triggered and article moved to publishing queue.",
@@ -1544,7 +1544,7 @@ const AuthorityDashboard = () => {
                                       onClick={async (e) => {
                                         e.preventDefault();
                                         e.stopPropagation();
-                                        console.log('Generating banner for article:', item.id);
+                                        console.log('🎨 Generating banner for article:', item.id);
                                         await generateBannerForArticle(item.id, customerId);
                                       }}
                                       disabled={generatingArticles.has(item.id)}

@@ -2,7 +2,7 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
-import { DollarSign, TrendingUp, Users, Target, Lightbulb } from 'lucide-react';
+import { DollarSign, TrendingUp, Users, Target } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
 const RevenueManagement = () => {
@@ -169,10 +169,7 @@ const RevenueManagement = () => {
 
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
           <CardHeader>
-            <CardTitle className="text-white">
-              <Target className="h-4 w-4 inline mr-1" />
-              Usage Analytics
-            </CardTitle>
+            <CardTitle className="text-white">🎯 Usage Analytics</CardTitle>
             <CardDescription className="text-gray-300">Plan utilization and capacity</CardDescription>
           </CardHeader>
           <CardContent>
@@ -199,10 +196,7 @@ const RevenueManagement = () => {
       {/* Optimization Insights */}
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
-                      <CardTitle className="text-white">
-              <Lightbulb className="h-4 w-4 inline mr-1" />
-              Optimization Insights
-            </CardTitle>
+          <CardTitle className="text-white">💡 Optimization Insights</CardTitle>
           <CardDescription className="text-gray-300">
             AI-powered recommendations to increase revenue
           </CardDescription>

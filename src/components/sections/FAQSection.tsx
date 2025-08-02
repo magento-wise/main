@@ -2,7 +2,7 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { HelpCircle, MessageCircle, Mail, Target } from 'lucide-react';
+import { HelpCircle, MessageCircle, Mail } from 'lucide-react';
 
 const FAQSection = () => {
   const faqs = [
@@ -60,10 +60,7 @@ const FAQSection = () => {
           <p>Review, tweak, and approve each post before publishing — or let the system auto-publish for you while you sleep.</p>
           
           <div className="bg-white/5 backdrop-blur-md rounded-lg p-4 border border-white/10 mt-4">
-            <p className="text-blue-400">
-              <Target className="h-4 w-4 inline mr-1" />
-              <em>Your choice: hands-on editing or complete automation.</em>
-            </p>
+            <p className="text-blue-400">🎯 <em>Your choice: hands-on editing or complete automation.</em></p>
           </div>
         </div>
       )

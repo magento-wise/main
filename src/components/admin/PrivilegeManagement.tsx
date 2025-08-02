@@ -8,11 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { UserPrivilege, useAllUserPrivileges, useGrantPrivilege, useRevokePrivilege } from '@/hooks/useUserPrivileges';
-import { 
-  Shield, Plus, Trash2, Calendar, User,
-  FileText,
-  Code
-} from 'lucide-react';
+import { Shield, Plus, Trash2, Calendar, User } from 'lucide-react';
 import { format } from 'date-fns';
 
 const PRIVILEGE_LABELS: Record<UserPrivilege, string> = {
@@ -20,14 +16,14 @@ const PRIVILEGE_LABELS: Record<UserPrivilege, string> = {
   view_all_users: '👥 View All Users',
   manage_users: '✏️ Manage Users',
   delete_users: '🗑️ Delete Users',
-  view_content: 'View Content',
+  view_content: '📄 View Content',
   manage_content: '📝 Manage Content',
   delete_content: '🗑️ Delete Content',
   view_analytics: '📊 View Analytics',
   manage_system_settings: '⚙️ System Settings',
   manage_api_keys: '🔐 API Keys',
   view_audit_logs: '📋 Audit Logs',
-  manage_developers: 'Manage Developers',
+  manage_developers: '👨‍💻 Manage Developers',
   view_financial_data: '💰 Financial Data',
   manage_notifications: '🔔 Notifications'
 };

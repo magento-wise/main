@@ -42,8 +42,8 @@ const SummaryStep: React.FC<SummaryStepProps> = ({
         <Card className="bg-white/5 border-white/10">
           <CardHeader className="pb-3">
             <CardTitle className="text-white flex items-center">
-              <Target className="h-4 w-4 inline mr-1" />
-                              Your Goals
+              <Target className="w-5 h-5 mr-2 text-blue-400" />
+              🎯 Your Goals
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -127,8 +127,8 @@ const SummaryStep: React.FC<SummaryStepProps> = ({
         <Card className="bg-white/5 border-white/10">
           <CardHeader className="pb-3">
             <CardTitle className="text-white flex items-center">
-              <Palette className="h-4 w-4 inline mr-1" />
-                              Your Style
+              <Palette className="w-5 h-5 mr-2 text-purple-400" />
+              🎨 Your Style
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">

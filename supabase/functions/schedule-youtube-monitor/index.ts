@@ -102,7 +102,7 @@ serve(async (req) => {
         // Get customer data to get user_id
         const { data: customer, error: customerError } = await supabase
           .from('customers')
-          .select('user_id, email, automation_status')
+          .select('user_id, automation_status')
           .eq('id', channel.customer_id)
           .single()
 
@@ -113,29 +113,6 @@ serve(async (req) => {
             channelName: channel.channel_name,
             success: false,
             error: 'Failed to fetch customer data'
-          })
-          continue
-        }
-
-        // Trigger YouTube monitoring for this specific customer
-        console.log(`🚀 Triggering YouTube monitoring for customer: ${customer.email}`)
-        const { data: monitorResult, error: monitorError } = await supabase.functions.invoke('youtube-monitor', {
-          body: { 
-            scheduled: true, 
-            trigger: 'cron',
-            userId: customer.user_id,
-            userEmail: customer.email,
-            timestamp: now.toISOString()
-          }
-        })
-
-        if (monitorError) {
-          console.error(`❌ Failed to trigger monitoring for ${customer.email}:`, monitorError)
-          monitoringResults.push({
-            channelId: channel.channel_id,
-            channelName: channel.channel_name,
-            success: false,
-            error: monitorError.message || 'Unknown error'
           })
           continue
         }

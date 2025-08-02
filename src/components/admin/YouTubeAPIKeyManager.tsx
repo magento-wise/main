@@ -37,14 +37,14 @@ export const YouTubeAPIKeyManager: React.FC = () => {
     setLoading(true);
     try {
       // Load from platform_api_keys table
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('platform_api_keys')
         .select('*')
         .eq('provider', 'youtube')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setApiKeys((data || []) as YouTubeAPIKey[]);
+      setApiKeys(data || []);
     } catch (error) {
       console.error('Error loading API keys:', error);
       toast({
@@ -78,7 +78,7 @@ export const YouTubeAPIKeyManager: React.FC = () => {
 
     setLoading(true);
     try {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from('platform_api_keys')
         .insert({
           provider: 'youtube',
@@ -118,7 +118,7 @@ export const YouTubeAPIKeyManager: React.FC = () => {
 
     setLoading(true);
     try {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from('platform_api_keys')
         .delete()
         .eq('id', id);
@@ -147,7 +147,7 @@ export const YouTubeAPIKeyManager: React.FC = () => {
     try {
       const newStatus = currentStatus === 'active' ? 'disabled' : 'active';
       
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from('platform_api_keys')
         .update({ status: newStatus })
         .eq('id', id);

@@ -281,7 +281,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         content_style: customer.strategy_settings?.tone_voice || customer.strategy_settings?.writing_style
       } : null;
       
-      console.log('User context being sent:', userContext);
+      console.log('🎯 User context being sent:', userContext);
       
       const { data, error } = await supabase.functions.invoke('find-relevant-channels', {
         body: { 
@@ -338,7 +338,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
     
     if (url && url.trim()) {
       const category = categorizeWebsiteByUrl(url);
-      console.log(`Detected category: ${category} for URL: ${url}`);
+      console.log(`🎯 Detected category: ${category} for URL: ${url}`);
       return fallbackChannelDatabase[category];
     }
     

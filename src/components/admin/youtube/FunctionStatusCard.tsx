@@ -59,7 +59,7 @@ const FunctionStatusCard: React.FC = () => {
         const status = await checkFunctionStatus(func.name, func.url);
         return {
           ...func,
-          status: status as 'deployed' | 'error' | 'checking',
+          status,
           lastChecked: new Date().toISOString()
         };
       })

@@ -19,8 +19,7 @@ import {
   Users,
   CheckCircle,
   AlertCircle,
-  ExternalLink,
-  Target
+  ExternalLink
 } from 'lucide-react';
 
 const ActivepiecesIntegration = () => {
@@ -313,7 +312,7 @@ const ActivepiecesIntegration = () => {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[
-                  { id: 'brand_building', title: 'Brand Building', icon: <Target className="h-4 w-4" />, description: 'Focus on storytelling & authority' },
+                  { id: 'brand_building', title: 'Brand Building', icon: '🎯', description: 'Focus on storytelling & authority' },
                   { id: 'lead_generation', title: 'Lead Generation', icon: '📈', description: 'Maximize conversions & CTAs' },
                   { id: 'seo_domination', title: 'SEO Domination', icon: '🔍', description: 'Keyword-rich, search-optimized' },
                   { id: 'community_building', title: 'Community Building', icon: '👥', description: 'Engagement & interaction focus' },

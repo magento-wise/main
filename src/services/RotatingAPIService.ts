@@ -46,10 +46,11 @@ export class RotatingAPIService {
 
       // Handle different providers with secure access
       if (provider === 'youtube' || provider.startsWith('youtube_')) {
-        // Use youtube_api_keys table for YouTube
+        // Use unified platform_api_keys table for YouTube
         const result = await supabase
-          .from('youtube_api_keys')
+          .from('platform_api_keys')
           .select('*')
+          .eq('provider', 'youtube')
           .eq('status', 'active')
           .order('daily_quota_used', { ascending: true })
           .order('error_count', { ascending: true })
@@ -139,9 +140,10 @@ export class RotatingAPIService {
       if (success) {
         // Get current usage
         const { data: currentKey } = await supabase
-          .from('youtube_api_keys')
+          .from('platform_api_keys')
           .select('daily_quota_used, error_count')
           .eq('id', keyId)
+          .eq('provider', 'youtube')
           .single();
 
         if (currentKey) {
@@ -151,9 +153,10 @@ export class RotatingAPIService {
       } else {
         // Get current error count
         const { data: currentKey } = await supabase
-          .from('youtube_api_keys')
+          .from('platform_api_keys')
           .select('error_count')
           .eq('id', keyId)
+          .eq('provider', 'youtube')
           .single();
 
         if (currentKey) {
@@ -162,9 +165,10 @@ export class RotatingAPIService {
       }
 
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .update(updates)
-        .eq('id', keyId);
+        .eq('id', keyId)
+        .eq('provider', 'youtube');
 
       if (error) {
         console.error('Error updating key usage:', error);
@@ -180,12 +184,13 @@ export class RotatingAPIService {
   private static async markKeyAsRateLimited(keyId: string) {
     try {
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .update({ 
           status: 'disabled', // Deactivate rate limited keys
           updated_at: new Date().toISOString()
         })
-        .eq('id', keyId);
+        .eq('id', keyId)
+        .eq('provider', 'youtube');
 
       if (error) {
         console.error('Error marking key as rate limited:', error);
@@ -201,12 +206,13 @@ export class RotatingAPIService {
   private static async markKeyAsInvalid(keyId: string) {
     try {
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .update({ 
           status: 'disabled', // Deactivate invalid keys
           updated_at: new Date().toISOString()
         })
-        .eq('id', keyId);
+        .eq('id', keyId)
+        .eq('provider', 'youtube');
 
       if (error) {
         console.error('Error marking key as invalid:', error);
@@ -327,8 +333,9 @@ export class RotatingAPIService {
   static async getProviderKeys(provider: ApiProvider): Promise<APIKeyInfo[]> {
     try {
       const { data, error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
+        .eq('provider', 'youtube')
         .order('created_at', { ascending: false });
 
       if (error) throw error;

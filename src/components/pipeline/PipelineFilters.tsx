@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { X, Filter, Target, Rocket } from 'lucide-react';
+import { X, Filter } from 'lucide-react';
 
 interface PipelineFiltersProps {
   onClose: () => void;
@@ -175,14 +175,11 @@ const PipelineFilters: React.FC<PipelineFiltersProps> = ({ onClose }) => {
 
           {/* Status Filter */}
           <div>
-            <Label className="text-white font-medium mb-3 block">
-              <Target className="h-4 w-4 inline mr-1" />
-              Status Filter
-            </Label>
+            <Label className="text-white font-medium mb-3 block">🎯 Status Filter</Label>
             <div className="space-y-2">
               {[
                 { id: 'published', label: 'Successfully published', icon: '✅' },
-                { id: 'ready', label: 'Ready to publish', icon: <Rocket className="h-4 w-4" /> },
+                { id: 'ready', label: 'Ready to publish', icon: '🚀' },
                 { id: 'processing', label: 'In processing', icon: '🔄' },
                 { id: 'issues', label: 'Failed/Issues', icon: '⚠️' },
                 { id: 'archived', label: 'Archived', icon: '📦' }

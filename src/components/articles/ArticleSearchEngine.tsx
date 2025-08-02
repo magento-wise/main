@@ -237,10 +237,7 @@ const ArticleSearchEngine: React.FC<ArticleSearchEngineProps> = ({
                   <SelectItem value="all">All Stages</SelectItem>
                   <SelectItem value="processing">🔄 Processing</SelectItem>
                   <SelectItem value="queued_for_generation">⚡ Generation</SelectItem>
-                  <SelectItem value="awaiting_final_approval">
-                    <FileText className="h-4 w-4 inline mr-1" />
-                    Final Approval
-                  </SelectItem>
+                  <SelectItem value="awaiting_final_approval">📄 Final Approval</SelectItem>
                   <SelectItem value="publishing_queue">📅 Publishing</SelectItem>
                   <SelectItem value="published">✅ Published</SelectItem>
                 </SelectContent>

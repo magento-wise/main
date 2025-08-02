@@ -1,9 +1,8 @@
 import React from 'react';
-import { Rocket } from 'lucide-react';
 
 export const SimplePublishTest = () => {
   const handleClick = () => {
-    console.log('Simple publish button clicked!');
+    console.log('🚀 Simple publish button clicked!');
     alert('Publish button clicked! Check console for details.');
   };
 
