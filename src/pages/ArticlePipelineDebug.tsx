@@ -13,7 +13,7 @@ import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix'
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
 import { YouTubeKeyAccessDebugger } from '@/components/debug/YouTubeKeyAccessDebugger';
 import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
-import { DebugInfo } from '@/components/debug/DebugInfo';
+import DebugInfo from '@/components/debug/DebugInfo';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const ArticlePipelineDebug = () => {
