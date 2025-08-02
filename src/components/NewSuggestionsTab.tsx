@@ -502,7 +502,7 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
       <div className="flex items-center justify-center h-64">
         <div className="flex items-center space-x-2">
           <RefreshCw className="h-5 w-5 animate-spin text-blue-500" />
-          <span className="text-gray-600">טוען הצעות חדשות...</span>
+          <span className="text-gray-600">Loading new suggestions...</span>
         </div>
       </div>
     );
@@ -515,10 +515,10 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
         <div>
           <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
             <TrendingUp className="h-6 w-6 text-blue-600" />
-            הצעות חדשות
+            New Suggestions
           </h2>
           <p className="text-gray-600 mt-1">
-            {filteredAndSortedPreviews.length} הצעות זמינות לבדיקה
+            {filteredAndSortedPreviews.length} suggestions available for review
           </p>
         </div>
         
@@ -531,7 +531,7 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
             className="flex items-center gap-2"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            רענן
+            Refresh
           </Button>
         </div>
       </div>
@@ -543,7 +543,7 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
           <div className="flex-1">
             <input
               type="text"
-              placeholder="חיפוש לפי כותרת, ערוץ או תוכן..."
+              placeholder="Search by title, channel or content..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -557,10 +557,10 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
               onChange={(e) => setSelectedFilter(e.target.value as any)}
               className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="all">כל ההצעות</option>
-              <option value="high_priority">עדיפות גבוהה</option>
-              <option value="recent">אחרונות (24 שעות)</option>
-              <option value="quality">איכות גבוהה</option>
+              <option value="all">All Suggestions</option>
+              <option value="high_priority">High Priority</option>
+              <option value="recent">Recent (24 hours)</option>
+              <option value="quality">High Quality</option>
             </select>
 
             <select
@@ -568,10 +568,10 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
               onChange={(e) => setSortBy(e.target.value as any)}
               className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="date">מיון לפי תאריך</option>
-              <option value="priority">מיון לפי עדיפות</option>
-              <option value="quality">מיון לפי איכות</option>
-              <option value="engagement">מיון לפי פוטנציאל</option>
+              <option value="date">Sort by Date</option>
+              <option value="priority">Sort by Priority</option>
+              <option value="quality">Sort by Quality</option>
+              <option value="engagement">Sort by Potential</option>
             </select>
           </div>
         </div>
@@ -584,8 +584,8 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
           <div className="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
             <Info className="h-8 w-8 text-gray-400" />
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">אין הצעות חדשות</h3>
-          <p className="text-gray-600">לא נמצאו הצעות חדשות לבדיקה כרגע</p>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">No New Suggestions</h3>
+          <p className="text-gray-600">No new suggestions found for review at this time</p>
         </div>
       ) : (
                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -702,7 +702,7 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                     className="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium"
                   >
                     <CheckCircle className="h-4 w-4 mr-2" />
-                    אשר
+                    Approve
                   </Button>
                   <Button
                     size="sm"
@@ -711,7 +711,7 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                     className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-50"
                   >
                     <XCircle className="h-4 w-4 mr-2" />
-                    דחה
+                    Reject
                   </Button>
                 </div>
 

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { KeyRound, Loader2 } from 'lucide-react';
 import { useYouTubeApiKey } from '@/hooks/admin/useYouTubeApiKey';
-import YouTubeApiKeyStatus from './YouTubeApiKeyStatus';
+import { YouTubeApiKeyStatus } from './YouTubeApiKeyStatus';
 
 const YouTubeApiKeyCard = () => {
   const { apiKey, setApiKey, isApiKeyValid, isValidating, saveApiKey } = useYouTubeApiKey();
