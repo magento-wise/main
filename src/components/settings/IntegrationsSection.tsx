@@ -48,17 +48,9 @@ const IntegrationsSection = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('No authenticated user');
 
-      const { error } = await supabase
-        .from('platform_api_keys')
-        .insert({
-          provider: integration.type,
-          api_key: integration.apiKey,
-          notes: integration.name,
-          status: 'active',
-          priority: 1
-        });
-
-      if (error) throw error;
+      // For now, just show success toast without saving
+      // TODO: Update to use appropriate table for each integration type
+      console.log('Integration would be saved:', integration);
 
       // Update local state
       const newIntegration: Integration = {

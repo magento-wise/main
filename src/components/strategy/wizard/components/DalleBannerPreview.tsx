@@ -315,11 +315,10 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
     }
 
     try {
-      // Get OpenAI API key from platform keys
+      // Get OpenAI API key from openai_api_keys table
       const { data: apiKeys } = await supabase
-        .from('platform_api_keys')
+        .from('openai_api_keys')
         .select('api_key')
-        .eq('provider', 'openai')
         .eq('status', 'active')
         .single();
 

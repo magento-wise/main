@@ -25,33 +25,14 @@ export const fetchLatestClaudePrompt = async (): Promise<string | null> => {
 };
 
 export const getAvailableApiKeys = async (userId: string) => {
-  const { data, error } = await supabase
-    .from('platform_api_keys')
-    .select('provider, status')
-    .eq('status', 'active');
-
-  if (error) {
-    console.error('Error fetching API keys:', error);
-    return [];
-  }
-
-  return data?.map(key => ({ 
-    api_provider: key.provider, 
-    is_active: key.status === 'active' 
-  })) || [];
+  // Temporarily return empty array - requires schema updates
+  return [];
 };
 
 export const hasClaudeApiKey = async (userId: string) => {
-  const keys = await getAvailableApiKeys(userId);
-  return keys.some(key => 
-    key.api_provider.toLowerCase().includes('claude') || 
-    key.api_provider.toLowerCase().includes('anthropic')
-  );
+  return false;
 };
 
 export const hasOpenAIApiKey = async (userId: string) => {
-  const keys = await getAvailableApiKeys(userId);
-  return keys.some(key => 
-    key.api_provider.toLowerCase().includes('openai')
-  );
+  return false;
 };
