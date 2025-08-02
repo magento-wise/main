@@ -1,6 +1,20 @@
 import React from 'react';
 import { ArticlePipelineDebugTable } from '@/components/debug/ArticlePipelineDebugTable';
 import { YouTubeChannelMonitoringTable } from '@/components/debug/YouTubeChannelMonitoringTable';
+import { ArticlePipelineDiagnostic } from '@/components/debug/ArticlePipelineDiagnostic';
+import { ManualArticleGenerator } from '@/components/debug/ManualArticleGenerator';
+import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
+import { ArticleStatusDebugger } from '@/components/debug/ArticleStatusDebugger';
+import { BannerGenerationDebug } from '@/components/debug/BannerGenerationDebug';
+import { ProcessingIndicator } from '@/components/debug/ProcessingIndicator';
+import { BackgroundJobIndicator } from '@/components/debug/BackgroundJobIndicator';
+import { FixStuckArticles } from '@/components/debug/FixStuckArticles';
+import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix';
+import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
+import { YouTubeKeyAccessDebugger } from '@/components/debug/YouTubeKeyAccessDebugger';
+import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
+import { DebugInfo } from '@/components/debug/DebugInfo';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const ArticlePipelineDebug = () => {
   return (
@@ -14,9 +28,50 @@ const ArticlePipelineDebug = () => {
         </p>
       </div>
       
-      <div className="space-y-8">
-        <ArticlePipelineDebugTable />
-        <YouTubeChannelMonitoringTable />
+      <div className="px-6 pb-6">
+        <Tabs defaultValue="pipeline" className="w-full">
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
+            <TabsTrigger value="diagnostics">Diagnostics</TabsTrigger>
+            <TabsTrigger value="generation">Generation</TabsTrigger>
+            <TabsTrigger value="monitoring">Monitoring</TabsTrigger>
+            <TabsTrigger value="fixes">Fixes</TabsTrigger>
+            <TabsTrigger value="system">System</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="pipeline" className="space-y-6">
+            <ArticlePipelineDebugTable />
+            <ArticlePipelineDiagnostic />
+          </TabsContent>
+
+          <TabsContent value="diagnostics" className="space-y-6">
+            <NewSuggestionsDiagnostic />
+            <ArticleStatusDebugger />
+            <BannerGenerationDebug />
+          </TabsContent>
+
+          <TabsContent value="generation" className="space-y-6">
+            <ManualArticleGenerator />
+            <ProcessingIndicator />
+            <BackgroundJobIndicator />
+          </TabsContent>
+
+          <TabsContent value="monitoring" className="space-y-6">
+            <YouTubeChannelMonitoringTable />
+            <YouTubeKeyAccessDebugger />
+            <YouTubeKeyManager />
+          </TabsContent>
+
+          <TabsContent value="fixes" className="space-y-6">
+            <FixStuckArticles />
+            <ManualStuckArticleFix />
+            <DirectOwnerAccessFix />
+          </TabsContent>
+
+          <TabsContent value="system" className="space-y-6">
+            <DebugInfo />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
