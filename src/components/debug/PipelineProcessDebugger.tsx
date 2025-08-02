@@ -472,8 +472,8 @@ export const PipelineProcessDebugger: React.FC = () => {
               </TableHeader>
               <TableBody>
                 {pipelineStagesData.map((stageData) => (
-                  <React.Fragment key={stageData.name}>
-                    <TableRow className="border-white/5 hover:bg-white/10">
+                  <>
+                    <TableRow key={`${stageData.name}-main`} className="border-white/5 hover:bg-white/10">
                       <TableCell className="font-medium text-white flex items-center gap-2">
                         {getStatusIcon(stageData.name === "New Suggestions" ? stageData.articles[0]?.status || 'pending' : stageData.articles[0]?.workflow_stage || 'pending')}
                         {stageData.name}
@@ -517,7 +517,7 @@ export const PipelineProcessDebugger: React.FC = () => {
                       </TableCell>
                     </TableRow>
                     {expandedStageDetails.has(stageData.name) && stageData.articles.length > 0 && (
-                      <TableRow>
+                      <TableRow key={`${stageData.name}-details`}>
                         <TableCell colSpan={6} className="p-0">
                           <Collapsible open={expandedStageDetails.has(stageData.name)}>
                             <CollapsibleContent className="p-4 bg-white/5 border-t border-white/10">
@@ -554,7 +554,7 @@ export const PipelineProcessDebugger: React.FC = () => {
                       </TableRow>
                     )}
                     {expandedProcessInfo.has(stageData.name) && (
-                      <TableRow>
+                      <TableRow key={`${stageData.name}-process`}>
                         <TableCell colSpan={6} className="p-0">
                           <Collapsible open={expandedProcessInfo.has(stageData.name)}>
                             <CollapsibleContent className="p-4 bg-white/5 border-t border-white/10">
@@ -611,7 +611,7 @@ export const PipelineProcessDebugger: React.FC = () => {
                         </TableCell>
                       </TableRow>
                     )}
-                  </React.Fragment>
+                  </>
                 ))}
               </TableBody>
             </Table>
