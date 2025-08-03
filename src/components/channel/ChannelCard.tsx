@@ -1176,9 +1176,8 @@ const ChannelCard = ({
             <RefreshCw className="w-4 h-4 mr-2" />
             Refresh
           </Button>
-          <Button onClick={handleRemove} variant="outline" size="sm" className="flex-1 bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20">
-            <Trash2 className="w-4 h-4 mr-2" />
-            Remove Channel
+          <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 w-10 h-8 p-0" title="Remove Channel">
+            <Trash2 className="w-4 h-4" />
           </Button>
         </div>
       </CardContent>

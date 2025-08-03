@@ -667,13 +667,36 @@ const AuthorityDashboard = () => {
 
       // Handle different approval types based on current stage
       if (activeStage === 'processing') {
-        // Use manual approve function to avoid trigger issues
-        const {
-          error: approvalError
-        } = await supabase.rpc('approve_preview_standalone', {
-          p_preview_id: articleId
+        // Use unified approval service
+        const { ApprovalService } = await import('@/services/ApprovalService');
+        
+        // Get current user
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          throw new Error('User not authenticated');
+        }
+        
+        // Get customer_id from article
+        const { data: articleData } = await supabase
+          .from('articles')
+          .select('customer_id')
+          .eq('id', articleId)
+          .single();
+        
+        if (!articleData) {
+          throw new Error('Article not found');
+        }
+        
+        const result = await ApprovalService.approvePreview({
+          previewId: articleId,
+          userId: user.id,
+          customerId: articleData.customer_id,
+          autoGenerate: true
         });
-        if (approvalError) throw approvalError;
+        
+        if (!result.success) {
+          throw new Error(result.message);
+        }
         console.log('🎯 Article preview approved successfully via RPC function');
         toast({
           title: "Preview Approved! 🎉",
