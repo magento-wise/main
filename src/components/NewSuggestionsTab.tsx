@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload, RotateCcw, Copy, Clipboard, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload, RotateCcw, Clipboard, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
@@ -15,6 +15,29 @@ import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/
 import { useBulkActions } from '@/hooks/useBulkActions';
 import { showErrorToast, showSuccessToast } from '@/utils/toastUtils';
 import { useProcessingContext } from '@/contexts/ProcessingContext';
+
+// CSS Animation for subtle blinking frame
+const articleProcessingStyles = `
+  @keyframes softPulseBorder {
+    0%   { box-shadow: 0 0 0px rgba(0, 153, 255, 0.3); }
+    5%   { box-shadow: 0 0 8px rgba(0, 153, 255, 0.5); }
+    10%  { box-shadow: 0 0 0px rgba(0, 153, 255, 0.3); }
+    100% { box-shadow: 0 0 0px rgba(0, 153, 255, 0.0); }
+  }
+
+  .article-processing {
+    border: 1px solid rgba(0, 153, 255, 0.5) !important;
+    border-radius: 8px;
+    animation: softPulseBorder 8s ease-in-out infinite;
+  }
+`;
+
+// Inject the styles into the document head
+if (typeof document !== 'undefined') {
+  const styleElement = document.createElement('style');
+  styleElement.textContent = articleProcessingStyles;
+  document.head.appendChild(styleElement);
+}
 
 
 interface ArticlePreview {
@@ -52,6 +75,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const [approvingId, setApprovingId] = React.useState<string | null>(null);
   const [processingIds, setProcessingIds] = React.useState<Set<string>>(new Set()); // Track processing articles
   const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
+  const [processingFrameIds, setProcessingFrameIds] = React.useState<Set<string>>(new Set()); // Track cards showing blinking frame
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
   const { addProcessingArticle } = useProcessingContext();
 
@@ -256,17 +280,21 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     setExpandedCards(newExpanded);
   };
 
-  const copyPreviewId = async (previewId: string) => {
-    try {
-      await navigator.clipboard.writeText(previewId);
-      toast.success('Preview ID copied to clipboard!', {
-        description: 'You can now use this ID in the Manual Article Generator'
+  // Function to show processing frame animation
+  const showProcessingFrame = (previewId: string) => {
+    setProcessingFrameIds(prev => new Set([...prev, previewId]));
+    
+    // Remove the animation after 15 seconds
+    setTimeout(() => {
+      setProcessingFrameIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(previewId);
+        return newSet;
       });
-    } catch (error) {
-      console.error('Failed to copy preview ID:', error);
-      toast.error('Failed to copy Preview ID');
-    }
+    }, 15000);
   };
+
+
 
   const formatDuration = (duration: string) => {
     return formatVideoDuration(duration);
@@ -349,7 +377,9 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                 return (
                                      <Card 
                      key={preview.id} 
-                     className="w-full h-fit border border-[#2C2F38] bg-[#1A1D26] hover:border-[#3B82F6] transition-all duration-300 shadow-lg hover:shadow-xl"
+                     className={`w-full h-fit border border-[#2C2F38] bg-[#1A1D26] hover:border-[#3B82F6] transition-all duration-300 shadow-lg hover:shadow-xl ${
+                       processingFrameIds.has(preview.id) ? 'article-processing' : ''
+                     }`}
                    >
                     <CardHeader>
                       {/* Processing indicator overlay */}
@@ -537,7 +567,10 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           // Show normal action buttons for pending previews only
           <>
                             <Button
-                              onClick={() => approveMutation.mutate(preview.id)}
+                              onClick={() => {
+                                approveMutation.mutate(preview.id);
+                                showProcessingFrame(preview.id);
+                              }}
                               disabled={approvingId === preview.id}
                               size="default"
                               className="h-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
@@ -566,16 +599,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                               Reject
                             </Button>
 
-                            <Button
-                              onClick={() => copyPreviewId(preview.id)}
-                              size="sm"
-                              variant="outline"
-                              className="h-9 border-gray-400 text-gray-300 hover:bg-gray-700 hover:text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
-                              title="Copy Preview ID for Manual Article Generator"
-                            >
-                              <Copy className="h-4 w-4 mr-2" />
-                              Copy ID
-                            </Button>
+
                           </>
                         ) : (
                           // Show fallback for other statuses

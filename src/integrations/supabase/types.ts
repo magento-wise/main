@@ -375,7 +375,7 @@ export type Database = {
           is_featured: boolean | null
           preview_id: string | null
           updated_at: string | null
-          user_id: string | null
+          user_id: string
         }
         Insert: {
           actual_image_size?: string | null
@@ -402,7 +402,7 @@ export type Database = {
           is_featured?: boolean | null
           preview_id?: string | null
           updated_at?: string | null
-          user_id?: string | null
+          user_id?: string
         }
         Update: {
           actual_image_size?: string | null
@@ -429,7 +429,7 @@ export type Database = {
           is_featured?: boolean | null
           preview_id?: string | null
           updated_at?: string | null
-          user_id?: string | null
+          user_id?: string
         }
         Relationships: [
           {
