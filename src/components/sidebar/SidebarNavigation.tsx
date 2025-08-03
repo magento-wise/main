@@ -85,11 +85,7 @@ export function SidebarNavigation() {
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-green-500">
               DEVELOPER TOOLS
             </SidebarGroupLabel>
-            <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-              <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                01/31 17:55 - Remove Owner Controls WordPress Reset - Kiro
-              </p>
-            </div>
+
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-blue-400 px-2 py-1 font-medium">
                 YouTube
