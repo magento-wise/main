@@ -569,7 +569,7 @@ const AuthorityDashboard = () => {
       const {
         data: channels,
         error: findError
-      } = await supabase.from('youtube_channels').select('id, channel_name').eq('channel_name', channelName).eq('customer_id', customerId);
+      } = await supabase.from('youtube_channels').select('id, channel_name').eq('channel_name', channelName).eq('user_id', customerId);
       if (findError) throw findError;
       if (!channels || channels.length === 0) {
         throw new Error(`Channel "${channelName}" not found in your account`);
@@ -1015,7 +1015,7 @@ const AuthorityDashboard = () => {
       // Get customer's WordPress credentials
       const {
         data: customer
-      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('id', article.customer_id).single();
+      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('user_id', article.user_id).single();
       if (!customer?.wordpress_url) {
         toast({
           title: "WordPress not configured",
