@@ -89,7 +89,7 @@ import YouTubeApiKeys from "./pages/admin/YouTubeApiKeys";
 import YouTubeDurationSettingsPage from "./pages/admin/YouTubeDurationSettings";
 import YouTubeQuotaManagerPage from "./pages/admin/YouTubeQuotaManager";
 import YouTubeSystemStats from "./pages/admin/YouTubeSystemStats";
-import { ApprovalSystemMonitor } from "./components/admin/ApprovalSystemMonitor";
+
 
 import Articles from "./pages/Articles";
 import UsageWidgetDemo from "./pages/UsageWidgetDemo";
@@ -284,11 +284,6 @@ const AppContent = () => {
               <Route path="/admin/youtube-system-stats" element={
                 <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
                   <YouTubeSystemStats />
-                </SecurityGuard>
-              } />
-              <Route path="/admin/approval-system-monitor" element={
-                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
-                  <ApprovalSystemMonitor />
                 </SecurityGuard>
               } />
               <Route path="/fix-access" element={<FixAccess />} />

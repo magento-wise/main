@@ -52,7 +52,6 @@ interface ArticlePreview {
   strategic_value: string;
   created_at: string;
   user_id: string;
-  customer_id: string;
   youtube_upload_date?: string;
   youtube_thumbnail_url?: string;
   youtube_view_count?: number;
@@ -110,7 +109,6 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           client_feedback,
           created_at,
           user_id,
-          customer_id,
           video_duration,
           channel_name,
           video_title,
@@ -192,11 +190,20 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       setApprovingId(previewId);
       const { data: preview } = await supabase
         .from('article_previews')
-        .select('suggested_title, customer_id, user_id')
+        .select('suggested_title, user_id')
         .eq('id', previewId)
         .single();
 
       if (!preview) throw new Error('Preview not found');
+
+      // Get customer record for the user
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', preview.user_id)
+        .single();
+
+      if (!customer) throw new Error('Customer not found');
 
       // Use unified approval service
       const { ApprovalService } = await import('@/services/ApprovalService');
@@ -204,7 +211,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       const result = await ApprovalService.approvePreview({
         previewId,
         userId: preview.user_id,
-        customerId: preview.customer_id,
+        customerId: customer.id,
         autoGenerate: true
       });
 
@@ -229,7 +236,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       );
       
       // Add to processing context immediately to show Live Processing Card
-      addProcessingArticle(data.previewId, data.title, data.previewId, data.preview.customer_id);
+      addProcessingArticle(data.previewId, data.title, data.previewId, data.preview.user_id);
     },
     onError: (error) => {
       setApprovingId(null);

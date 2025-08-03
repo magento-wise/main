@@ -26,7 +26,7 @@ import { HealthMonitorToggle } from '@/components/admin/HealthMonitorToggle';
 import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2, Play } from 'lucide-react';
 import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
-import { PipelineTriggerManager } from '@/components/admin/PipelineTriggerManager';
+
 
 const Admin = () => {
   const { user } = useAuth();
@@ -149,8 +149,6 @@ const Admin = () => {
 
           <TabsContent value="overview">
             <DashboardOverview />
-            {/* Pipeline Trigger Manager - Manual control of all pipeline stages */}
-            <PipelineTriggerManager />
             {/* Direct Owner Access Fix - for resolving RLS issues */}
             <DirectOwnerAccessFix />
             {/* Fix Owner Access - for resolving RLS issues */}
@@ -213,9 +211,6 @@ const Admin = () => {
             <PrivilegeManagement />
           </TabsContent>
           
-          <TabsContent value="pipeline">
-            <PipelineTriggerManager />
-          </TabsContent>
         </Tabs>
       </div>
     </div>
