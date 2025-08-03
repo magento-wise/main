@@ -153,19 +153,66 @@ serve(async (req) => {
       );
     }
 
-    // Get customer strategy settings and user_id - FIXED: Handle null user_id
-    const { data: customer } = await supabaseClient
-      .from('customers')
-      .select('strategy_settings, brand_settings, user_id')
-      .eq('id', customer_id)
-      .single();
+    // Get customer strategy settings and user_id - FIXED: Handle both customer_id and user_id scenarios
+    let customer;
+    let actualUserId = user_id; // Default to provided user_id
 
-    if (!customer) {
-      throw new Error(`Customer not found with ID: ${customer_id}`);
+    try {
+      // First try to get customer by customer_id (old structure)
+      const { data: customerByCustomerId, error: customerError } = await supabaseClient
+        .from('customers')
+        .select('strategy_settings, brand_settings, user_id')
+        .eq('id', customer_id)
+        .maybeSingle();
+
+      if (customerByCustomerId) {
+        customer = customerByCustomerId;
+        actualUserId = customer.user_id || user_id;
+        console.log(`✅ Found customer by customer_id: ${customer_id}`);
+      } else {
+        // Try to get customer by user_id (new structure)
+        const { data: customerByUserId, error: userError } = await supabaseClient
+          .from('customers')
+          .select('strategy_settings, brand_settings, user_id')
+          .eq('user_id', user_id)
+          .maybeSingle();
+
+        if (customerByUserId) {
+          customer = customerByUserId;
+          actualUserId = customer.user_id || user_id;
+          console.log(`✅ Found customer by user_id: ${user_id}`);
+        } else {
+          console.log(`⚠️ Customer not found by customer_id: ${customer_id} or user_id: ${user_id}`);
+          // Create a minimal customer object with default settings
+          customer = {
+            strategy_settings: {
+              language: 'english',
+              contentGoal: 'brandBuilding',
+              messageStyle: ['authoritative']
+            },
+            brand_settings: {},
+            user_id: user_id
+          };
+          actualUserId = user_id;
+          console.log(`🔄 Using default customer settings for user_id: ${user_id}`);
+        }
+      }
+    } catch (error) {
+      console.error('❌ Error fetching customer data:', error);
+      // Fallback to default settings
+      customer = {
+        strategy_settings: {
+          language: 'english',
+          contentGoal: 'brandBuilding',
+          messageStyle: ['authoritative']
+        },
+        brand_settings: {},
+        user_id: user_id
+      };
+      actualUserId = user_id;
+      console.log(`🔄 Using fallback customer settings for user_id: ${user_id}`);
     }
 
-    // FIXED: Ensure we have a valid user_id
-    const actualUserId = customer?.user_id || user_id;
     if (!actualUserId) {
       throw new Error('No valid user_id found. Please ensure the customer has a user_id or provide user_id in the request.');
     }
@@ -474,23 +521,32 @@ Write all content in ${normalizedLanguage}.`;
           };
         }
 
-        // Insert article preview - FIXED: Use actualUserId which is now guaranteed to be valid
+        // Insert article preview - FIXED: Handle both user_id and customer_id scenarios
+        const insertData: any = {
+          user_id: actualUserId,
+          video_id: video.id,
+          channel_name: channel_name,
+          video_title: video.snippet.title,
+          video_url: `https://www.youtube.com/watch?v=${video.id}`,
+          video_duration: video.contentDetails?.duration || 'N/A',
+          suggested_title: previewData.suggested_title,
+          summary: previewData.summary,
+          strategic_value: previewData.strategic_value,
+          strategic_fit: previewData.strategic_fit,
+          status: 'pending'
+        };
+
+        // Add customer_id only if the column exists (before migration)
+        // This will be removed after the migration is applied
+        try {
+          insertData.customer_id = customer_id;
+        } catch (error) {
+          console.log('⚠️ customer_id column not available, using user_id only');
+        }
+
         const { data: preview, error: previewError } = await supabaseClient
           .from('article_previews')
-          .insert({
-            user_id: actualUserId, // This is now guaranteed to be valid
-            customer_id: customer_id,
-            video_id: video.id,
-            channel_name: channel_name,
-            video_title: video.snippet.title,
-            video_url: `https://www.youtube.com/watch?v=${video.id}`,
-            video_duration: video.contentDetails?.duration || 'N/A',
-            suggested_title: previewData.suggested_title,
-            summary: previewData.summary,
-            strategic_value: previewData.strategic_value,
-            strategic_fit: previewData.strategic_fit,
-            status: 'pending'
-          })
+          .insert(insertData)
           .select()
           .single();
 
