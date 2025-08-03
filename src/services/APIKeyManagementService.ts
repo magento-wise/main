@@ -395,16 +395,21 @@ export class APIKeyManagementService {
     try {
       let totalKeysReset = 0;
 
-      // Reset platform API keys
+      // Reset YouTube API keys (new table)
       try {
-        await ApiKeyService.resetQuotas();
-        const { data: platformKeys } = await supabase
-          .from('platform_api_keys')
-          .select('id');
-        totalKeysReset += platformKeys?.length || 0;
-        console.log(`✅ Reset ${platformKeys?.length || 0} platform API keys`);
+        const { data: youtubeKeys, error: youtubeError } = await supabase
+          .from('youtube_api_keys')
+          .update({ daily_quota_used: 0 })
+          .eq('status', 'active');
+        
+        if (youtubeError) {
+          console.error('Error resetting YouTube keys:', youtubeError);
+        } else {
+          totalKeysReset += youtubeKeys?.length || 0;
+          console.log(`✅ Reset ${youtubeKeys?.length || 0} YouTube API keys`);
+        }
       } catch (error) {
-        console.error('Error resetting platform keys:', error);
+        console.error('Error resetting YouTube keys:', error);
       }
 
       // Reset legacy API keys
