@@ -260,8 +260,8 @@ const NewSuggestionsCountdown: React.FC<CountdownTimerProps> = ({ className = ''
 
   // Simple debug version that always shows something
   return (
-    <Card className={`bg-white/5 backdrop-blur-sm border-white/10 ${className}`}>
-      <CardContent className="p-4">
+    <Card className={`bg-white/5 backdrop-blur-sm border-white/10 ${className}`} data-dev-id="new-suggestions-countdown-card">
+      <CardContent className="p-4" data-dev-id="new-suggestions-countdown-content">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="flex items-center space-x-2">

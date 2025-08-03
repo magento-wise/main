@@ -277,9 +277,9 @@ const UsageProgressBar: React.FC = () => {
   const channelsPercentage = Math.min(100, (usageData.channelsUsed / usageData.channelsLimit) * 100);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-dev-id="usage-progress-bar-container">
       {/* Consolidated Usage Summary Section */}
-      <div className="bg-gradient-to-r from-purple-900/20 to-blue-900/20 border border-purple-500/30 rounded-lg p-4">
+      <div className="bg-gradient-to-r from-purple-900/20 to-blue-900/20 border border-purple-500/30 rounded-lg p-4" data-dev-id="usage-summary-section">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-yellow-500/20 rounded-full flex items-center justify-center">

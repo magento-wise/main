@@ -17,6 +17,7 @@ import {
 import YouTubeMonitoringControls from '@/components/admin/YouTubeMonitoringControls';
 import YouTubeDebugPanel from '@/components/admin/YouTubeDebugPanel';
 import DeveloperManagement from '@/components/admin/DeveloperManagement';
+import DevElementToggle from '@/components/dev-tools/DevElementToggle';
 
 export const DeveloperTools: React.FC = () => {
   const navigate = useNavigate();
@@ -131,48 +132,53 @@ const YouTubeMonitorPage: React.FC = () => {
 
 const DeveloperOverview: React.FC = () => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Youtube className="h-5 w-5" />
-            YouTube Monitor
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            ניטור וניהול מערכת YouTube API
-          </p>
-        </CardContent>
-      </Card>
+    <div className="space-y-6">
+      {/* Dev Element Toggle - Only visible for yacov@ygl.co.il */}
+      <DevElementToggle className="mb-4" />
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Youtube className="h-5 w-5" />
+              YouTube Monitor
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              ניטור וניהול מערכת YouTube API
+            </p>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Database className="h-5 w-5" />
-            Database Tools
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            כלי ניהול מסד נתונים
-          </p>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Database className="h-5 w-5" />
+              Database Tools
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              כלי ניהול מסד נתונים
+            </p>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Code className="h-5 w-5" />
-            Developer Management
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            ניהול מפתחים וזכויות גישה
-          </p>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Code className="h-5 w-5" />
+              Developer Management
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              ניהול מפתחים וזכויות גישה
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };

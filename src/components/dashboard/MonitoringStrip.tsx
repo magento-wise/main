@@ -318,10 +318,10 @@ const MonitoringStrip: React.FC = () => {
   }
 
   return (
-    <Card className={`backdrop-blur-md border-2 mb-6 transition-all duration-300 ${getStatusColor(systemStatus.overall)}`}>
-      <CardContent className="p-4">
+    <Card className={`backdrop-blur-md border-2 mb-6 transition-all duration-300 ${getStatusColor(systemStatus.overall)}`} data-dev-id="monitoring-strip-card">
+      <CardContent className="p-4" data-dev-id="monitoring-strip-content">
         {/* Compact Status Bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between" data-dev-id="monitoring-strip-status-bar">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               {getStatusIcon(systemStatus.overall)}
