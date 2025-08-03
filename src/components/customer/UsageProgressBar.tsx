@@ -24,6 +24,18 @@ const UsageProgressBar: React.FC = () => {
       setLoading(true);
       console.log('🔍 UsageProgressBar: Starting to load usage data...');
       
+      // TEMPORARY: Show mock data first to test the UI
+      console.log('🔄 UsageProgressBar: Using mock data for testing...');
+      setUsageData({
+        articlesUsed: 3,
+        articlesLimit: 10,
+        channelsUsed: 1,
+        channelsLimit: 2,
+        plan: 'free'
+      });
+      setLoading(false);
+      return;
+      
       // Get current user
       const { data: userData, error: userError } = await supabase.auth.getUser();
       if (userError) {
