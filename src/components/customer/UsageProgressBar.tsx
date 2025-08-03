@@ -383,7 +383,7 @@ const UsageProgressBar: React.FC = () => {
       {/* Compact Usage Bars */}
       <Card>
         <CardContent className="p-4">
-          <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-6">
             {/* Articles Usage Bar */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -435,15 +435,15 @@ const UsageProgressBar: React.FC = () => {
                 </span>
               </div>
             </div>
+          </div>
 
-            {/* Current Billing Period - Compact */}
-            <div className="pt-2 border-t border-gray-200/20">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Current Billing Period:</span>
-                <span>
-                  {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                </span>
-              </div>
+          {/* Current Billing Period - Compact */}
+          <div className="pt-4 border-t border-gray-200/20 mt-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Current Billing Period:</span>
+              <span>
+                {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              </span>
             </div>
           </div>
         </CardContent>
