@@ -40,6 +40,29 @@ const YouTubeDurationSettings = () => {
   const loadSettings = async () => {
     try {
       setLoading(true);
+      
+      // First try to get from youtube_duration_settings table
+      const { data: durationSettings, error: durationError } = await supabase
+        .from('youtube_duration_settings')
+        .select('*')
+        .limit(1)
+        .single();
+
+      if (durationSettings && !durationError) {
+        // Use settings from youtube_duration_settings table
+        const settingsMap = {
+          youtube_min_duration_seconds: durationSettings.min_duration_seconds,
+          youtube_shorts_max_duration_seconds: durationSettings.shorts_max_duration_seconds,
+          youtube_max_duration_seconds: durationSettings.max_duration_seconds,
+          youtube_exclude_shorts: durationSettings.exclude_shorts
+        };
+        
+        setSettings(settingsMap);
+        setOriginalSettings(settingsMap);
+        return;
+      }
+
+      // Fallback to system_controls table
       const { data, error } = await supabase
         .from('system_controls')
         .select('setting_key, setting_value')
@@ -98,7 +121,9 @@ const YouTubeDurationSettings = () => {
         return;
       }
 
-      // Update each setting
+      // Update both system_controls and youtube_duration_settings tables
+      
+      // First, update system_controls table
       const updates = [
         {
           setting_key: 'youtube_min_duration_seconds',
@@ -137,6 +162,22 @@ const YouTubeDurationSettings = () => {
           .eq('setting_key', update.setting_key);
 
         if (error) throw error;
+      }
+
+      // Then, update youtube_duration_settings table
+      const { error: durationError } = await supabase
+        .from('youtube_duration_settings')
+        .upsert({
+          min_duration_seconds: settings.youtube_min_duration_seconds,
+          max_duration_seconds: settings.youtube_max_duration_seconds,
+          exclude_shorts: settings.youtube_exclude_shorts,
+          shorts_max_duration_seconds: settings.youtube_shorts_max_duration_seconds,
+          updated_at: new Date().toISOString()
+        });
+
+      if (durationError) {
+        console.error('Error updating youtube_duration_settings:', durationError);
+        // Don't throw error, as system_controls was updated successfully
       }
 
       setOriginalSettings(settings);

@@ -83,6 +83,11 @@ import UserArticlesOverview from "./pages/UserArticlesOverview";
 import FixAccess from "./pages/FixAccess";
 import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
 import DeveloperTools from "./pages/DeveloperTools";
+import YouTubeSettings from "./pages/admin/YouTubeSettings";
+import YouTubeApiKeys from "./pages/admin/YouTubeApiKeys";
+import YouTubeDurationSettingsPage from "./pages/admin/YouTubeDurationSettings";
+import YouTubeQuotaManagerPage from "./pages/admin/YouTubeQuotaManager";
+import YouTubeSystemStats from "./pages/admin/YouTubeSystemStats";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -247,6 +252,33 @@ const AppContent = () => {
                
                <Route path="/abuse-protection" element={<AbuseProtection />} />
               <Route path="/docs/database" element={<DatabaseDocumentation />} />
+              
+              {/* YouTube Admin Routes */}
+              <Route path="/admin/youtube-settings" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <YouTubeSettings />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/youtube-api-keys" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <YouTubeApiKeys />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/youtube-duration-settings" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <YouTubeDurationSettingsPage />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/youtube-quota-manager" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <YouTubeQuotaManagerPage />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/youtube-system-stats" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <YouTubeSystemStats />
+                </SecurityGuard>
+              } />
               <Route path="/fix-access" element={<FixAccess />} />
               <Route path="/manual-article-generator" element={<ManualArticleGenerator />} />
               <Route path="*" element={<NotFound />} />

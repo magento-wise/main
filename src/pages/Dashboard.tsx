@@ -581,6 +581,11 @@ const Dashboard = () => {
           </CardContent>
         </Card>
 
+        {/* New Suggestions Countdown */}
+        <div className="mb-6">
+          <NewSuggestionsCountdown />
+        </div>
+
         {/* Quick Action Buttons */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Button 

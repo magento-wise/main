@@ -30,6 +30,13 @@ async function getDurationSettings(supabase: any) {
       .single();
 
     if (durationSettings && !durationError) {
+      console.log(`🔧 Duration settings from youtube_duration_settings table:`, {
+        minDuration: durationSettings.min_duration_seconds,
+        maxDuration: durationSettings.max_duration_seconds,
+        excludeShorts: durationSettings.exclude_shorts,
+        shortsMaxDuration: durationSettings.shorts_max_duration_seconds
+      });
+      
       return {
         minDuration: durationSettings.min_duration_seconds,
         maxDuration: durationSettings.max_duration_seconds,
@@ -57,6 +64,13 @@ async function getDurationSettings(supabase: any) {
         } else {
           settingsMap[item.setting_key] = parseInt(String(item.setting_value));
         }
+      });
+
+      console.log(`🔧 Duration settings from system_controls table:`, {
+        minDuration: settingsMap.youtube_min_duration_seconds || 480,
+        maxDuration: settingsMap.youtube_max_duration_seconds || 7200,
+        excludeShorts: settingsMap.youtube_exclude_shorts || false,
+        shortsMaxDuration: settingsMap.youtube_shorts_max_duration_seconds || 60
       });
 
       return {
@@ -124,6 +138,7 @@ async function filterVideosByDuration(videos: any[], durationSettings: any, supa
           reason: `YouTube Shorts are excluded from processing (exclude shorts setting enabled)`
         });
         console.log(`🚫 REJECTED: YouTube Short "${video.title}" (${durationDisplay}) - Shorts excluded from processing`);
+        console.log(`🔧 Admin setting 'youtube_exclude_shorts' is ENABLED - excluding all videos under ${durationSettings.shortsMaxDuration} seconds`);
       } else if (durationInSeconds >= durationSettings.minDuration) {
         // Check maximum duration limit (if configured)
         if (durationSettings.maxDuration > 0 && durationInSeconds > durationSettings.maxDuration) {

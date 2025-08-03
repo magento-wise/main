@@ -29,7 +29,10 @@ import {
   Shield,
   TrendingUp,
   Terminal,
-  Bug
+  Bug,
+  Key,
+  Clock,
+  RefreshCw
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -208,6 +211,36 @@ export const openYouTubeItems = [
     url: '/system-monitor',
     icon: Monitor,
     description: 'Monitor YouTube processing and article generation'
+  },
+  {
+    title: 'Settings',
+    url: '/admin/youtube-settings',
+    icon: Settings,
+    description: 'YouTube system settings and configuration'
+  },
+  {
+    title: 'API Keys',
+    url: '/admin/youtube-api-keys',
+    icon: Key,
+    description: 'Manage YouTube API keys and quotas'
+  },
+  {
+    title: 'Duration Settings',
+    url: '/admin/youtube-duration-settings',
+    icon: Clock,
+    description: 'Configure YouTube video duration filtering'
+  },
+  {
+    title: 'Quota Manager',
+    url: '/admin/youtube-quota-manager',
+    icon: RefreshCw,
+    description: 'Manage YouTube API quotas and limits'
+  },
+  {
+    title: 'System Statistics',
+    url: '/admin/youtube-system-stats',
+    icon: BarChart3,
+    description: 'YouTube system performance statistics'
   },
 ];
 

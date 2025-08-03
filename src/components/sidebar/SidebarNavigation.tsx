@@ -86,11 +86,7 @@ export function SidebarNavigation() {
               DEVELOPER TOOLS
             </SidebarGroupLabel>
 
-            <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-              <p className="text-xs text-blue-400 px-2 py-1 font-medium">
-                YouTube
-              </p>
-            </div>
+
             <SidebarGroupContent>
               <SidebarMenu>
 
