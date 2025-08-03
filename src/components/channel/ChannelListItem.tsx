@@ -217,9 +217,8 @@ const ChannelListItem = ({
             <ExternalLink className="w-3 h-3 mr-1" />
             Visit
           </Button>
-          <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20">
-            <Trash2 className="w-3 h-3 mr-1" />
-            Remove Channel
+          <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 w-8 h-8 p-0" title="Remove Channel">
+            <Trash2 className="w-3 h-3" />
           </Button>
         </div>
       </div>
