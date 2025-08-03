@@ -461,7 +461,6 @@ export type Database = {
           channel_name: string | null
           client_feedback: string | null
           created_at: string
-          customer_id: string
           featured_image_url: string | null
           generation_article_id: string | null
           id: string
@@ -474,6 +473,7 @@ export type Database = {
           summary: string
           updated_at: string
           user_id: string
+          user_name: string | null
           video_duration: string | null
           video_id: string
           video_title: string | null
@@ -493,7 +493,6 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
-          customer_id: string
           featured_image_url?: string | null
           generation_article_id?: string | null
           id?: string
@@ -506,6 +505,7 @@ export type Database = {
           summary: string
           updated_at?: string
           user_id: string
+          user_name?: string | null
           video_duration?: string | null
           video_id: string
           video_title?: string | null
@@ -525,7 +525,6 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
-          customer_id?: string
           featured_image_url?: string | null
           generation_article_id?: string | null
           id?: string
@@ -538,6 +537,7 @@ export type Database = {
           summary?: string
           updated_at?: string
           user_id?: string
+          user_name?: string | null
           video_duration?: string | null
           video_id?: string
           video_title?: string | null
@@ -553,13 +553,6 @@ export type Database = {
           youtube_view_count?: number | null
         }
         Relationships: [
-          {
-            foreignKeyName: "article_previews_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "article_previews_generation_article_id_fkey"
             columns: ["generation_article_id"]

@@ -96,24 +96,11 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
       console.log('Authenticated user:', user.email);
 
-      // Get the customer record first to get the customer_id
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError || !customer) {
-        throw new Error(`Customer not found: ${customerError?.message || 'No customer record'}`);
-      }
-
-      console.log('Customer ID:', customer.id);
-
-      // Get user's YouTube channels using customer_id (matching the working Channels page)
+      // Get user's YouTube channels using user_id directly
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id) // Use customer.id like the ChannelManager does
+        .eq('user_id', user.id) // Use user.id directly
         .order('created_at', { ascending: false });
 
       if (channelsError) {
