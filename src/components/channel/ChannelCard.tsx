@@ -145,7 +145,7 @@ const ChannelCard = ({
   // Re-estimate video count when duration settings change
   useEffect(() => {
     estimateVideoCount();
-  }, [durationSettings.exclude_shorts, durationSettings.min_duration_seconds]);
+  }, [durationSettings.exclude_shorts, durationSettings.min_duration_seconds, durationSettings.max_duration_seconds]);
 
   const refreshChannelData = async () => {
     if (!channel.channel_id) return;
@@ -208,6 +208,31 @@ const ChannelCard = ({
         // Reduce by 40% to account for excluded Shorts
         estimatedCount = Math.max(1, Math.round(estimatedCount * 0.6));
       }
+      
+      // Apply duration filtering based on settings
+      const minDurationMinutes = durationSettings.min_duration_seconds / 60;
+      const maxDurationMinutes = durationSettings.max_duration_seconds / 60;
+      
+      let durationFilterPercentage = 1.0; // Default: no filtering
+      
+      if (minDurationMinutes <= 2 && maxDurationMinutes >= 15) {
+        // Wide range (2-15+ min) - most videos qualify
+        durationFilterPercentage = 0.8;
+      } else if (minDurationMinutes <= 5 && maxDurationMinutes >= 10) {
+        // Medium range (5-10+ min) - moderate filtering
+        durationFilterPercentage = 0.6;
+      } else if (minDurationMinutes >= 8 && maxDurationMinutes <= 20) {
+        // Narrow range (8-20 min) - significant filtering
+        durationFilterPercentage = 0.4;
+      } else if (minDurationMinutes >= 10) {
+        // High minimum (10+ min) - heavy filtering
+        durationFilterPercentage = 0.3;
+      }
+      
+      console.log(`getRecentVideoCount: Duration filtering ${Math.round(durationFilterPercentage * 100)}% (${minDurationMinutes}-${maxDurationMinutes} min)`);
+      
+      // Apply duration filtering
+      estimatedCount = Math.max(1, Math.round(estimatedCount * durationFilterPercentage));
       
       return estimatedCount;
     } catch (error) {
@@ -449,6 +474,14 @@ const ChannelCard = ({
         estimatedCount = await getRecentVideoCount(days);
       }
       
+      // Apply duration filtering based on settings
+      console.log('Duration settings:', {
+        min: durationSettings.min_duration_seconds,
+        max: durationSettings.max_duration_seconds,
+        exclude_shorts: durationSettings.exclude_shorts,
+        shorts_max: durationSettings.shorts_max_duration_seconds
+      });
+      
       // Apply Shorts exclusion if enabled
       if (durationSettings.exclude_shorts) {
         console.log('Shorts exclusion enabled - reducing video count estimate');
@@ -457,12 +490,43 @@ const ChannelCard = ({
         estimatedCount = Math.max(1, Math.round(estimatedCount * 0.6));
       }
       
+      // Apply duration range filtering
+      // Estimate what percentage of videos fall within the duration range
+      // Typical YouTube video duration distribution:
+      // - Very short videos (< 2 min): ~20%
+      // - Short videos (2-5 min): ~30%
+      // - Medium videos (5-15 min): ~35%
+      // - Long videos (15+ min): ~15%
+      
+      const minDurationMinutes = durationSettings.min_duration_seconds / 60;
+      const maxDurationMinutes = durationSettings.max_duration_seconds / 60;
+      
+      let durationFilterPercentage = 1.0; // Default: no filtering
+      
+      if (minDurationMinutes <= 2 && maxDurationMinutes >= 15) {
+        // Wide range (2-15+ min) - most videos qualify
+        durationFilterPercentage = 0.8;
+      } else if (minDurationMinutes <= 5 && maxDurationMinutes >= 10) {
+        // Medium range (5-10+ min) - moderate filtering
+        durationFilterPercentage = 0.6;
+      } else if (minDurationMinutes >= 8 && maxDurationMinutes <= 20) {
+        // Narrow range (8-20 min) - significant filtering
+        durationFilterPercentage = 0.4;
+      } else if (minDurationMinutes >= 10) {
+        // High minimum (10+ min) - heavy filtering
+        durationFilterPercentage = 0.3;
+      }
+      
+      console.log(`Duration filtering: ${Math.round(durationFilterPercentage * 100)}% of videos meet criteria (${minDurationMinutes}-${maxDurationMinutes} min)`);
+      
+      // Apply duration filtering
+      estimatedCount = Math.max(1, Math.round(estimatedCount * durationFilterPercentage));
+      
       setEstimatedVideos(Math.max(1, estimatedCount));
       
       // Estimate filterable videos (those meeting duration criteria)
-      // Rough estimate: 70% of videos typically meet standard duration criteria
-      const filterableEstimate = Math.max(1, Math.round(estimatedCount * 0.7));
-      setFilterableVideos(filterableEstimate);
+      // This is now the same as estimatedCount since we already filtered by duration
+      setFilterableVideos(estimatedCount);
       
     } catch (error) {
       console.error('Error estimating video count:', error);
@@ -992,7 +1056,7 @@ const ChannelCard = ({
               <div className="space-y-2">
                 <div className="text-xs text-blue-300 flex items-center gap-1">
                   <AlertTriangle className="w-3 h-3" />
-                  <span>Found {estimatedVideos} videos from {getTimeRangeLabel(selectedTimeRange)}</span>
+                  <span>Found {estimatedVideos} videos from {getTimeRangeLabel(selectedTimeRange)} (meeting duration criteria)</span>
                 </div>
                 
                 {filterableVideos !== estimatedVideos && (
@@ -1000,7 +1064,7 @@ const ChannelCard = ({
                     <Info className="w-3 h-3" />
                     <span>
                       ~{filterableVideos} videos estimated to meet duration criteria 
-                      (min: {Math.floor(durationSettings.min_duration_seconds / 60)}min{durationSettings.exclude_shorts ? ', no Shorts' : ''})
+                      (min: {Math.floor(durationSettings.min_duration_seconds / 60)}min, max: {Math.floor(durationSettings.max_duration_seconds / 60)}min{durationSettings.exclude_shorts ? ', no Shorts' : ''})
                     </span>
                   </div>
                 )}
