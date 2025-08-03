@@ -110,7 +110,7 @@ const UsageProgressBar = () => {
       setUser(userData.user);
 
       // Get customer data
-      const { data: customerData, error: customerError } = await supabase
+      let { data: customerData, error: customerError } = await supabase
         .from('customers')
         .select(`
           id,
@@ -122,7 +122,13 @@ const UsageProgressBar = () => {
 
       if (customerError) {
         console.error('❌ UsageProgressBar: Customer error:', customerError);
-        throw customerError;
+        // Use fallback data instead of trying to ensure billing data
+        console.log('🔄 UsageProgressBar: Using fallback customer data...');
+        customerData = {
+          id: userData.user.id,
+          plan: 'free',
+          plan_id: null
+        };
       }
       console.log('✅ UsageProgressBar: Customer data loaded:', customerData);
 
@@ -171,7 +177,7 @@ const UsageProgressBar = () => {
       console.log('🔍 UsageProgressBar: Counting articles for month:', currentMonth);
       
       // Count articles created this month
-      const { count: articlesCount, error: articlesError } = await supabase
+      let { count: articlesCount, error: articlesError } = await supabase
         .from('articles')
         .select('*', { count: 'exact', head: true })
         .eq('customer_id', customerData.id)
@@ -180,12 +186,14 @@ const UsageProgressBar = () => {
 
       if (articlesError) {
         console.error('❌ UsageProgressBar: Articles count error:', articlesError);
-        throw articlesError;
+        // Don't throw, just use 0
+        articlesCount = 0;
       }
 
       // Count YouTube channels
       console.log('🔍 UsageProgressBar: Counting YouTube channels...');
-      const { count: channelsCount, error: channelsError } = await supabase
+      let channelsCount = 0;
+      const { count: channelsCountResult, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*', { count: 'exact', head: true })
         .eq('customer_id', customerData.id)
@@ -193,7 +201,10 @@ const UsageProgressBar = () => {
 
       if (channelsError) {
         console.error('❌ UsageProgressBar: Channels count error:', channelsError);
-        throw channelsError;
+        // Don't throw, just use 0
+        channelsCount = 0;
+      } else {
+        channelsCount = channelsCountResult || 0;
       }
 
       // Calculate usage statistics
