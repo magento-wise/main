@@ -1,5 +1,5 @@
 import React from 'react';
-import UsageDashboardWidget from '@/components/customer/UsageDashboardWidget';
+import UsageDashboardWidget from '../components/customer/UsageDashboardWidget';
 
 const UsageWidgetDemo = () => {
   return (
