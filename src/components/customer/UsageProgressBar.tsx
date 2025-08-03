@@ -22,69 +22,145 @@ const UsageProgressBar: React.FC = () => {
   const loadUsageData = async () => {
     try {
       setLoading(true);
+      console.log('🔍 UsageProgressBar: Starting to load usage data...');
       
       // Get current user
       const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
+      if (userError) {
+        console.error('❌ UsageProgressBar: User error:', userError);
+        throw userError;
+      }
+      console.log('✅ UsageProgressBar: User loaded:', userData.user?.email);
 
       // Get customer data
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .select(`id, plan, plan_id`)
-        .eq('user_id', userData.user.id)
-        .single();
-      
-      if (customerError) throw customerError;
+      let customerData;
+      try {
+        const { data: customerResult, error: customerError } = await supabase
+          .from('customers')
+          .select(`id, plan, plan_id`)
+          .eq('user_id', userData.user.id)
+          .single();
+        
+        if (customerError) {
+          console.error('❌ UsageProgressBar: Customer error:', customerError);
+          // Use fallback customer data
+          customerData = {
+            id: userData.user.id,
+            plan: 'free',
+            plan_id: null
+          };
+        } else {
+          customerData = customerResult;
+        }
+      } catch (error) {
+        console.error('❌ UsageProgressBar: Customer query failed:', error);
+        customerData = {
+          id: userData.user.id,
+          plan: 'free',
+          plan_id: null
+        };
+      }
 
-      // Get user effective limits
+      console.log('✅ UsageProgressBar: Customer data:', customerData);
+
+      // Get user effective limits with fallback
       let limits;
       try {
+        console.log('🔍 UsageProgressBar: Calling get_user_effective_limits...');
         const { data: limitsData, error: limitsError } = await supabase
           .rpc('get_user_effective_limits', { p_user_id: userData.user.id });
         
-        if (limitsError) throw limitsError;
+        if (limitsError) {
+          console.error('❌ UsageProgressBar: Limits RPC error:', limitsError);
+          throw limitsError;
+        }
+        
         if (limitsData && limitsData.length > 0 && limitsData[0]) {
           limits = limitsData[0];
+          console.log('✅ UsageProgressBar: Using RPC limits:', limits);
         } else {
-          throw new Error('No limits data returned');
+          throw new Error('No limits data returned from RPC');
         }
       } catch (rpcError) {
+        console.error('❌ UsageProgressBar: RPC failed, using fallback limits:', rpcError);
         // Fallback to default limits
         const plan = customerData.plan || 'free';
         limits = getDefaultLimits(plan);
+        console.log('🔄 UsageProgressBar: Using fallback limits:', limits);
       }
 
       // Count articles this month
-      const currentMonth = new Date().toISOString().slice(0, 7);
-      const { count: articlesCount, error: articlesError } = await supabase
-        .from('articles')
-        .select('*', { count: 'exact', head: true })
-        .eq('customer_id', customerData.id)
-        .gte('created_at', `${currentMonth}-01`)
-        .lt('created_at', `${currentMonth}-32`);
+      let articlesCount = 0;
+      try {
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        console.log('🔍 UsageProgressBar: Counting articles for month:', currentMonth);
+        
+        const { count: articlesResult, error: articlesError } = await supabase
+          .from('articles')
+          .select('*', { count: 'exact', head: true })
+          .eq('customer_id', customerData.id)
+          .gte('created_at', `${currentMonth}-01`)
+          .lt('created_at', `${currentMonth}-32`);
 
-      if (articlesError) throw articlesError;
+        if (articlesError) {
+          console.error('❌ UsageProgressBar: Articles count error:', articlesError);
+        } else {
+          articlesCount = articlesResult || 0;
+        }
+      } catch (error) {
+        console.error('❌ UsageProgressBar: Articles query failed:', error);
+      }
 
       // Count YouTube channels
-      const { count: channelsCount, error: channelsError } = await supabase
-        .from('youtube_channels')
-        .select('*', { count: 'exact', head: true })
-        .eq('customer_id', customerData.id)
-        .eq('active_status', true);
+      let channelsCount = 0;
+      try {
+        console.log('🔍 UsageProgressBar: Counting YouTube channels...');
+        
+        const { count: channelsResult, error: channelsError } = await supabase
+          .from('youtube_channels')
+          .select('*', { count: 'exact', head: true })
+          .eq('customer_id', customerData.id)
+          .eq('active_status', true);
 
-      if (channelsError) throw channelsError;
+        if (channelsError) {
+          console.error('❌ UsageProgressBar: Channels count error:', channelsError);
+        } else {
+          channelsCount = channelsResult || 0;
+        }
+      } catch (error) {
+        console.error('❌ UsageProgressBar: Channels query failed:', error);
+      }
+
+      console.log('📊 UsageProgressBar: Final usage stats:', {
+        articlesUsed: articlesCount,
+        articlesLimit: limits.max_articles_per_month,
+        channelsUsed: channelsCount,
+        channelsLimit: limits.max_channels,
+        plan: customerData.plan
+      });
 
       setUsageData({
-        articlesUsed: articlesCount || 0,
+        articlesUsed: articlesCount,
         articlesLimit: limits.max_articles_per_month,
-        channelsUsed: channelsCount || 0,
+        channelsUsed: channelsCount,
         channelsLimit: limits.max_channels,
         plan: customerData.plan || 'free'
       });
 
+      console.log('✅ UsageProgressBar: Data loaded successfully');
+
     } catch (error) {
-      console.error('Error loading usage data:', error);
+      console.error('❌ UsageProgressBar: Error loading usage data:', error);
       toast.error('Failed to load usage information');
+      
+      // Set fallback data to prevent "Unable to load" message
+      setUsageData({
+        articlesUsed: 0,
+        articlesLimit: 10,
+        channelsUsed: 0,
+        channelsLimit: 2,
+        plan: 'free'
+      });
     } finally {
       setLoading(false);
     }
