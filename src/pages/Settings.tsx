@@ -47,8 +47,8 @@ const Settings = () => {
   }, [user?.id]);
 
   // Save timezone setting
-  const handleTimezoneChange = async (newTimezone: string) => {
-    if (!user?.id) return;
+  const handleTimezoneChange = async (newTimezone: string): Promise<boolean> => {
+    if (!user?.id) return false;
 
     setIsSaving(true);
     try {
@@ -65,12 +65,10 @@ const Settings = () => {
           description: "Failed to save timezone setting. Please try again.",
           variant: "destructive",
         });
+        return false;
       } else {
         setTimezone(newTimezone);
-        toast({
-          title: "Success",
-          description: `Timezone updated to ${newTimezone}`,
-        });
+        return true;
       }
     } catch (error) {
       console.error('Error saving timezone:', error);
@@ -79,6 +77,7 @@ const Settings = () => {
         description: "Failed to save timezone setting. Please try again.",
         variant: "destructive",
       });
+      return false;
     } finally {
       setIsSaving(false);
     }

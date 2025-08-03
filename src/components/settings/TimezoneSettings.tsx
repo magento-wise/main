@@ -8,7 +8,7 @@ import { timeZones } from '@/data/timeZones';
 
 interface TimezoneSettingsProps {
   timezone: string;
-  onTimezoneChange: (timezone: string) => void;
+  onTimezoneChange: (timezone: string) => Promise<boolean>; // Changed to return boolean
   isSaving?: boolean;
 }
 
@@ -19,20 +19,33 @@ export const TimezoneSettings: React.FC<TimezoneSettingsProps> = ({
 }) => {
   const [localTimezone, setLocalTimezone] = useState(timezone);
   const [hasChanges, setHasChanges] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   const handleTimezoneSelect = (newTimezone: string) => {
     setLocalTimezone(newTimezone);
     setHasChanges(newTimezone !== timezone);
+    setSaveSuccess(false); // Reset success state when making changes
   };
 
-  const handleSave = () => {
-    onTimezoneChange(localTimezone);
-    setHasChanges(false);
+  const handleSave = async () => {
+    try {
+      const success = await onTimezoneChange(localTimezone);
+      if (success) {
+        setHasChanges(false);
+        setSaveSuccess(true);
+        // Reset success message after 3 seconds
+        setTimeout(() => setSaveSuccess(false), 3000);
+      }
+    } catch (error) {
+      console.error('Error saving timezone:', error);
+      // Don't reset hasChanges on error so user can try again
+    }
   };
 
   const handleCancel = () => {
     setLocalTimezone(timezone);
     setHasChanges(false);
+    setSaveSuccess(false);
   };
 
   return (
@@ -114,11 +127,19 @@ export const TimezoneSettings: React.FC<TimezoneSettingsProps> = ({
           </div>
         )}
 
-        {/* Success indicator */}
-        {!hasChanges && !isSaving && timezone && (
+        {/* Success indicator - only show when actually saved successfully */}
+        {saveSuccess && !hasChanges && !isSaving && (
           <div className="flex items-center gap-2 text-green-400 text-sm">
             <CheckCircle className="w-4 h-4" />
             Timezone saved successfully
+          </div>
+        )}
+
+        {/* Current timezone indicator - show when no changes and not saving */}
+        {!hasChanges && !isSaving && !saveSuccess && timezone && (
+          <div className="flex items-center gap-2 text-blue-400 text-sm">
+            <Clock className="w-4 h-4" />
+            Current timezone: {timezone}
           </div>
         )}
       </CardContent>
