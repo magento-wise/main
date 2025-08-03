@@ -6,6 +6,7 @@ import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import ChannelManager from '@/components/ChannelManager';
+import UsageProgressBar from '@/components/customer/UsageProgressBar';
 
 const Channels = () => {
   const { user, loading } = useAuth();
@@ -153,6 +154,11 @@ const Channels = () => {
             )}
           </div>
           <p className="text-base lg:text-lg text-gray-300">Manage your YouTube channels and publishing settings</p>
+        </div>
+        
+        {/* Usage Progress Bar */}
+        <div className="mb-6">
+          <UsageProgressBar />
         </div>
         
         <ChannelManager 

@@ -8,6 +8,7 @@ import ChangePassword from '@/components/settings/ChangePassword';
 import { TimezoneSettings } from '@/components/settings/TimezoneSettings';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import UsageLimitsManager from '@/components/customer/UsageLimitsManager';
 
 const Settings = () => {
   const { user } = useAuth();
@@ -125,6 +126,9 @@ const Settings = () => {
             onTimezoneChange={handleTimezoneChange}
             isSaving={isSaving}
           />
+
+          {/* Usage Limits Manager */}
+          <UsageLimitsManager />
 
           <Card className="bg-white/5 backdrop-blur-md border-white/10">
             <CardHeader>

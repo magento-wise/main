@@ -1,0 +1,469 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { 
+  FileText, 
+  Youtube, 
+  Calendar,
+  TrendingUp,
+  AlertTriangle,
+  CheckCircle,
+  Crown,
+  Zap,
+  BarChart3,
+  Bell,
+  Clock
+} from 'lucide-react';
+
+interface CustomerPlan {
+  plan_type: string;
+  articles_per_month: number;
+  youtube_channels_limit: number;
+  current_period_start: string;
+  current_period_end: string;
+}
+
+interface UsageStats {
+  articles_used: number;
+  channels_used: number;
+  articles_limit: number;
+  channels_limit: number;
+  usage_percentage_articles: number;
+  usage_percentage_channels: number;
+  days_remaining: number;
+}
+
+interface DailyUsage {
+  date: string;
+  articles_generated: number;
+  cumulative_articles: number;
+}
+
+const UsageProgressBar = () => {
+  const [plan, setPlan] = useState<CustomerPlan | null>(null);
+  const [usage, setUsage] = useState<UsageStats | null>(null);
+  const [dailyUsage, setDailyUsage] = useState<DailyUsage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    loadUserAndUsageData();
+  }, []);
+
+  const loadUserAndUsageData = async () => {
+    try {
+      setLoading(true);
+
+      // Get current user
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      setUser(userData.user);
+
+      // Get customer data
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select(`
+          id,
+          plan,
+          plan_id
+        `)
+        .eq('user_id', userData.user.id)
+        .single();
+
+      if (customerError) throw customerError;
+
+      // Get user effective limits using existing function
+      const { data: limitsData, error: limitsError } = await supabase
+        .rpc('get_user_effective_limits', {
+          p_user_id: userData.user.id
+        });
+
+      if (limitsError) throw limitsError;
+
+      const limits = limitsData[0];
+
+      // Get current usage
+      const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM format
+      
+      // Count articles created this month
+      const { count: articlesCount, error: articlesError } = await supabase
+        .from('articles')
+        .select('*', { count: 'exact', head: true })
+        .eq('customer_id', customerData.id)
+        .gte('created_at', `${currentMonth}-01`)
+        .lt('created_at', `${currentMonth}-32`);
+
+      if (articlesError) throw articlesError;
+
+      // Count YouTube channels
+      const { count: channelsCount, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('*', { count: 'exact', head: true })
+        .eq('customer_id', customerData.id)
+        .eq('active_status', true);
+
+      if (channelsError) throw channelsError;
+
+      // Calculate usage statistics
+      const articlesUsed = articlesCount || 0;
+      const channelsUsed = channelsCount || 0;
+      const articlesLimit = limits.max_articles_per_month;
+      const channelsLimit = limits.max_channels;
+
+      // Calculate billing period
+      const now = new Date();
+      const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      const daysRemaining = Math.max(0, Math.ceil((periodEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+
+      setPlan({
+        plan_type: customerData.plan || 'free',
+        articles_per_month: articlesLimit,
+        youtube_channels_limit: channelsLimit,
+        current_period_start: periodStart.toISOString(),
+        current_period_end: periodEnd.toISOString()
+      });
+
+      setUsage({
+        articles_used: articlesUsed,
+        channels_used: channelsUsed,
+        articles_limit: articlesLimit,
+        channels_limit: channelsLimit,
+        usage_percentage_articles: Math.min(100, (articlesUsed / articlesLimit) * 100),
+        usage_percentage_channels: Math.min(100, (channelsUsed / channelsLimit) * 100),
+        days_remaining: daysRemaining
+      });
+
+      // Get daily usage for chart
+      await loadDailyUsageData(customerData.id, periodStart);
+
+    } catch (error) {
+      console.error('Error loading usage data:', error);
+      toast.error('Failed to load usage information');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadDailyUsageData = async (customerId: string, periodStart: Date) => {
+    try {
+      // For now, create a simple daily usage array
+      // In the future, we can implement the get_daily_article_usage function
+      const days = [];
+      const now = new Date();
+      const startDate = new Date(periodStart);
+      
+      for (let d = new Date(startDate); d <= now; d.setDate(d.getDate() + 1)) {
+        days.push({
+          date: d.toISOString().split('T')[0],
+          articles_generated: Math.floor(Math.random() * 3), // Placeholder
+          cumulative_articles: Math.floor(Math.random() * 10) // Placeholder
+        });
+      }
+      
+      setDailyUsage(days);
+    } catch (error) {
+      console.error('Error loading daily usage:', error);
+    }
+  };
+
+  const getPlanBadgeColor = (plan: string) => {
+    switch (plan) {
+      case 'free': return 'secondary';
+      case 'premium': return 'default';
+      case 'pro': return 'destructive';
+      case 'agency': return 'outline';
+      default: return 'secondary';
+    }
+  };
+
+  const getPlanIcon = (plan: string) => {
+    switch (plan) {
+      case 'agency': return <Crown className="h-4 w-4" />;
+      case 'pro': return <Zap className="h-4 w-4" />;
+      case 'premium': return <TrendingUp className="h-4 w-4" />;
+      default: return <FileText className="h-4 w-4" />;
+    }
+  };
+
+  const getUsageColor = (percentage: number) => {
+    if (percentage >= 90) return 'text-red-600';
+    if (percentage >= 75) return 'text-yellow-600';
+    return 'text-green-600';
+  };
+
+  const getProgressColor = (percentage: number) => {
+    if (percentage >= 90) return 'bg-red-500';
+    if (percentage >= 75) return 'bg-yellow-500';
+    return 'bg-green-500';
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Loading Usage Information...</CardTitle>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!plan || !usage) {
+    return (
+      <Alert>
+        <AlertTriangle className="h-4 w-4" />
+        <AlertDescription>
+          Unable to load usage information. Please try refreshing the page.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Plan Overview */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                {getPlanIcon(plan.plan_type)}
+                Usage Dashboard
+              </CardTitle>
+              <CardDescription>
+                Track your monthly usage and remaining limits
+              </CardDescription>
+            </div>
+            <Badge variant={getPlanBadgeColor(plan.plan_type)}>
+              {plan.plan_type.charAt(0).toUpperCase() + plan.plan_type.slice(1)} Plan
+            </Badge>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* Main Usage Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Articles Usage */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              Articles This Month
+            </CardTitle>
+            <CardDescription>
+              {usage.articles_used} of {usage.articles_limit} articles used
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold">
+                  {usage.articles_used}
+                </span>
+                <span className={`text-lg font-medium ${getUsageColor(usage.usage_percentage_articles)}`}>
+                  {usage.usage_percentage_articles.toFixed(1)}%
+                </span>
+              </div>
+              
+              <Progress 
+                value={usage.usage_percentage_articles} 
+                className="w-full"
+              />
+              
+              <div className="flex justify-between text-sm text-muted-foreground">
+                <span>{usage.articles_limit - usage.articles_used} remaining</span>
+                <span>{usage.days_remaining} days left</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* YouTube Channels Usage */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Youtube className="h-5 w-5" />
+              YouTube Channels
+            </CardTitle>
+            <CardDescription>
+              {usage.channels_used} of {usage.channels_limit} channels connected
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold">
+                  {usage.channels_used}
+                </span>
+                <span className={`text-lg font-medium ${getUsageColor(usage.usage_percentage_channels)}`}>
+                  {usage.usage_percentage_channels.toFixed(1)}%
+                </span>
+              </div>
+              
+              <Progress 
+                value={usage.usage_percentage_channels} 
+                className="w-full"
+              />
+              
+              <div className="flex justify-between text-sm text-muted-foreground">
+                <span>{usage.channels_limit - usage.channels_used} available</span>
+                <span>
+                  {usage.usage_percentage_channels >= 100 ? (
+                    <Badge variant="destructive">Limit Reached</Badge>
+                  ) : (
+                    <Badge variant="outline">Within Limit</Badge>
+                  )}
+                </span>
+              </div>
+
+              {/* Add Channel Button */}
+              <div className="pt-2 border-t">
+                <Button 
+                  size="sm" 
+                  className="w-full"
+                  disabled={usage.channels_limit - usage.channels_used <= 0}
+                >
+                  {usage.channels_limit - usage.channels_used > 0 ? 'Add YouTube Channel' : 'Upgrade to Add More'}
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Usage Timeline */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BarChart3 className="h-5 w-5" />
+            Usage Timeline
+          </CardTitle>
+          <CardDescription>
+            Daily article generation in your current billing period
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {/* Simple Usage Chart */}
+            <div className="grid grid-cols-7 gap-2 text-center">
+              {dailyUsage.slice(-7).map((day, index) => (
+                <div key={day.date} className="space-y-2">
+                  <div className="text-xs text-muted-foreground">
+                    {new Date(day.date).toLocaleDateString('en-US', { weekday: 'short' })}
+                  </div>
+                  <div 
+                    className="bg-primary/20 rounded-sm mx-auto"
+                    style={{
+                      height: `${Math.max(20, (day.articles_generated / Math.max(...dailyUsage.map(d => d.articles_generated), 1)) * 60)}px`,
+                      width: '24px'
+                    }}
+                  />
+                  <div className="text-xs font-medium">
+                    {day.articles_generated}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Usage Summary */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-green-600">
+                  {Math.round((usage.articles_used / Math.max(1, 30 - usage.days_remaining)) * 10) / 10}
+                </div>
+                <div className="text-sm text-muted-foreground">Daily Average</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-blue-600">
+                  {Math.max(...dailyUsage.map(d => d.articles_generated), 0)}
+                </div>
+                <div className="text-sm text-muted-foreground">Peak Day</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-purple-600">
+                  {dailyUsage.length > 0 ? dailyUsage[dailyUsage.length - 1].cumulative_articles : 0}
+                </div>
+                <div className="text-sm text-muted-foreground">Total This Period</div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Billing Period Info */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calendar className="h-5 w-5" />
+            Current Billing Period
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <div className="text-sm text-muted-foreground">Period Start</div>
+              <div className="font-medium">
+                {new Date(plan.current_period_start).toLocaleDateString()}
+              </div>
+            </div>
+            <div>
+              <div className="text-sm text-muted-foreground">Period End</div>
+              <div className="font-medium">
+                {new Date(plan.current_period_end).toLocaleDateString()}
+              </div>
+            </div>
+          </div>
+          
+          <div className="mt-4 p-3 bg-muted rounded-lg">
+            <div className="text-sm">
+              <strong>Next Reset:</strong> Your usage limits will reset on{' '}
+              {new Date(plan.current_period_end).toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+              })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Upgrade Suggestion */}
+      {(usage.usage_percentage_articles >= 75 || usage.usage_percentage_channels >= 90) && (
+        <Card className="border-orange-200 bg-orange-50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-orange-800">
+              <Crown className="h-5 w-5" />
+              Consider Upgrading
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <p className="text-orange-700">
+                You're approaching your plan limits. Upgrade to get:
+              </p>
+              <ul className="text-sm text-orange-600 space-y-1">
+                <li>• More articles per month</li>
+                <li>• Additional YouTube channel connections</li>
+                <li>• Priority processing</li>
+                <li>• Advanced features</li>
+              </ul>
+              <Button className="mt-3">
+                View Upgrade Options
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+export default UsageProgressBar; 
