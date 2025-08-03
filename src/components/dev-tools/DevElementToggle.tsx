@@ -19,15 +19,15 @@ const DevElementToggle: React.FC<DevElementToggleProps> = ({ className }) => {
       setIsEnabled(JSON.parse(savedState));
     }
 
-    // Handle Alt key for temporary reveal
+    // Handle Shift key for temporary reveal (works on all platforms)
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Alt') {
+      if (e.key === 'Shift') {
         setIsAltPressed(true);
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.key === 'Alt') {
+      if (e.key === 'Shift') {
         setIsAltPressed(false);
       }
     };
@@ -122,7 +122,7 @@ const DevElementToggle: React.FC<DevElementToggleProps> = ({ className }) => {
       </Badge>
       {isAltPressed && (
         <Badge variant="outline" className="text-xs bg-blue-900/20 text-blue-400 border-blue-500/30">
-          Alt: TEMP
+          Shift: TEMP
         </Badge>
       )}
     </div>
