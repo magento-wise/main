@@ -1099,7 +1099,7 @@ const ChannelCard = ({
                     </div>
                     <div className="flex items-center gap-2 text-xs text-green-300">
                       <Clock className="w-3 h-3" />
-                      <span>🕓 Last processed: {processingStatus.lastProcessedAt ? new Date(processingStatus.lastProcessedAt).toLocaleDateString() : 'Unknown'}</span>
+                      <span>Last processed: {processingStatus.lastProcessedAt ? new Date(processingStatus.lastProcessedAt).toLocaleDateString() : 'Unknown'}</span>
                     </div>
                     <Button
                       onClick={() => setProcessingStatus(null)}
@@ -1124,7 +1124,7 @@ const ChannelCard = ({
                     )}
                     <div className="flex items-center gap-2 text-xs text-red-300">
                       <Clock className="w-3 h-3" />
-                      <span>🕓 Attempted: {processingStatus.lastProcessedAt ? new Date(processingStatus.lastProcessedAt).toLocaleDateString() : 'Unknown'}</span>
+                      <span>Last processed: {processingStatus.lastProcessedAt ? new Date(processingStatus.lastProcessedAt).toLocaleDateString() : 'Unknown'}</span>
                     </div>
                     <Button
                       onClick={() => setProcessingStatus(null)}
@@ -1133,7 +1133,7 @@ const ChannelCard = ({
                       className="w-full mt-2 bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
                     >
                       <RefreshCcw className="w-3 h-3 mr-2" />
-                      🔄 Retry Processing
+                      Retry Processing
                     </Button>
                   </div>
                 ) : null}

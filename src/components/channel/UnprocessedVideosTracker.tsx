@@ -109,29 +109,7 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
           url: `https://www.youtube.com/watch?v=${video.video_id}`
         }));
 
-      // If no real videos found, use mock data for demonstration
-      if (unprocessedVideos.length === 0) {
-        console.log(`📝 No real videos found for ${channelName}, using mock data for demonstration`);
-        unprocessedVideos = [
-          {
-            video_id: `${channelName.toLowerCase().replace(/\s+/g, '')}_video_1`,
-            title: `Sample video from ${channelName}`,
-            duration: 'PT10M30S',
-            published_at: new Date().toISOString(),
-            channel_name: channelName,
-            url: `https://www.youtube.com/watch?v=sample_${channelName.toLowerCase().replace(/\s+/g, '')}_1`
-          },
-          {
-            video_id: `${channelName.toLowerCase().replace(/\s+/g, '')}_video_2`,
-            title: `Another video from ${channelName}`,
-            duration: 'PT8M15S',
-            published_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-            channel_name: channelName,
-            url: `https://www.youtube.com/watch?v=sample_${channelName.toLowerCase().replace(/\s+/g, '')}_2`
-          }
-        ].filter(video => !processedVideoIds.has(video.video_id));
-      }
-
+      // Only show real unprocessed videos, no mock data
       setVideos(unprocessedVideos);
       
       console.log(`📊 UnprocessedVideosTracker for ${channelName}:`, {
@@ -248,7 +226,7 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
               </span>
             </div>
             <Badge variant="secondary" className="ml-2">
-              🔔 {videos.length} New
+              {videos.length} New
             </Badge>
           </div>
           <div className="flex items-center gap-2">
