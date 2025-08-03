@@ -20,7 +20,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import AuthorityDashboard from "./pages/AuthorityDashboard";
 import OnBoarding from "./pages/OnBoarding";
-import Users from "./pages/Users";
+import Users from "./pages/admin/Users";
 import { EnhancedContentDashboard as EnhancedDashboard } from "./components/dashboard/enhanced/EnhancedContentDashboard";
 // Publishing queue functionality moved to dashboard
 import AutomationPage from "./pages/AutomationPage";

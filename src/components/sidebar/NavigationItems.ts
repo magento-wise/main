@@ -88,6 +88,12 @@ export const navigationItems = [
 
 export const ownerOnlyItems = [
   {
+    title: 'Users',
+    url: '/admin/users',
+    icon: Users,
+    description: 'Manage all users and assign billing plans'
+  },
+  {
     title: 'Welcome Popup',
     url: '/onboarding',
     icon: BookOpen,
