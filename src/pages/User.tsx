@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { User, Mail, Calendar, Settings, ArrowLeft } from 'lucide-react';
+import { User as UserIcon, Mail, Calendar, Settings, ArrowLeft } from 'lucide-react';
 
 const User = () => {
   const { user } = useAuth();
@@ -39,7 +39,7 @@ const User = () => {
         <Card className="bg-white/10 border-white/20 text-white mb-6">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <User className="w-5 h-5" />
+              <UserIcon className="w-5 h-5" />
               Profile Information
             </CardTitle>
           </CardHeader>
@@ -94,7 +94,7 @@ const User = () => {
           <Card className="bg-white/10 border-white/20 text-white hover:bg-white/20 transition-colors cursor-pointer" onClick={() => navigate('/strategy')}>
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
-                <User className="w-5 h-5 text-purple-400" />
+                <UserIcon className="w-5 h-5 text-purple-400" />
                 <div>
                   <h3 className="font-semibold">Content Strategy</h3>
                   <p className="text-sm text-gray-400">Configure your content preferences</p>
