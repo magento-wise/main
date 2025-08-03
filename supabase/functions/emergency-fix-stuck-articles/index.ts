@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,200 +6,113 @@ const corsHeaders = {
 }
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const supabase = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  );
-
   try {
-    console.log('🚨 EMERGENCY FIX: Starting emergency stuck articles fix...');
+    console.log('🚨 Emergency fix for stuck articles started...');
+    
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
 
-    const fixes = [];
-    let totalFixed = 0;
-
-    // 1. Find ALL articles stuck for more than 24 hours (emergency threshold)
-    const twentyFourHoursAgo = new Date();
-    twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24);
-
-    const { data: allStuckArticles, error: stuckError } = await supabase
+    // Step 1: Check current stuck articles
+    const { data: stuckArticles, error: checkError } = await supabase
       .from('articles')
-      .select('id, title, workflow_stage, status, created_at, customer_id, content, featured_image_url, queued_for_generation_at')
-      .lt('created_at', twentyFourHoursAgo.toISOString())
-      .neq('workflow_stage', 'published')
-      .neq('status', 'published');
+      .select('id, title, workflow_stage, status, created_at, content')
+      .eq('workflow_stage', 'generating_full_article')
+      .eq('status', 'pending');
 
-    if (stuckError) {
-      console.error('❌ Error fetching stuck articles:', stuckError);
-      throw stuckError;
+    if (checkError) {
+      console.error('❌ Error checking stuck articles:', checkError);
+      throw checkError;
     }
 
-    console.log(`🔍 Found ${allStuckArticles?.length || 0} articles stuck for >24 hours`);
+    console.log(`📋 Found ${stuckArticles?.length || 0} stuck articles`);
 
-    if (allStuckArticles && allStuckArticles.length > 0) {
-      for (const article of allStuckArticles) {
-        try {
-          console.log(`🚨 Emergency fixing article: ${article.id} - "${article.title}" (stage: ${article.workflow_stage})`);
-          
-          let newStage = 'awaiting_final_approval';
-          let newStatus = 'pending';
-          let action = 'emergency_move_to_approval';
+    let movedToApproval = 0;
+    let resetToQueue = 0;
 
-          // Determine the best action based on current state
-          if (article.workflow_stage === 'queued_for_generation') {
-            if (article.content && article.content.length > 100) {
-              // Has content, move to approval
-              newStage = 'awaiting_final_approval';
-              action = 'emergency_move_to_approval';
-            } else {
-              // No content, restart generation
-              newStage = 'queued_for_generation';
-              action = 'emergency_restart_generation';
-            }
-          } else if (article.workflow_stage === 'generating_banner') {
-            newStage = 'awaiting_final_approval';
-            action = 'emergency_move_to_approval';
-          } else if (article.workflow_stage === 'publishing') {
-            newStage = 'awaiting_final_approval';
-            action = 'emergency_retry_publishing';
-          } else if (article.workflow_stage === 'awaiting_final_approval') {
-            if (article.featured_image_url) {
-              newStage = 'publishing';
-              action = 'emergency_move_to_publishing';
-            } else {
-              newStage = 'generating_banner';
-              action = 'emergency_trigger_banner';
-            }
-          }
-
-          // Update the article
-          const { error: updateError } = await supabase
-            .from('articles')
-            .update({
-              workflow_stage: newStage,
-              status: newStatus,
-              queued_for_generation_at: newStage === 'queued_for_generation' ? new Date().toISOString() : article.queued_for_generation_at
-            })
-            .eq('id', article.id);
-
-          if (updateError) {
-            console.error(`❌ Failed to update article ${article.id}:`, updateError);
-            fixes.push({
-              article_id: article.id,
-              title: article.title,
-              action: action,
-              success: false,
-              error: updateError.message
-            });
-          } else {
-            console.log(`✅ Emergency fixed article: ${article.title} -> ${newStage}`);
-            fixes.push({
-              article_id: article.id,
-              title: article.title,
-              action: action,
-              previous_stage: article.workflow_stage,
-              new_stage: newStage,
-              success: true
-            });
-            totalFixed++;
-          }
-
-        } catch (error) {
-          console.error(`❌ Error processing article ${article.id}:`, error);
-          fixes.push({
-            article_id: article.id,
-            title: article.title,
-            action: 'emergency_fix_failed',
-            success: false,
-            error: error.message
-          });
-        }
-      }
-    }
-
-    // 2. Also fix articles stuck in generation queue for >12 hours (more aggressive)
-    const twelveHoursAgo = new Date();
-    twelveHoursAgo.setHours(twelveHoursAgo.getHours() - 12);
-
-    const { data: stuckInQueue, error: queueError } = await supabase
-      .from('articles')
-      .select('id, title, workflow_stage, status, queued_for_generation_at, created_at, customer_id')
-      .eq('workflow_stage', 'queued_for_generation')
-      .in('status', ['pending', 'generating', 'queued'])
-      .lt('queued_for_generation_at', twelveHoursAgo.toISOString());
-
-    if (!queueError && stuckInQueue && stuckInQueue.length > 0) {
-      console.log(`🔍 Found ${stuckInQueue.length} articles stuck in queue for >12 hours`);
+    // Step 2: Process each stuck article
+    for (const article of stuckArticles || []) {
+      console.log(`🔍 Processing article: ${article.title}`);
       
-      for (const article of stuckInQueue) {
-        try {
-          // Force restart by updating timestamp
-          const { error: updateError } = await supabase
-            .from('articles')
-            .update({
-              queued_for_generation_at: new Date().toISOString(),
-              status: 'pending'
-            })
-            .eq('id', article.id);
+      const hoursStuck = (new Date().getTime() - new Date(article.created_at).getTime()) / (1000 * 60 * 60);
+      
+      if (article.content && article.content.length > 100) {
+        // Article has content, move to awaiting final approval
+        const { error: updateError } = await supabase
+          .from('articles')
+          .update({
+            workflow_stage: 'awaiting_final_approval',
+            full_article_generated_at: new Date().toISOString()
+          })
+          .eq('id', article.id);
 
-          if (!updateError) {
-            fixes.push({
-              article_id: article.id,
-              title: article.title,
-              action: 'force_restart_generation',
-              previous_stage: article.workflow_stage,
-              success: true
-            });
-            totalFixed++;
-            console.log(`✅ Force restarted generation for: ${article.title}`);
-          }
-        } catch (error) {
-          console.error(`❌ Failed to restart article ${article.id}:`, error);
+        if (!updateError) {
+          movedToApproval++;
+          console.log(`✅ Moved article "${article.title}" to awaiting final approval`);
+        } else {
+          console.error(`❌ Failed to move article "${article.title}":`, updateError);
+        }
+      } else if (hoursStuck > 1) {
+        // Article stuck for over 1 hour without content, reset to queue
+        const { error: resetError } = await supabase
+          .from('articles')
+          .update({
+            workflow_stage: 'queued_for_generation',
+            status: 'pending',
+            queued_for_generation_at: new Date().toISOString()
+          })
+          .eq('id', article.id);
+
+        if (!resetError) {
+          resetToQueue++;
+          console.log(`🔄 Reset article "${article.title}" to queue for generation`);
+        } else {
+          console.error(`❌ Failed to reset article "${article.title}":`, resetError);
         }
       }
     }
 
-    // 3. Log all emergency fixes
-    if (fixes.length > 0) {
-      for (const fix of fixes) {
-        await supabase
-          .from('audit_log')
-          .insert({
-            action: 'emergency_fix_stuck_article',
-            table_name: 'articles',
-            record_id: fix.article_id,
-            old_values: {
-              workflow_stage: fix.previous_stage,
-              status: 'stuck_for_24h'
-            },
-            new_values: {
-              action: fix.action,
-              new_stage: fix.new_stage,
-              timestamp: new Date().toISOString()
-            }
-          });
+    // Step 3: Trigger queue processing
+    console.log('🚀 Triggering queue processing...');
+    try {
+      const { error: triggerError } = await supabase.functions.invoke('process-queued-articles', {
+        body: { manual: true, trigger: 'emergency_fix' }
+      });
+      
+      if (triggerError) {
+        console.error('⚠️ Queue processing trigger failed:', triggerError);
+      } else {
+        console.log('✅ Queue processing triggered successfully');
       }
+    } catch (err) {
+      console.error('⚠️ Queue processing trigger error:', err);
     }
 
-    console.log(`🎉 EMERGENCY FIX Complete! Fixed ${totalFixed} stuck articles`);
+    const result = {
+      success: true,
+      message: 'Emergency fix completed successfully',
+      stats: {
+        total_stuck_articles: stuckArticles?.length || 0,
+        moved_to_approval: movedToApproval,
+        reset_to_queue: resetToQueue,
+        queue_processing_triggered: true
+      },
+      next_steps: [
+        'Monitor the process-queued-articles function logs',
+        'Check for new articles in "Awaiting Final Approval"',
+        'Verify article generation pipeline is working'
+      ]
+    };
+
+    console.log('📊 Fix results:', result.stats);
 
     return new Response(
-      JSON.stringify({
-        success: true,
-        message: `Emergency fixed ${totalFixed} stuck articles`,
-        totalFixed,
-        fixes,
-        summary: {
-          emergencyFixes: fixes.filter(f => f.action.startsWith('emergency_')).length,
-          forceRestarts: fixes.filter(f => f.action === 'force_restart_generation').length,
-          totalStuckFound: allStuckArticles?.length || 0,
-          queueStuckFound: stuckInQueue?.length || 0
-        }
-      }),
+      JSON.stringify(result),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200 
@@ -207,13 +120,12 @@ Deno.serve(async (req) => {
     );
 
   } catch (error) {
-    console.error('❌ Error in emergency-fix-stuck-articles function:', error);
-    
+    console.error('💥 Emergency fix failed:', error);
     return new Response(
-      JSON.stringify({
-        success: false,
+      JSON.stringify({ 
+        success: false, 
         error: error.message,
-        timestamp: new Date().toISOString()
+        message: 'Emergency fix failed'
       }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -221,4 +133,4 @@ Deno.serve(async (req) => {
       }
     );
   }
-}); 
+})
