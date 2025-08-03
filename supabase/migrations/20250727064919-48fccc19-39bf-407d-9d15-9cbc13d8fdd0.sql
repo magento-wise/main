@@ -153,13 +153,14 @@ BEGIN
     WHERE user_id = p_user_id 
     LIMIT 1;
     
+    -- Initialize plan_record with free plan defaults
+    SELECT * INTO plan_record 
+    FROM public.billing_plans 
+    WHERE name = 'Free' AND active = true 
+    LIMIT 1;
+    
     -- If no customer record, return default free plan limits
     IF user_customer_record.id IS NULL THEN
-        SELECT * INTO plan_record 
-        FROM public.billing_plans 
-        WHERE name = 'Free' AND active = true 
-        LIMIT 1;
-        
         RETURN QUERY SELECT 
             plan_record.max_channels,
             plan_record.max_articles_per_month,
@@ -168,19 +169,19 @@ BEGIN
         RETURN;
     END IF;
     
-    -- Get plan record
+    -- Get plan record if customer has a plan_id
     IF user_customer_record.plan_id IS NOT NULL THEN
         SELECT * INTO plan_record 
         FROM public.billing_plans 
         WHERE id = user_customer_record.plan_id AND active = true;
-    END IF;
-    
-    -- If no plan assigned or plan not found, use free plan
-    IF plan_record.id IS NULL THEN
-        SELECT * INTO plan_record 
-        FROM public.billing_plans 
-        WHERE name = 'Free' AND active = true 
-        LIMIT 1;
+        
+        -- If plan not found, fall back to free plan
+        IF plan_record.id IS NULL THEN
+            SELECT * INTO plan_record 
+            FROM public.billing_plans 
+            WHERE name = 'Free' AND active = true 
+            LIMIT 1;
+        END IF;
     END IF;
     
     -- Check for user overrides
