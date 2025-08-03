@@ -75,7 +75,6 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const [approvingId, setApprovingId] = React.useState<string | null>(null);
   const [processingIds, setProcessingIds] = React.useState<Set<string>>(new Set()); // Track processing articles
   const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
-  const [processingFrameIds, setProcessingFrameIds] = React.useState<Set<string>>(new Set()); // Track cards showing blinking frame
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
   const { addProcessingArticle } = useProcessingContext();
 
@@ -158,6 +157,8 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
         if (completedArticles && completedArticles.length > 0) {
           const newlyCompletedIds = completedArticles.map(article => article.preview_id);
+          
+
           
           // Mark these as completed (they'll disappear in 1 second)
           setCompletedIds(prev => new Set([...prev, ...newlyCompletedIds]));
@@ -280,19 +281,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     setExpandedCards(newExpanded);
   };
 
-  // Function to show processing frame animation
-  const showProcessingFrame = (previewId: string) => {
-    setProcessingFrameIds(prev => new Set([...prev, previewId]));
-    
-    // Remove the animation after 15 seconds
-    setTimeout(() => {
-      setProcessingFrameIds(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(previewId);
-        return newSet;
-      });
-    }, 15000);
-  };
+
 
 
 
@@ -378,7 +367,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                                      <Card 
                      key={preview.id} 
                      className={`w-full h-fit border border-[#2C2F38] bg-[#1A1D26] hover:border-[#3B82F6] transition-all duration-300 shadow-lg hover:shadow-xl ${
-                       processingFrameIds.has(preview.id) ? 'article-processing' : ''
+                       isProcessing ? 'article-processing' : ''
                      }`}
                    >
                     <CardHeader>
@@ -567,10 +556,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           // Show normal action buttons for pending previews only
           <>
                             <Button
-                              onClick={() => {
-                                approveMutation.mutate(preview.id);
-                                showProcessingFrame(preview.id);
-                              }}
+                              onClick={() => approveMutation.mutate(preview.id)}
                               disabled={approvingId === preview.id}
                               size="default"
                               className="h-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
