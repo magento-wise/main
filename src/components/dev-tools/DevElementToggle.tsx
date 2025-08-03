@@ -2,22 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Eye, EyeOff, Code } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { Code } from 'lucide-react';
 
 interface DevElementToggleProps {
   className?: string;
 }
 
 const DevElementToggle: React.FC<DevElementToggleProps> = ({ className }) => {
-  const { user } = useAuth();
   const [isEnabled, setIsEnabled] = useState(false);
   const [isAltPressed, setIsAltPressed] = useState(false);
-
-  // Only show for yacov@ygl.co.il
-  if (!user || user.email !== 'yacov@ygl.co.il') {
-    return null;
-  }
 
   useEffect(() => {
     // Load saved state from localStorage

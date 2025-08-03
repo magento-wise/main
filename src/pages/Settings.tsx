@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { User, Bell, Shield, Palette, Clock } from 'lucide-react';
+import { User, Bell, Shield, Palette, Clock, Code } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import ChangePassword from '@/components/settings/ChangePassword';
@@ -9,6 +9,7 @@ import { TimezoneSettings } from '@/components/settings/TimezoneSettings';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import UsageLimitsManager from '@/components/customer/UsageLimitsManager';
+import DevElementToggle from '@/components/dev-tools/DevElementToggle';
 
 const Settings = () => {
   const { user } = useAuth();
@@ -178,6 +179,21 @@ const Settings = () => {
               <div className="text-gray-400">
                 Theme and appearance options coming soon
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <Code className="w-5 h-5 mr-2" />
+                Development Stage
+              </CardTitle>
+              <CardDescription className="text-gray-300">
+                Show element labels for development and debugging. Hold Alt for temporary view.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DevElementToggle />
             </CardContent>
           </Card>
         </div>
