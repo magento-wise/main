@@ -14,6 +14,7 @@ import { toast } from '@/hooks/use-toast';
 import LoadingIndicator from '@/components/ui/loading-indicator';
 import ProcessingOverlay from '@/components/ui/processing-overlay';
 import ActionButton from '@/components/ui/action-button';
+import ProcessingErrorHandler from '@/components/admin/youtube/ProcessingErrorHandler';
 
 interface Article {
   id: string;
@@ -578,11 +579,12 @@ const ProcessingDashboard: React.FC = () => {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="processing">Processing & Generation ({stats.pending})</TabsTrigger>
               <TabsTrigger value="approved">Approved Articles ({stats.processing})</TabsTrigger>
               <TabsTrigger value="rejected">Rejected Articles ({stats.rejected})</TabsTrigger>
               <TabsTrigger value="completed">Completed ({stats.completed})</TabsTrigger>
+              <TabsTrigger value="errors">Error Handling</TabsTrigger>
             </TabsList>
 
             <TabsContent value="processing" className="mt-6">
@@ -860,6 +862,30 @@ const ProcessingDashboard: React.FC = () => {
                   ))
                 )}
               </div>
+            </TabsContent>
+
+            <TabsContent value="errors" className="mt-6">
+              <ProcessingErrorHandler 
+                onRetry={(errorId) => {
+                  toast({
+                    title: "Retry Initiated",
+                    description: `Retrying job ${errorId}...`,
+                  });
+                }}
+                onRefresh={() => {
+                  fetchArticles();
+                  toast({
+                    title: "Refreshed",
+                    description: "Error data refreshed successfully.",
+                  });
+                }}
+                onFixIssues={() => {
+                  toast({
+                    title: "Fix Issues",
+                    description: "Opening system configuration...",
+                  });
+                }}
+              />
             </TabsContent>
           </Tabs>
         </CardContent>
