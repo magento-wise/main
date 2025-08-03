@@ -36,7 +36,7 @@ import UserPanelDemo from "./pages/UserPanelDemo";
 import Analytics from "./pages/Analytics";
 import Strategy from "./pages/Strategy";
 import BannerSettings from "./pages/BannerSettings";
-import Channels from "./pages/Channels";
+import { Channels } from "./pages/Channels";
 import Billing from "./pages/Billing";
 import BillingPlans from "./pages/BillingPlans";
 import YouTubeScanControl from "./pages/YouTubeScanControl";
