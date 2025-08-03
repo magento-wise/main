@@ -25,7 +25,9 @@ export const useBannerApiKeys = () => {
       setLoading(true);
       const { data, error } = await supabase
         .from('openai_api_keys')
-        .select('id, notes, status, last_used_at, daily_quota_used, created_at')
+        .select('id, api_key, notes, status, last_used_at, daily_quota_used, created_at')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -34,7 +36,7 @@ export const useBannerApiKeys = () => {
       const transformedData = data?.map(key => ({
         id: key.id,
         api_provider: 'openai',
-        api_name: key.notes,
+        api_name: key.notes || 'OpenAI API Key',
         is_active: key.status === 'active',
         last_used_at: key.last_used_at,
         usage_count: key.daily_quota_used || 0,
@@ -75,10 +77,14 @@ export const useBannerApiKeys = () => {
       const { error } = await supabase
         .from('openai_api_keys')
         .upsert([{
-          notes: name || 'OpenAI API Key',
+          user_id: user.id,
           api_key: apiKey,
+          notes: name || 'OpenAI API Key',
           status: 'active',
-        }]);
+          priority: 1
+        }], {
+          onConflict: 'user_id,api_key'
+        });
 
       if (error) throw error;
 
