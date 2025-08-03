@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
-  Users, 
+  Users as UsersIcon, 
   User, 
   Mail, 
   Calendar, 
@@ -243,7 +243,7 @@ const Users = () => {
         {/* Header */}
         <div className="mb-8 lg:mb-10">
           <h1 className="text-2xl lg:text-3xl font-bold text-white flex items-center gap-2">
-            <Users className="h-8 w-8" />
+            <UsersIcon className="h-8 w-8" />
             User Management
           </h1>
           <p className="text-base lg:text-lg text-gray-300">
@@ -260,7 +260,7 @@ const Users = () => {
                   <p className="text-sm text-gray-400">Total Users</p>
                   <p className="text-2xl font-bold text-white">{users.length}</p>
                 </div>
-                <Users className="h-8 w-8 text-blue-400" />
+                <UsersIcon className="h-8 w-8 text-blue-400" />
               </div>
             </CardContent>
           </Card>
