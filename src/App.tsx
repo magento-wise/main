@@ -150,7 +150,6 @@ const AppContent = () => {
               <Route path="/banner-settings" element={<BannerSettings />} />
               <Route path="/channels" element={<Channels />} />
           <Route path="/billing" element={<Billing />} />
-          <Route path="/billing-plans" element={<BillingPlans />} />
           <Route path="/youtube-scan-control" element={<YouTubeScanControl />} />
           <Route path="/settings" element={<Settings />} />
               <Route path="/integrations" element={<Integrations />} />
