@@ -276,13 +276,13 @@ const UsageProgressBar: React.FC = () => {
   const channelsPercentage = Math.min(100, (usageData.channelsUsed / usageData.channelsLimit) * 100);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Plan Overview */}
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2 text-lg">
                 {getPlanIcon(usageData.plan)}
                 Usage Dashboard
               </CardTitle>
@@ -315,125 +315,70 @@ const UsageProgressBar: React.FC = () => {
         </Alert>
       )}
 
-      {/* Main Usage Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Articles Usage */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              Articles This Month
-            </CardTitle>
-            <CardDescription>
-              {usageData.articlesUsed} of {usageData.articlesLimit} articles used
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
+      {/* Compact Usage Bars */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="space-y-4">
+            {/* Articles Usage Bar */}
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">
-                  {usageData.articlesUsed}
-                </span>
-                <span className={`text-lg font-medium ${getUsageColor(articlesPercentage)}`}>
-                  {articlesPercentage.toFixed(1)}%
-                </span>
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  <span className="font-medium">Articles This Month</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    {usageData.articlesUsed} of {usageData.articlesLimit}
+                  </span>
+                  <span className={`text-sm font-medium ${getUsageColor(articlesPercentage)}`}>
+                    {articlesPercentage.toFixed(1)}%
+                  </span>
+                </div>
               </div>
-              
-              <Progress value={articlesPercentage} className="w-full" />
-              
-              <div className="flex justify-between text-sm text-muted-foreground">
+              <Progress value={articlesPercentage} className="w-full h-2" />
+              <div className="flex justify-between text-xs text-muted-foreground">
                 <span>{usageData.articlesLimit - usageData.articlesUsed} remaining</span>
                 <span>{usageData.daysRemaining} days left</span>
               </div>
+            </div>
 
-              {/* Usage Projection */}
-              <div className="pt-2 border-t">
-                <div className="text-sm">
-                  <div className="flex justify-between">
-                    <span>Projected monthly usage:</span>
-                    <span className={usageData.onTrackForLimit ? 'text-green-600' : 'text-red-600'}>
-                      {usageData.estimatedMonthlyUsage} articles
-                    </span>
-                  </div>
+            {/* YouTube Channels Usage Bar */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Youtube className="h-4 w-4" />
+                  <span className="font-medium">YouTube Channels</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    {usageData.channelsUsed} of {usageData.channelsLimit}
+                  </span>
+                  <span className={`text-sm font-medium ${getUsageColor(channelsPercentage)}`}>
+                    {channelsPercentage.toFixed(1)}%
+                  </span>
                 </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* YouTube Channels Usage */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Youtube className="h-5 w-5" />
-              YouTube Channels
-            </CardTitle>
-            <CardDescription>
-              {usageData.channelsUsed} of {usageData.channelsLimit} channels connected
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">
-                  {usageData.channelsUsed}
-                </span>
-                <span className={`text-lg font-medium ${getUsageColor(channelsPercentage)}`}>
-                  {channelsPercentage.toFixed(1)}%
-                </span>
-              </div>
-              
-              <Progress value={channelsPercentage} className="w-full" />
-              
-              <div className="flex justify-between text-sm text-muted-foreground">
+              <Progress value={channelsPercentage} className="w-full h-2" />
+              <div className="flex justify-between text-xs text-muted-foreground">
                 <span>{usageData.channelsLimit - usageData.channelsUsed} available</span>
                 <span>
                   {channelsPercentage >= 100 ? (
-                    <Badge variant="destructive">Limit Reached</Badge>
+                    <Badge variant="destructive" className="text-xs">Limit Reached</Badge>
                   ) : (
-                    <Badge variant="outline">Within Limit</Badge>
+                    <Badge variant="outline" className="text-xs">Within Limit</Badge>
                   )}
                 </span>
               </div>
+            </div>
 
-              {/* Add Channel Button */}
-              <div className="pt-2 border-t">
-                <Button size="sm" className="w-full" disabled={usageData.channelsLimit - usageData.channelsUsed <= 0}>
-                  {usageData.channelsLimit - usageData.channelsUsed > 0 ? 'Add YouTube Channel' : 'Upgrade to Add More'}
-                </Button>
+            {/* Current Billing Period - Compact */}
+            <div className="pt-2 border-t border-gray-200/20">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Current Billing Period:</span>
+                <span>
+                  {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                </span>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Billing Period Info */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            Current Billing Period
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <div className="text-sm text-muted-foreground">Period Start</div>
-              <div className="font-medium">
-                {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-              </div>
-            </div>
-            <div>
-              <div className="text-sm text-muted-foreground">Period End</div>
-              <div className="font-medium">
-                {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-              </div>
-            </div>
-          </div>
-          <div className="mt-4 p-3 bg-muted rounded-lg">
-            <div className="text-sm">
-              <strong>Next Reset:</strong> Your usage limits will reset on{' '}
-              {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
             </div>
           </div>
         </CardContent>
@@ -442,24 +387,24 @@ const UsageProgressBar: React.FC = () => {
       {/* Upgrade Suggestion */}
       {(articlesPercentage >= 75 || channelsPercentage >= 90) && (
         <Card className="border-orange-200 bg-orange-50">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-orange-800">
-              <Crown className="h-5 w-5" />
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-orange-800 text-sm">
+              <Crown className="h-4 w-4" />
               Consider Upgrading
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <p className="text-orange-700">
+          <CardContent className="pt-0">
+            <div className="space-y-2">
+              <p className="text-orange-700 text-sm">
                 You're approaching your plan limits. Upgrade to get:
               </p>
-              <ul className="text-sm text-orange-600 space-y-1">
+              <ul className="text-xs text-orange-600 space-y-1">
                 <li>• More articles per month</li>
                 <li>• Additional YouTube channel connections</li>
                 <li>• Priority processing</li>
                 <li>• Advanced features</li>
               </ul>
-              <Button className="mt-3">
+              <Button size="sm" className="mt-2">
                 View Upgrade Options
               </Button>
             </div>
