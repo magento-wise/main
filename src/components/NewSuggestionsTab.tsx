@@ -110,7 +110,6 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           client_feedback,
           created_at,
           user_id,
-          customer_id,
           video_duration,
           channel_name,
           video_title,
@@ -192,7 +191,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       setApprovingId(previewId);
       const { data: preview } = await supabase
         .from('article_previews')
-        .select('suggested_title, customer_id, user_id')
+        .select('suggested_title, user_id')
         .eq('id', previewId)
         .single();
 
@@ -201,10 +200,22 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       // Use unified approval service
       const { ApprovalService } = await import('@/services/ApprovalService');
       
+      // Get current user for customer_id
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
+      
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (!customer) throw new Error('Customer not found');
+
       const result = await ApprovalService.approvePreview({
         previewId,
-        userId: preview.user_id,
-        customerId: preview.customer_id,
+        userId: user.id,
+        customerId: customer.id,
         autoGenerate: true
       });
 
@@ -212,7 +223,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
         throw new Error(result.message);
       }
 
-      return { previewId, title: preview.suggested_title, preview, articleId: result.articleId };
+      return { previewId, title: preview.suggested_title, preview: { ...preview, customer_id: customer.id }, articleId: result.articleId };
     },
     onSuccess: (data) => {
       setApprovingId(null);

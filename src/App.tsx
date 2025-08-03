@@ -8,7 +8,7 @@ import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { ProcessingNotificationProvider } from "./components/notifications/ProcessingNotifications";
 import { ProcessingProvider } from "./contexts/ProcessingContext";
-import DebugInfo from "./components/debug/DebugInfo";
+// import DebugInfo from "./components/debug/DebugInfo";
 import SecurityGuard from "./components/security/SecurityGuard";
 import AppSidebar from "./components/AppSidebar";
 import { SystemHealthAlert } from "./components/alerts/SystemHealthAlert";
@@ -81,7 +81,7 @@ import YouTubeRotationFixTest from "./pages/YouTubeRotationFixTest";
 import ArticleCountInvestigation from "./pages/ArticleCountInvestigation";
 import UserArticlesOverview from "./pages/UserArticlesOverview";
 import FixAccess from "./pages/FixAccess";
-import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
+// import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
 import DeveloperTools from "./pages/DeveloperTools";
 import User from "./pages/User";
 import YouTubeSettings from "./pages/admin/YouTubeSettings";
@@ -286,7 +286,7 @@ const AppContent = () => {
                 </SecurityGuard>
               } />
               <Route path="/fix-access" element={<FixAccess />} />
-              <Route path="/manual-article-generator" element={<ManualArticleGenerator />} />
+              {/* Removed ManualArticleGenerator route */}
               <Route path="*" element={<NotFound />} />
              </Routes>
           </div>
@@ -304,7 +304,7 @@ const App = () => (
           <TooltipProvider>
             <Toaster />
             <Sonner />
-            <DebugInfo />
+            {/* Removed DebugInfo component */}
             <BrowserRouter>
               <OnboardingProvider>
                 <AppContent />
