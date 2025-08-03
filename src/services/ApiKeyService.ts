@@ -38,15 +38,20 @@ export class ApiKeyService {
         case 'gpt':
           tableName = 'openai_api_keys';
           break;
-        case 'google':
-        case 'gemini':
         case 'anthropic':
         case 'claude':
+          tableName = 'anthropic_api_keys';
+          break;
+        case 'google':
+        case 'gemini':
           tableName = 'google_api_keys';
           break;
         case 'youtube':
-        default:
           tableName = 'youtube_api_keys';
+          break;
+        case 'external':
+        default:
+          tableName = 'external_api_keys';
           break;
       }
 
@@ -241,15 +246,20 @@ export class ApiKeyService {
         case 'gpt':
           tableName = 'openai_api_keys';
           break;
-        case 'google':
-        case 'gemini':
         case 'anthropic':
         case 'claude':
+          tableName = 'anthropic_api_keys';
+          break;
+        case 'google':
+        case 'gemini':
           tableName = 'google_api_keys';
           break;
         case 'youtube':
-        default:
           tableName = 'youtube_api_keys';
+          break;
+        case 'external':
+        default:
+          tableName = 'external_api_keys';
           break;
       }
 
@@ -277,12 +287,12 @@ export class ApiKeyService {
    * Reactivate an error key (set status back to active and reset error count)
    * @param keyId - The ID of the API key to reactivate
    */
-  static async reactivateKey(keyId: string): Promise<void> {
-    console.log(`🔄 ApiKeyService: Reactivating key: ${keyId}`);
+  static async reactivateKey(keyId: string, tableName: string = 'youtube_api_keys'): Promise<void> {
+    console.log(`🔄 ApiKeyService: Reactivating key: ${keyId} in table: ${tableName}`);
     
     try {
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from(tableName)
         .update({
           status: 'active',
           error_count: 0,
