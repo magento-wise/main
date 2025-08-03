@@ -142,6 +142,11 @@ const ChannelCard = ({
     estimateVideoCount();
   }, [selectedTimeRange]);
 
+  // Re-estimate video count when duration settings change
+  useEffect(() => {
+    estimateVideoCount();
+  }, [durationSettings.exclude_shorts, durationSettings.min_duration_seconds]);
+
   const refreshChannelData = async () => {
     if (!channel.channel_id) return;
     
@@ -184,16 +189,27 @@ const ChannelCard = ({
       
       const actualVideoCount = channel.video_count || 0;
       
+      let estimatedCount = 0;
+      
       if (days <= 7) {
         // Last Week - most channels post 1-3 videos per week
-        return Math.min(3, Math.max(1, Math.round(actualVideoCount * 0.02)));
+        estimatedCount = Math.min(3, Math.max(1, Math.round(actualVideoCount * 0.02)));
       } else if (days <= 30) {
         // Last Month - moderate estimate
-        return Math.min(10, Math.max(2, Math.round(actualVideoCount * 0.08)));
+        estimatedCount = Math.min(10, Math.max(2, Math.round(actualVideoCount * 0.08)));
       } else {
         // For longer periods, use the existing estimation logic
-        return Math.min(50, Math.max(5, Math.round(actualVideoCount * 0.3)));
+        estimatedCount = Math.min(50, Math.max(5, Math.round(actualVideoCount * 0.3)));
       }
+      
+      // Apply Shorts exclusion if enabled
+      if (durationSettings.exclude_shorts) {
+        console.log('Shorts exclusion enabled in getRecentVideoCount - reducing estimate');
+        // Reduce by 40% to account for excluded Shorts
+        estimatedCount = Math.max(1, Math.round(estimatedCount * 0.6));
+      }
+      
+      return estimatedCount;
     } catch (error) {
       console.error('Error getting recent video count:', error);
       return 0;
@@ -431,6 +447,14 @@ const ChannelCard = ({
       } else {
         // For time ranges, use more accurate recent video count estimates
         estimatedCount = await getRecentVideoCount(days);
+      }
+      
+      // Apply Shorts exclusion if enabled
+      if (durationSettings.exclude_shorts) {
+        console.log('Shorts exclusion enabled - reducing video count estimate');
+        // Typically, Shorts make up 30-50% of a channel's content
+        // Reduce the estimate by 40% to account for excluded Shorts
+        estimatedCount = Math.max(1, Math.round(estimatedCount * 0.6));
       }
       
       setEstimatedVideos(Math.max(1, estimatedCount));
