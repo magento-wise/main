@@ -83,6 +83,7 @@ import UserArticlesOverview from "./pages/UserArticlesOverview";
 import FixAccess from "./pages/FixAccess";
 import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
 import DeveloperTools from "./pages/DeveloperTools";
+import User from "./pages/User";
 import YouTubeSettings from "./pages/admin/YouTubeSettings";
 import YouTubeApiKeys from "./pages/admin/YouTubeApiKeys";
 import YouTubeDurationSettingsPage from "./pages/admin/YouTubeDurationSettings";
@@ -155,7 +156,8 @@ const AppContent = () => {
               <Route path="/articles" element={<Articles />} />
               <Route path="/billing" element={<Billing />} />
           <Route path="/youtube-scan-control" element={<YouTubeScanControl />} />
-          <Route path="/settings" element={<Settings />} />
+                        <Route path="/settings" element={<Settings />} />
+              <Route path="/user" element={<User />} />
               <Route path="/integrations" element={<Integrations />} />
               <Route path="/integrations/ai-tools" element={<AIToolAPIs />} />
               <Route path="/support" element={<Support />} />
