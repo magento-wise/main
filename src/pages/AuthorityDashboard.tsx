@@ -1157,30 +1157,35 @@ const AuthorityDashboard = () => {
       // Step 3: Card Transition (0.5 seconds)
       setAnimationStep('complete');
 
-      // Use manual approve function to avoid trigger issues
-      const {
-        error
-      } = await supabase.rpc('approve_preview_standalone', {
-        p_preview_id: itemId
+      // Use unified approval service
+      const { ApprovalService } = await import('@/services/ApprovalService');
+      
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+      
+      // Get customer_id from item
+      const { data: previewData } = await supabase
+        .from('article_previews')
+        .select('customer_id')
+        .eq('id', itemId)
+        .single();
+      
+      if (!previewData) {
+        throw new Error('Preview not found');
+      }
+      
+      const result = await ApprovalService.approvePreview({
+        previewId: itemId,
+        userId: user.id,
+        customerId: previewData.customer_id,
+        autoGenerate: true
       });
-      if (error) {
-        console.error('Error updating preview status:', error);
-
-        // Handle the case where preview no longer exists (already processed)
-        if (error.message?.includes('Preview not found')) {
-          toast({
-            title: "Preview Already Processed",
-            description: "This article preview has already been approved and moved to the next stage.",
-            variant: "default"
-          });
-
-          // Force refresh the data to sync UI state
-          if (refetch) {
-            refetch();
-          }
-          return; // Exit early, don't throw error
-        }
-        throw new Error(`Failed to approve article: ${error.message}`);
+      
+      if (!result.success) {
+        throw new Error(result.message);
       }
 
       // Immediately trigger a data refetch to ensure UI updates

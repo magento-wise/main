@@ -198,31 +198,21 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
       if (!preview) throw new Error('Preview not found');
 
-      // 🚀 HIERARCHICAL PROMPT ENFORCEMENT
-      try {
-        const userSettings = preview; // Use preview data as user settings
-        const enforcedPrompt = await enforcePromptInApprovalFlow(
-          userSettings, 
-          '', // No transcript for approval
-          'suggestions-tab-approval'
-        );
-        console.log('✅ Hierarchical prompt enforced for approval');
-      } catch (enforcementError) {
-        console.error('🛑 Prompt enforcement failed:', enforcementError);
-        throw new Error('Prompt enforcement validation failed. Cannot proceed with approval.');
-      }
-
-      // Use the standalone approval function that avoids trigger issues
-      const { data: result, error: rpcError } = await supabase.rpc('approve_preview_standalone', {
-        p_preview_id: previewId
+      // Use unified approval service
+      const { ApprovalService } = await import('@/services/ApprovalService');
+      
+      const result = await ApprovalService.approvePreview({
+        previewId,
+        userId: preview.user_id,
+        customerId: preview.customer_id,
+        autoGenerate: true
       });
 
-      if (rpcError) {
-        console.error('🔧 Direct approval error:', rpcError);
-        throw rpcError;
+      if (!result.success) {
+        throw new Error(result.message);
       }
 
-      return { previewId, title: preview.suggested_title, preview };
+      return { previewId, title: preview.suggested_title, preview, articleId: result.articleId };
     },
     onSuccess: (data) => {
       setApprovingId(null);

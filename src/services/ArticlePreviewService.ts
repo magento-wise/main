@@ -86,47 +86,44 @@ export class ArticlePreviewService {
     }
     
     if (status === 'approved') {
-      // Import and use hierarchical approval integration
+      // Use unified approval service
       try {
-        const { approvePreviewWithHierarchicalPrompts } = await import('@/lib/prompt-system/approval-integration');
-        const result = await approvePreviewWithHierarchicalPrompts(previewId, feedback);
+        const { ApprovalService } = await import('@/services/ApprovalService');
         
-        if (!result.success) {
-          console.warn('⚠️ Hierarchical approval failed, falling back to direct approval:', result.message);
-          // Fallback to direct approval
-          const { data, error } = await supabase.rpc('approve_preview_safely', {
-            preview_id: previewId
-          });
-
-          if (error) {
-            if (error.message?.includes('Preview not found')) {
-              console.warn('Preview no longer exists, skipping approval:', previewId);
-              return;
-            }
-            throw error;
-          }
+        // Get current user
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          throw new Error('User not authenticated');
         }
         
-        console.log('✅ Preview approved with hierarchical prompts:', result.message);
+        // Get customer_id from preview
+        const { data: previewData } = await supabase
+          .from('article_previews')
+          .select('customer_id')
+          .eq('id', previewId)
+          .single();
+        
+        if (!previewData) {
+          throw new Error('Preview not found');
+        }
+        
+        const result = await ApprovalService.approvePreview({
+          previewId,
+          userId: user.id,
+          customerId: previewData.customer_id,
+          autoGenerate: true
+        });
+        
+        if (!result.success) {
+          throw new Error(result.message);
+        }
+        
+        console.log('✅ Preview approved using unified service:', result.message);
         return;
         
       } catch (error: any) {
-        console.error('❌ Hierarchical approval failed completely, using fallback:', error.message);
-        // Final fallback to direct approval
-        const { data, error: fallbackError } = await supabase.rpc('approve_preview_safely', {
-          preview_id: previewId
-        });
-
-        if (fallbackError) {
-          if (fallbackError.message?.includes('Preview not found')) {
-            console.warn('Preview no longer exists, skipping approval:', previewId);
-            return;
-          }
-          throw fallbackError;
-        }
-        
-        console.log('✅ Preview approved using fallback method');
-        return;
+        console.error('❌ Unified approval failed:', error.message);
+        throw error;
       }
     }
 

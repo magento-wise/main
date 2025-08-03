@@ -223,24 +223,22 @@ const ContentWorkflowDashboard = () => {
       
       console.log('🔧 Making database request to approve preview...');
       
-      // 🚀 HIERARCHICAL PROMPT ENFORCEMENT
-      try {
-        const userSettings = previewItem; // Use preview data as user settings
-        const enforcedPrompt = await enforcePromptInApprovalFlow(
-          userSettings, 
-          '', // No transcript for preview approval
-          'preview-approval'
-        );
-        console.log('✅ Hierarchical prompt enforced for approval');
-      } catch (enforcementError) {
-        console.error('🛑 Prompt enforcement failed:', enforcementError);
-        throw new Error('Prompt enforcement validation failed. Cannot proceed with approval.');
+      // Use unified approval service
+      const { ApprovalService } = await import('@/services/ApprovalService');
+      
+      const result = await ApprovalService.approvePreview({
+        previewId,
+        userId: currentUser.id,
+        customerId: previewItem.customer_id,
+        autoGenerate: true
+      });
+      
+      if (!result.success) {
+        throw new Error(result.message);
       }
       
-      // Use the new manual approve function to avoid trigger issues
-      const { data, error: updateError } = await supabase.rpc('manual_approve_preview', {
-        preview_id: previewId
-      });
+      const data = { article_id: result.articleId };
+      const updateError = null;
 
       console.log('🔧 Database response:', { data, error: updateError });
 

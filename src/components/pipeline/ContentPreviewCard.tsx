@@ -38,17 +38,25 @@ const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ item, onUpdate 
   const handleApprove = async () => {
     setIsProcessing(true);
     try {
-      // Move to generation by updating status
-      const { error } = await supabase
-        .from('article_previews')
-        .update({ 
-          status: 'approved',
-          approved_at: new Date().toISOString(),
-          moved_to_generation_at: new Date().toISOString()
-        })
-        .eq('id', item.id);
-
-      if (error) throw error;
+      // Use unified approval service
+      const { ApprovalService } = await import('@/services/ApprovalService');
+      
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+      
+      const result = await ApprovalService.approvePreview({
+        previewId: item.id,
+        userId: user.id,
+        customerId: item.customer_id,
+        autoGenerate: true
+      });
+      
+      if (!result.success) {
+        throw new Error(result.message);
+      }
 
       toast.success('Content approved and moved to generation');
       onUpdate?.();

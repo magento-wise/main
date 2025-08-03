@@ -159,43 +159,56 @@ export async function enforcePromptInApprovalFlow(
 }
 
 /**
- * Approve preview with hierarchical prompts - main approval function
+ * Approve preview with hierarchical prompts - DEPRECATED: Use ApprovalService instead
+ * @deprecated This function is deprecated. Use ApprovalService.approvePreview() instead.
  */
 export async function approvePreviewWithHierarchicalPrompts(
   previewId: string, 
   feedback?: string
 ): Promise<{ success: boolean; message: string }> {
+  console.warn('⚠️ approvePreviewWithHierarchicalPrompts is deprecated. Use ApprovalService.approvePreview() instead.');
+  
   try {
-    console.log('🚀 Starting hierarchical approval for preview:', previewId);
+    // Redirect to unified approval service
+    const { ApprovalService } = await import('@/services/ApprovalService');
     
-    // Get user strategy settings
-    const userSettings = await getUserStrategySettings(previewId);
-    
-    // Enforce hierarchical prompt
-    const enforcedPrompt = await enforcePromptInApprovalFlow(
-      userSettings,
-      '',
-      'preview-approval'
-    );
-    
-    console.log('✅ Hierarchical prompt enforced');
-    
-    // Call the approval edge function
-    const { data, error } = await supabase.rpc('approve_preview_standalone', {
-      p_preview_id: previewId
-    });
-    
-    if (error) {
-      throw error;
+    // Get current user
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return { 
+        success: false, 
+        message: 'User not authenticated' 
+      };
     }
     
-    return { 
-      success: true, 
-      message: 'Preview approved with hierarchical prompts' 
+    // Get customer_id from preview
+    const { data: previewData } = await supabase
+      .from('article_previews')
+      .select('customer_id')
+      .eq('id', previewId)
+      .single();
+    
+    if (!previewData) {
+      return { 
+        success: false, 
+        message: 'Preview not found' 
+      };
+    }
+    
+    const result = await ApprovalService.approvePreview({
+      previewId,
+      userId: user.id,
+      customerId: previewData.customer_id,
+      autoGenerate: true
+    });
+    
+    return {
+      success: result.success,
+      message: result.message
     };
     
   } catch (error: any) {
-    console.error('❌ Hierarchical approval failed:', error);
+    console.error('❌ Deprecated approval function failed:', error);
     return { 
       success: false, 
       message: error.message || 'Approval failed' 

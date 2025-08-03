@@ -114,12 +114,29 @@ async function performSingleAction(action: BulkActionType, itemId: string, stage
 async function performNewSuggestionsAction(action: BulkActionType, previewId: string) {
   switch (action) {
     case 'approve':
-      // Use the standalone approval function that avoids trigger issues
-      const { data: result, error: rpcError } = await supabase.rpc('approve_preview_standalone', {
-        p_preview_id: previewId
+      // Use unified approval service
+      const { ApprovalService } = await import('@/services/ApprovalService');
+      
+      // Get current user and customer info
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
+      
+      const { data: preview } = await supabase
+        .from('article_previews')
+        .select('customer_id')
+        .eq('id', previewId)
+        .single();
+      
+      if (!preview) throw new Error('Preview not found');
+      
+      const result = await ApprovalService.approvePreview({
+        previewId,
+        userId: user.id,
+        customerId: preview.customer_id,
+        autoGenerate: true
       });
-
-      if (rpcError) throw rpcError;
+      
+      if (!result.success) throw new Error(result.message);
       break;
 
     case 'reject':

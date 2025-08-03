@@ -43,26 +43,36 @@ export const useArticlePipeline = (refreshCallback?: () => void, onProcessingSta
         throw previewError;
       }
 
-      // Use the new atomic approval function to avoid trigger conflicts
-      console.log('📋 Calling atomic approval function...');
-      const { data: result, error } = await supabase.rpc('approve_preview_safely', {
-        preview_id: previewId
+      // Use unified approval service
+      const { ApprovalService } = await import('@/services/ApprovalService');
+      
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+      
+      console.log('📋 Calling unified approval service...');
+      const result = await ApprovalService.approvePreview({
+        previewId,
+        userId: user.id,
+        customerId: previewData.customer_id,
+        autoGenerate: true
       });
 
-      if (error) {
-        console.error('❌ Atomic approval failed:', error);
-        throw error;
+      if (!result.success) {
+        console.error('❌ Unified approval failed:', result.message);
+        throw new Error(result.message);
       }
 
-      console.log('✅ Atomic approval succeeded:', result);
+      console.log('✅ Unified approval succeeded:', result);
       
       // Create processing article immediately after approval
-      const resultData = result as any;
-      const articleTitle = resultData?.preview_title || previewData?.suggested_title || 'Article';
+      const articleTitle = result.articleId ? previewData?.suggested_title || 'Article' : 'Article';
       
-      if (onProcessingStart && resultData?.article_id) {
+      if (onProcessingStart && result.articleId) {
         onProcessingStart(
-          resultData.article_id,
+          result.articleId,
           articleTitle,
           previewId,
           previewData.customer_id
