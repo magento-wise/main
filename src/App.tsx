@@ -90,6 +90,7 @@ import YouTubeQuotaManagerPage from "./pages/admin/YouTubeQuotaManager";
 import YouTubeSystemStats from "./pages/admin/YouTubeSystemStats";
 
 import Articles from "./pages/Articles";
+import UsageWidgetDemo from "./pages/UsageWidgetDemo";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -251,6 +252,7 @@ const AppContent = () => {
                <Route path="/new-subscription" element={<NewSubscription />} />
                <Route path="/publishing-plan" element={<PublishingPlan />} />
                <Route path="/user-panel-demo" element={<UserPanelDemo />} />
+               <Route path="/usage-widget-demo" element={<UsageWidgetDemo />} />
                
                <Route path="/abuse-protection" element={<AbuseProtection />} />
               <Route path="/docs/database" element={<DatabaseDocumentation />} />
