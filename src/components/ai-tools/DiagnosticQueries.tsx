@@ -51,20 +51,27 @@ const DiagnosticQueries = () => {
         return;
       }
 
-      // Test 2: Direct API key query
-      const { data: apiKeys, error: apiKeysError } = await supabase
-        .from('platform_api_keys')
+      // Test 2: Query all API key tables
+      const { data: youtubeKeys, error: youtubeError } = await supabase
+        .from('youtube_api_keys')
         .select('*')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
+        .eq('status', 'active');
+
+      const { data: openaiKeys, error: openaiError } = await supabase
+        .from('openai_api_keys')
+        .select('*')
+        .eq('status', 'active');
+
+      const totalKeys = (youtubeKeys?.length || 0) + (openaiKeys?.length || 0);
+      const hasErrors = youtubeError || openaiError;
 
       diagnosticResults.push({
         test: 'API Keys Query',
-        status: apiKeysError ? 'error' : 'success',
-        message: apiKeysError 
-          ? `Query failed: ${apiKeysError.message}` 
-          : `Found ${apiKeys?.length || 0} API keys`,
-        data: { apiKeys, error: apiKeysError }
+        status: hasErrors ? 'error' : 'success',
+        message: hasErrors 
+          ? `Query failed: ${youtubeError?.message || openaiError?.message}` 
+          : `Found ${totalKeys} API keys (YouTube: ${youtubeKeys?.length || 0}, OpenAI: ${openaiKeys?.length || 0})`,
+        data: { youtubeKeys, openaiKeys, youtubeError, openaiError }
       });
 
       // Test 3: Check RLS policies
@@ -118,22 +125,27 @@ const DiagnosticQueries = () => {
         data: { validations, error: validationError }
       });
 
-      // Test 6: Active keys breakdown
-      if (apiKeys && apiKeys.length > 0) {
-        const activeKeys = apiKeys.filter(key => key.status === 'active');
-        const providers = [...new Set(activeKeys.map(key => key.provider))];
+      // Test 6: Active keys breakdown - Use combined data from both API key tables
+      const allApiKeys = [...(youtubeKeys || []), ...(openaiKeys || [])];
+      if (allApiKeys.length > 0) {
+        const activeKeys = allApiKeys.filter(key => key.status === 'active');
+        const providers = ['youtube', 'openai'].filter(provider => {
+          if (provider === 'youtube') return (youtubeKeys?.length || 0) > 0;
+          if (provider === 'openai') return (openaiKeys?.length || 0) > 0;
+          return false;
+        });
         
         diagnosticResults.push({
           test: 'Active Keys Analysis',
           status: activeKeys.length > 0 ? 'success' : 'warning',
           message: `${activeKeys.length} active keys across ${providers.length} providers: ${providers.join(', ')}`,
           data: { 
-            totalKeys: apiKeys.length,
+            totalKeys: allApiKeys.length,
             activeKeys: activeKeys.length,
             providers,
             keysByProvider: providers.map(provider => ({
               provider,
-              count: activeKeys.filter(key => key.provider === provider).length
+              count: provider === 'youtube' ? (youtubeKeys?.length || 0) : (openaiKeys?.length || 0)
             }))
           }
         });

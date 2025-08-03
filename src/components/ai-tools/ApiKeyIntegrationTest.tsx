@@ -44,29 +44,47 @@ const ApiKeyIntegrationTest = () => {
         message: 'Starting API key storage verification...'
       });
 
-      const { data: userApiKeys, error: apiKeysError } = await supabase
-        .from('platform_api_keys')
-        .select('id, provider, api_key, status, created_at')
+      // Check YouTube API keys
+      const { data: youtubeKeys, error: youtubeError } = await supabase
+        .from('youtube_api_keys')
+        .select('id, api_key, status, created_at')
         .eq('status', 'active');
 
-      if (apiKeysError) {
+      // Check OpenAI API keys
+      const { data: openaiKeys, error: openaiError } = await supabase
+        .from('openai_api_keys')
+        .select('id, api_key, status, created_at')
+        .eq('status', 'active');
+
+      // Check Google API keys
+      const { data: googleKeys, error: googleError } = await supabase
+        .from('google_api_keys')
+        .select('id, api_key, status, created_at')
+        .eq('status', 'active');
+
+      const allErrors = [youtubeError, openaiError, googleError].filter(Boolean);
+      const allKeys = [...(youtubeKeys || []), ...(openaiKeys || []), ...(googleKeys || [])];
+
+      if (allErrors.length > 0) {
         testResults.push({
           step: '1. API Keys Storage',
           status: 'error',
-          message: `Failed to fetch API keys: ${apiKeysError.message}`,
-          data: apiKeysError
+          message: `Failed to fetch some API keys: ${allErrors.map(e => e?.message).join(', ')}`,
+          data: allErrors
         });
       } else {
-        // Create key previews in JavaScript instead of SQL
-        const keysWithPreviews = userApiKeys?.map(key => ({
+        // Create key previews
+        const keysWithPreviews = allKeys.map(key => ({
           ...key,
-          key_preview: key.api_key?.substring(0, 10) + '...'
-        })) || [];
+          key_preview: key.api_key?.substring(0, 10) + '...',
+          provider: youtubeKeys?.includes(key) ? 'youtube' : 
+                   openaiKeys?.includes(key) ? 'openai' : 'google'
+        }));
         
         testResults.push({
           step: '1. API Keys Storage',
-          status: userApiKeys.length > 0 ? 'success' : 'warning',
-          message: `Found ${userApiKeys.length} active API keys in database`,
+          status: allKeys.length > 0 ? 'success' : 'warning',
+          message: `Found ${allKeys.length} active API keys across all providers (YouTube: ${youtubeKeys?.length || 0}, OpenAI: ${openaiKeys?.length || 0}, Google: ${googleKeys?.length || 0})`,
           data: keysWithPreviews
         });
       }
@@ -116,10 +134,10 @@ const ApiKeyIntegrationTest = () => {
         message: 'Checking Row Level Security policies...'
       });
 
+      // Test database access by checking one of the new tables
       const { data: profileCheck, error: profileError } = await supabase
-        .from('platform_api_keys')
-        .select('count')
-        .eq('status', 'active');
+        .from('youtube_api_keys')
+        .select('count');
 
       if (profileError) {
         testResults.push({

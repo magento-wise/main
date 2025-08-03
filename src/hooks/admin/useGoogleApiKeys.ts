@@ -40,7 +40,7 @@ export const useGoogleApiKeys = () => {
           daily_quota_limit: key.daily_quota_limit,
           error_count: key.error_count,
           last_used_at: key.last_used_at,
-          status: key.status,
+          status: key.status as 'active' | 'disabled' | 'failed' | 'rate_limited',
           quota_percentage: quotaPercentage,
           api_key: key.api_key,
           notes: key.notes,

@@ -82,9 +82,8 @@ const YouTubeApiRotationToggle = () => {
     try {
       // Get YouTube API keys count
       const { data: youtubeKeys, error } = await supabase
-        .from('platform_api_keys')
-        .select('*')
-        .eq('provider', 'youtube');
+        .from('youtube_api_keys')
+        .select('*');
 
       if (error) throw error;
 
