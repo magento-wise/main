@@ -145,7 +145,7 @@ const MonitoringStrip: React.FC = () => {
       // Get customer ID
       const { data: customer } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, created_at')
         .eq('user_id', user?.id)
         .single();
 
@@ -177,9 +177,21 @@ const MonitoringStrip: React.FC = () => {
         .select('*')
         .eq('customer_id', customer.id);
 
-      // Process system status
+      // Process system status - Use user-specific timestamp for new users
       const currentDate = new Date();
-      const lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : currentDate;
+      
+      // For new users, use their account creation time or current time
+      // For existing users with data, use the global system check time
+      let lastCheck: Date;
+      
+      if (!articles || articles.length === 0) {
+        // New user - use account creation time or current time
+        lastCheck = customer.created_at ? new Date(customer.created_at) : currentDate;
+      } else {
+        // Existing user - use global system check time
+        lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : currentDate;
+      }
+      
       const timeSinceLastCheck = currentDate.getTime() - lastCheck.getTime();
       const isStale = timeSinceLastCheck > 10 * 60 * 1000; // 10 minutes
 

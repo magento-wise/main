@@ -4,24 +4,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { FileText } from 'lucide-react';
 
 const TemplatesSection: React.FC = () => {
+  // For new users, show empty state or onboarding templates
   const templateCards = [
     {
-      title: "Blog Post Template",
-      description: "Standard blog post structure with intro, body, and conclusion",
-      lastUsed: "2 days ago",
-      status: "Active"
+      title: "Getting Started Template",
+      description: "Basic template to help you create your first content",
+      lastUsed: "Never used",
+      status: "Available"
     },
     {
-      title: "Product Review",
-      description: "Template for reviewing products with pros/cons structure",
-      lastUsed: "1 week ago", 
-      status: "Active"
+      title: "YouTube Video Analysis", 
+      description: "Template for analyzing YouTube video content",
+      lastUsed: "Never used",
+      status: "Available"
     },
     {
-      title: "Tutorial Guide",
-      description: "Step-by-step tutorial template with clear instructions",
-      lastUsed: "3 days ago",
-      status: "Active"
+      title: "Content Strategy",
+      description: "Template for developing content strategies",
+      lastUsed: "Never used", 
+      status: "Available"
     }
   ];
 
@@ -30,10 +31,10 @@ const TemplatesSection: React.FC = () => {
       <CardHeader>
         <CardTitle className="text-white flex items-center">
           <FileText className="w-5 h-5 mr-2" />
-          Recent Templates
+          Available Templates
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Your most recently used templates
+          Templates to help you get started with content creation
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -45,7 +46,7 @@ const TemplatesSection: React.FC = () => {
               <p className="text-xs text-gray-400">Last used: {template.lastUsed}</p>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="text-xs px-2 py-1 bg-green-500/20 text-green-400 rounded">
+              <span className="text-xs px-2 py-1 bg-blue-500/20 text-blue-400 rounded">
                 {template.status}
               </span>
             </div>
