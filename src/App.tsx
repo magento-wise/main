@@ -255,27 +255,27 @@ const AppContent = () => {
               
               {/* YouTube Admin Routes */}
               <Route path="/admin/youtube-settings" element={
-                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
                   <YouTubeSettings />
                 </SecurityGuard>
               } />
               <Route path="/admin/youtube-api-keys" element={
-                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
                   <YouTubeApiKeys />
                 </SecurityGuard>
               } />
               <Route path="/admin/youtube-duration-settings" element={
-                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
                   <YouTubeDurationSettingsPage />
                 </SecurityGuard>
               } />
               <Route path="/admin/youtube-quota-manager" element={
-                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
                   <YouTubeQuotaManagerPage />
                 </SecurityGuard>
               } />
               <Route path="/admin/youtube-system-stats" element={
-                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
                   <YouTubeSystemStats />
                 </SecurityGuard>
               } />
