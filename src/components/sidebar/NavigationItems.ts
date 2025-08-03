@@ -32,7 +32,8 @@ import {
   Bug,
   Key,
   Clock,
-  RefreshCw
+  RefreshCw,
+  Activity
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -116,6 +117,13 @@ export const ownerOnlyItems = [
     url: '/admin/analytics',
     icon: BarChart3,
     description: 'Content performance insights and analytics'
+  },
+  {
+    title: 'Approval System Monitor',
+    url: '/admin/approval-system-monitor',
+    icon: Activity,
+    description: 'Real-time monitoring of the unified approval system',
+    badge: 'NEW'
   },
   {
     title: 'WP-1',
