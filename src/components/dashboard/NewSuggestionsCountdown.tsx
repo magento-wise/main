@@ -313,7 +313,8 @@ const NewSuggestionsCountdown: React.FC<CountdownTimerProps> = ({ className = ''
             Debug: {debugInfo} | User: {user ? 'Logged in' : 'Not logged in'} | Loading: {loading ? 'Yes' : 'No'}
           </div>
         </div>
-      
+      </CardContent>
+    </Card>
   );
 };
 
