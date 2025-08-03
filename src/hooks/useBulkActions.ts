@@ -123,7 +123,7 @@ async function performNewSuggestionsAction(action: BulkActionType, previewId: st
       
       const { data: preview } = await supabase
         .from('article_previews')
-        .select('*')
+        .select('customer_id')
         .eq('id', previewId)
         .single();
       
@@ -132,7 +132,7 @@ async function performNewSuggestionsAction(action: BulkActionType, previewId: st
       const result = await ApprovalService.approvePreview({
         previewId,
         userId: user.id,
-        customerId: (preview as any).customer_id,
+        customerId: preview.customer_id,
         autoGenerate: true
       });
       

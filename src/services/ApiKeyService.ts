@@ -30,36 +30,10 @@ export class ApiKeyService {
     console.log(`🔑 ApiKeyService: Fetching API key for provider: ${provider}`);
     
     try {
-      // Determine which table to query based on provider
-      let tableName: string;
-      switch (provider.toLowerCase()) {
-        case 'openai':
-        case 'chatgpt':
-        case 'gpt':
-          tableName = 'openai_api_keys';
-          break;
-        case 'anthropic':
-        case 'claude':
-          tableName = 'anthropic_api_keys';
-          break;
-        case 'google':
-        case 'gemini':
-          tableName = 'google_api_keys';
-          break;
-        case 'youtube':
-          tableName = 'youtube_api_keys';
-          break;
-        case 'external':
-        default:
-          tableName = 'external_api_keys';
-          break;
-      }
-
       const { data, error } = await supabase
-        .from(tableName)
+        .from('youtube_api_keys')
         .select('id, api_key, daily_quota_used, daily_quota_limit, priority, last_used_at, error_count')
         .eq('status', 'active')
-        .eq('user_id', (await supabase.auth.getUser()).data.user?.id) // Filter by current user
         .order('priority', { ascending: true }) // Lower priority number = higher priority
         .order('last_used_at', { ascending: true, nullsFirst: true }) // Null (never used) comes first;
 
@@ -82,7 +56,7 @@ export class ApiKeyService {
       console.log(`✅ ApiKeyService: Selected key ${selected.id} for ${provider} (priority: ${selected.priority}, usage: ${selected.daily_quota_used}/${selected.daily_quota_limit})`);
 
       // Record that this key is now being used
-      await this.recordUsage(selected.id, 1, tableName);
+      await this.recordUsage(selected.id, 1);
 
       return { 
         apiKey: selected.api_key, 
@@ -99,8 +73,8 @@ export class ApiKeyService {
    * @param keyId - The ID of the API key
    * @param unitsUsed - Number of units consumed (requests, tokens, etc.)
    */
-  static async recordUsage(keyId: string, unitsUsed: number = 1, tableName: string = 'youtube_api_keys'): Promise<void> {
-    console.log(`📊 ApiKeyService: Recording ${unitsUsed} units of usage for key: ${keyId} in table: ${tableName}`);
+  static async recordUsage(keyId: string, unitsUsed: number = 1): Promise<void> {
+    console.log(`📊 ApiKeyService: Recording ${unitsUsed} units of usage for key: ${keyId}`);
     
     const maxRetries = 3;
     const baseDelay = 1000;
@@ -113,7 +87,7 @@ export class ApiKeyService {
         
         // First get current usage
         const { data: currentKey } = await supabase
-          .from(tableName)
+          .from('youtube_api_keys')
           .select('daily_quota_used')
           .eq('id', keyId)
           .single();
@@ -122,7 +96,7 @@ export class ApiKeyService {
           const newUsage = (currentKey.daily_quota_used || 0) + unitsUsed;
           
           const { error } = await supabase
-            .from(tableName)
+            .from('youtube_api_keys')
             .update({
               daily_quota_used: newUsage,
               last_used_at: new Date().toISOString(),
@@ -163,13 +137,13 @@ export class ApiKeyService {
    * @param keyId - The ID of the API key
    * @param details - Error details to store in notes
    */
-  static async recordError(keyId: string, details: string = '', tableName: string = 'youtube_api_keys'): Promise<void> {
-    console.log(`🚨 ApiKeyService: Recording error for key ${keyId} in table ${tableName}: ${details}`);
+  static async recordError(keyId: string, details: string = ''): Promise<void> {
+    console.log(`🚨 ApiKeyService: Recording error for key ${keyId}: ${details}`);
     
     try {
       // First get current error count
       const { data: currentKey } = await supabase
-        .from(tableName)
+        .from('youtube_api_keys')
         .select('error_count')
         .eq('id', keyId)
         .single();
@@ -178,7 +152,7 @@ export class ApiKeyService {
         const newErrorCount = (currentKey.error_count || 0) + 1;
         
         const { error } = await supabase
-          .from(tableName)
+          .from('youtube_api_keys')
           .update({
             error_count: newErrorCount,
             last_error_at: new Date().toISOString(),
@@ -238,35 +212,9 @@ export class ApiKeyService {
     console.log(`📋 ApiKeyService: Fetching all keys for provider: ${provider}`);
     
     try {
-      // Determine which table to query based on provider
-      let tableName: string;
-      switch (provider.toLowerCase()) {
-        case 'openai':
-        case 'chatgpt':
-        case 'gpt':
-          tableName = 'openai_api_keys';
-          break;
-        case 'anthropic':
-        case 'claude':
-          tableName = 'anthropic_api_keys';
-          break;
-        case 'google':
-        case 'gemini':
-          tableName = 'google_api_keys';
-          break;
-        case 'youtube':
-          tableName = 'youtube_api_keys';
-          break;
-        case 'external':
-        default:
-          tableName = 'external_api_keys';
-          break;
-      }
-
       const { data, error } = await supabase
-        .from(tableName)
+        .from('youtube_api_keys')
         .select('id, api_key, status, daily_quota_used, daily_quota_limit, priority, last_used_at, error_count')
-        .eq('user_id', (await supabase.auth.getUser()).data.user?.id) // Filter by current user
         .order('priority', { ascending: true })
         .order('created_at', { ascending: false });
 
@@ -275,7 +223,7 @@ export class ApiKeyService {
         throw new Error(`Failed to fetch keys for ${provider}: ${error.message}`);
       }
 
-      console.log(`✅ ApiKeyService: Found ${data?.length || 0} keys for provider: ${provider} in table: ${tableName}`);
+      console.log(`✅ ApiKeyService: Found ${data?.length || 0} keys for provider: ${provider}`);
       return data || [];
     } catch (error) {
       console.error(`❌ ApiKeyService: Exception fetching keys for ${provider}:`, error);
@@ -287,12 +235,12 @@ export class ApiKeyService {
    * Reactivate an error key (set status back to active and reset error count)
    * @param keyId - The ID of the API key to reactivate
    */
-  static async reactivateKey(keyId: string, tableName: string = 'youtube_api_keys'): Promise<void> {
-    console.log(`🔄 ApiKeyService: Reactivating key: ${keyId} in table: ${tableName}`);
+  static async reactivateKey(keyId: string): Promise<void> {
+    console.log(`🔄 ApiKeyService: Reactivating key: ${keyId}`);
     
     try {
       const { error } = await supabase
-        .from(tableName)
+        .from('youtube_api_keys')
         .update({
           status: 'active',
           error_count: 0,

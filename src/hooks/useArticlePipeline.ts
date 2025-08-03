@@ -34,7 +34,7 @@ export const useArticlePipeline = (refreshCallback?: () => void, onProcessingSta
       // First, get the preview data to create the processing article
       const { data: previewData, error: previewError } = await supabase
         .from('article_previews')
-        .select('*')
+        .select('id, suggested_title, customer_id')
         .eq('id', previewId)
         .single();
 
@@ -56,7 +56,7 @@ export const useArticlePipeline = (refreshCallback?: () => void, onProcessingSta
       const result = await ApprovalService.approvePreview({
         previewId,
         userId: user.id,
-        customerId: (previewData as any).customer_id,
+        customerId: previewData.customer_id,
         autoGenerate: true
       });
 
@@ -68,14 +68,14 @@ export const useArticlePipeline = (refreshCallback?: () => void, onProcessingSta
       console.log('✅ Unified approval succeeded:', result);
       
       // Create processing article immediately after approval
-      const articleTitle = result.articleId ? (previewData as any)?.suggested_title || 'Article' : 'Article';
+      const articleTitle = result.articleId ? previewData?.suggested_title || 'Article' : 'Article';
       
       if (onProcessingStart && result.articleId) {
         onProcessingStart(
           result.articleId,
           articleTitle,
           previewId,
-          (previewData as any).customer_id
+          previewData.customer_id
         );
       }
       

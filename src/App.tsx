@@ -8,7 +8,7 @@ import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { ProcessingNotificationProvider } from "./components/notifications/ProcessingNotifications";
 import { ProcessingProvider } from "./contexts/ProcessingContext";
-// import DebugInfo from "./components/debug/DebugInfo";
+import DebugInfo from "./components/debug/DebugInfo";
 import SecurityGuard from "./components/security/SecurityGuard";
 import AppSidebar from "./components/AppSidebar";
 import { SystemHealthAlert } from "./components/alerts/SystemHealthAlert";
@@ -57,7 +57,7 @@ import ArticlePipeline from "./pages/ArticlePipeline";
 import SocialMedia from "./pages/SocialMedia";
 import DevTools from "./pages/DevTools";
 import PromptCenter from "./pages/PromptCenter";
-// Removed AIToolAPIs import - no longer needed
+import AIToolAPIs from "./pages/AIToolAPIs";
 import WPPublisher from "./pages/WPPublisher";
 import WebsiteAnalysis from "./pages/WebsiteAnalysis";
 import WebsiteAnalysisProgressFlow from "./pages/WebsiteAnalysisProgressFlow";
@@ -81,7 +81,7 @@ import YouTubeRotationFixTest from "./pages/YouTubeRotationFixTest";
 import ArticleCountInvestigation from "./pages/ArticleCountInvestigation";
 import UserArticlesOverview from "./pages/UserArticlesOverview";
 import FixAccess from "./pages/FixAccess";
-// import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
+import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
 import DeveloperTools from "./pages/DeveloperTools";
 import User from "./pages/User";
 import YouTubeSettings from "./pages/admin/YouTubeSettings";
@@ -159,11 +159,7 @@ const AppContent = () => {
                         <Route path="/settings" element={<Settings />} />
               <Route path="/user" element={<User />} />
               <Route path="/integrations" element={<Integrations />} />
-              <Route path="/integrations/ai-tools" element={
-                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
-                  <UniversalAPIKeyManager />
-                </SecurityGuard>
-              } />
+              <Route path="/integrations/ai-tools" element={<AIToolAPIs />} />
               <Route path="/support" element={<Support />} />
               <Route path="/setup" element={<Setup />} />
               <Route path="/system-monitor" element={<SystemMonitor />} />
@@ -290,7 +286,7 @@ const AppContent = () => {
                 </SecurityGuard>
               } />
               <Route path="/fix-access" element={<FixAccess />} />
-              {/* Removed ManualArticleGenerator route */}
+              <Route path="/manual-article-generator" element={<ManualArticleGenerator />} />
               <Route path="*" element={<NotFound />} />
              </Routes>
           </div>
@@ -308,7 +304,7 @@ const App = () => (
           <TooltipProvider>
             <Toaster />
             <Sonner />
-            {/* Removed DebugInfo component */}
+            <DebugInfo />
             <BrowserRouter>
               <OnboardingProvider>
                 <AppContent />

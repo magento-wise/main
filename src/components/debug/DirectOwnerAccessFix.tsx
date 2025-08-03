@@ -1,0 +1,207 @@
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { Shield, CheckCircle, AlertTriangle, Database } from 'lucide-react';
+import { toast } from 'sonner';
+
+export const DirectOwnerAccessFix: React.FC = () => {
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<any>(null);
+
+  const fixOwnerAccessDirect = async () => {
+    if (!user) {
+      toast.error('No authenticated user found');
+      return;
+    }
+
+    setLoading(true);
+    setResult(null);
+
+    try {
+      console.log('🔧 Fixing owner access directly for user:', user.id, user.email);
+
+      // Step 1: Add user to owner_config table
+      const { data: ownerData, error: ownerError } = await supabase
+        .from('owner_config')
+        .upsert({
+          owner_user_id: user.id,
+          system_status: 'active',
+          global_settings: {},
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'owner_user_id'
+        });
+
+      if (ownerError) {
+        console.error('❌ Error adding user to owner_config:', ownerError);
+        throw new Error('Failed to add user to owner_config: ' + ownerError.message);
+      }
+
+      console.log('✅ Successfully added user to owner_config');
+
+      // Step 2: Update platform_api_keys to be owned by this user
+      const { data: apiKeysData, error: apiKeysError } = await supabase
+        .from('platform_api_keys')
+        .update({ user_id: user.id })
+        .is('user_id', null);
+
+      if (apiKeysError) {
+        console.error('❌ Error updating platform_api_keys:', apiKeysError);
+        throw new Error('Failed to update platform_api_keys: ' + apiKeysError.message);
+      }
+
+      console.log('✅ Successfully updated platform_api_keys');
+
+      // Step 3: Verify the fix
+      const { data: verifyData, error: verifyError } = await supabase
+        .from('owner_config')
+        .select('*')
+        .eq('owner_user_id', user.id)
+        .single();
+
+      if (verifyError) {
+        console.error('❌ Error verifying owner access:', verifyError);
+        throw new Error('Failed to verify owner access: ' + verifyError.message);
+      }
+
+      console.log('✅ Owner access verified successfully');
+
+      const successResult = {
+        success: true,
+        message: 'Owner access fixed successfully',
+        user: {
+          id: user.id,
+          email: user.email
+        },
+        ownerConfig: verifyData,
+        apiKeysUpdated: 0
+      };
+
+      setResult(successResult);
+      toast.success('Owner access fixed successfully!');
+      
+    } catch (error: any) {
+      console.error('❌ Error fixing owner access:', error);
+      setResult({ success: false, error: error.message });
+      toast.error('Failed to fix owner access: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const checkOwnerStatus = async () => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('owner_config')
+        .select('*')
+        .eq('owner_user_id', user.id)
+        .single();
+
+      if (error) {
+        console.error('❌ Error checking owner status:', error);
+        setResult({ success: false, error: error.message });
+      } else {
+        console.log('✅ Owner status check:', data);
+        setResult({ success: true, ownerConfig: data });
+      }
+    } catch (error: any) {
+      console.error('❌ Error checking owner status:', error);
+      setResult({ success: false, error: error.message });
+    }
+  };
+
+  if (!user) {
+    return (
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <AlertTriangle className="w-5 h-5 mr-2 text-yellow-400" />
+            Not Authenticated
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-gray-300">Please log in to fix owner access.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="bg-white/5 backdrop-blur-md border-white/10">
+      <CardHeader>
+        <CardTitle className="text-white flex items-center">
+          <Database className="w-5 h-5 mr-2 text-blue-400" />
+          Direct Owner Access Fix
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <p className="text-gray-300 text-sm">
+            User: <span className="text-white font-medium">{user.email}</span>
+          </p>
+          <p className="text-gray-300 text-sm">
+            ID: <span className="text-white font-mono text-xs">{user.id}</span>
+          </p>
+        </div>
+
+        <div className="flex space-x-2">
+          <Button
+            onClick={fixOwnerAccessDirect}
+            disabled={loading}
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            {loading ? (
+              <>
+                <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                Fixing...
+              </>
+            ) : (
+              <>
+                <Database className="w-4 h-4 mr-2" />
+                Fix Owner Access (Direct)
+              </>
+            )}
+          </Button>
+
+          <Button
+            onClick={checkOwnerStatus}
+            variant="outline"
+            className="border-white/20 text-white hover:bg-white/10"
+          >
+            Check Status
+          </Button>
+        </div>
+
+        {result && (
+          <div className={`p-3 rounded-lg ${
+            result.success 
+              ? 'bg-green-500/10 border border-green-500/20' 
+              : 'bg-red-500/10 border border-red-500/20'
+          }`}>
+            <div className="flex items-center mb-2">
+              {result.success ? (
+                <CheckCircle className="w-4 h-4 mr-2 text-green-400" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 mr-2 text-red-400" />
+              )}
+              <span className={`font-medium ${
+                result.success ? 'text-green-400' : 'text-red-400'
+              }`}>
+                {result.success ? 'Success' : 'Error'}
+              </span>
+            </div>
+            <pre className="text-xs text-gray-300 overflow-auto">
+              {JSON.stringify(result, null, 2)}
+            </pre>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}; 

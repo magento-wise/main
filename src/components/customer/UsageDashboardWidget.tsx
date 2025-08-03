@@ -1,37 +1,156 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { 
+  FileText, 
+  Youtube, 
+  Calendar, 
+  TrendingUp,
+  Clock,
+  CheckCircle,
+  AlertTriangle
+} from 'lucide-react';
 
-interface UsageStats {
-  articlesGenerated: number;
-  apiCallsUsed: number;
-  apiCallsLimit: number;
-  storageUsed: number;
-  storageLimit: number;
-  remainingDays: number;
+interface UsageData {
+  articlesUsed: number;
+  articlesLimit: number;
+  articlesRemaining: number;
+  articlesPercentage: number;
+  channelsUsed: number;
+  channelsLimit: number;
+  channelsRemaining: number;
+  channelsPercentage: number;
+  dailyAverage: number;
+  peakDay: number;
+  totalThisPeriod: number;
+  periodStart: string;
+  periodEnd: string;
+  daysRemaining: number;
 }
 
-const UsageDashboardWidget: React.FC = () => {
-  // Mock data - in real implementation, this would come from props or API
-  const usageStats: UsageStats = {
-    articlesGenerated: 47,
-    apiCallsUsed: 1247,
-    apiCallsLimit: 2000,
-    storageUsed: 2.3,
-    storageLimit: 5.0,
-    remainingDays: 23
+const UsageDashboardWidget = () => {
+  const { user } = useAuth();
+  const [usageData, setUsageData] = useState<UsageData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadUsageData();
+  }, [user]);
+
+  const loadUsageData = async () => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+
+      // Get customer data
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('id, plan, articles_per_month, youtube_channels_limit')
+        .eq('user_id', user.id)
+        .single();
+
+      if (customerError) throw customerError;
+
+      // Get current usage
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      
+      // Count articles this month
+      const { count: articlesCount } = await supabase
+        .from('articles')
+        .select('*', { count: 'exact', head: true })
+        .eq('customer_id', customerData.id)
+        .gte('created_at', `${currentMonth}-01`)
+        .lt('created_at', `${currentMonth}-32`);
+
+      // Count YouTube channels
+      const { count: channelsCount } = await supabase
+        .from('youtube_channels')
+        .select('*', { count: 'exact', head: true })
+        .eq('customer_id', customerData.id)
+        .eq('active_status', true);
+
+      // Calculate billing period
+      const now = new Date();
+      const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      const daysRemaining = Math.max(0, Math.ceil((periodEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+
+      // Calculate usage statistics
+      const articlesUsed = articlesCount || 0;
+      const articlesLimit = customerData.articles_per_month || 10;
+      const articlesRemaining = Math.max(0, articlesLimit - articlesUsed);
+      const articlesPercentage = articlesLimit > 0 ? (articlesUsed / articlesLimit) * 100 : 0;
+
+      const channelsUsed = channelsCount || 0;
+      const channelsLimit = customerData.youtube_channels_limit || 2;
+      const channelsRemaining = Math.max(0, channelsLimit - channelsUsed);
+      const channelsPercentage = channelsLimit > 0 ? (channelsUsed / channelsLimit) * 100 : 0;
+
+      // Calculate timeline data (simplified for now)
+      const daysInMonth = periodEnd.getDate();
+      const daysElapsed = now.getDate();
+      const dailyAverage = daysElapsed > 0 ? Math.round((articlesUsed / daysElapsed) * 10) / 10 : 0;
+      const peakDay = Math.max(1, Math.ceil(articlesUsed / Math.max(1, daysElapsed)));
+      const totalThisPeriod = articlesUsed;
+
+      setUsageData({
+        articlesUsed,
+        articlesLimit,
+        articlesRemaining,
+        articlesPercentage,
+        channelsUsed,
+        channelsLimit,
+        channelsRemaining,
+        channelsPercentage,
+        dailyAverage,
+        peakDay,
+        totalThisPeriod,
+        periodStart: periodStart.toISOString().split('T')[0],
+        periodEnd: periodEnd.toISOString().split('T')[0],
+        daysRemaining
+      });
+
+    } catch (error) {
+      console.error('Error loading usage data:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const getApiUsagePercentage = () => {
-    return Math.round((usageStats.apiCallsUsed / usageStats.apiCallsLimit) * 100);
-  };
+  if (loading) {
+    return (
+      <Card className="w-[500px] h-[350px] bg-white border-gray-200 shadow-sm">
+        <CardContent className="p-4 h-full flex items-center justify-center">
+          <div className="flex items-center gap-2 text-gray-500">
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-400"></div>
+            <span className="text-sm">Loading usage data...</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
-  const getStorageUsagePercentage = () => {
-    return Math.round((usageStats.storageUsed / usageStats.storageLimit) * 100);
-  };
+  if (!usageData) {
+    return (
+      <Card className="w-[500px] h-[350px] bg-white border-gray-200 shadow-sm">
+        <CardContent className="p-4 h-full flex items-center justify-center">
+          <div className="text-center text-gray-500">
+            <AlertTriangle className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+            <p className="text-sm">Unable to load usage data</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const getUsageColor = (percentage: number) => {
-    if (percentage >= 90) return 'text-red-400';
-    if (percentage >= 75) return 'text-yellow-400';
-    return 'text-green-400';
+    if (percentage >= 90) return 'text-red-600';
+    if (percentage >= 75) return 'text-yellow-600';
+    return 'text-green-600';
   };
 
   const getProgressColor = (percentage: number) => {
@@ -41,96 +160,127 @@ const UsageDashboardWidget: React.FC = () => {
   };
 
   return (
-    <div className="w-[500px] h-[350px] bg-white rounded-xl shadow-lg border border-gray-200 p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-900">Usage Dashboard</h2>
-          <p className="text-sm text-gray-500">Subscription overview</p>
-        </div>
-        <div className="text-right">
-          <div className="text-xs text-gray-500">Days remaining</div>
-          <div className="text-lg font-bold text-blue-600">{usageStats.remainingDays}</div>
-        </div>
-      </div>
+    <Card className="w-[500px] h-[350px] bg-white border-gray-200 shadow-sm">
+      <CardContent className="p-4 h-full">
+        <div className="h-full flex flex-col">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-gray-900">Usage Dashboard</h3>
+            <Badge variant="outline" className="text-xs">
+              {usageData.daysRemaining} days left
+            </Badge>
+          </div>
 
-      {/* Main Stats */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
-        {/* Articles Generated */}
-        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs text-blue-600 font-medium">Articles Generated</p>
-              <p className="text-2xl font-bold text-blue-900">{usageStats.articlesGenerated}</p>
+          {/* Main Content - 2 Column Layout */}
+          <div className="flex-1 grid grid-cols-2 gap-4">
+            {/* Left Column */}
+            <div className="space-y-4">
+              {/* Articles Section */}
+              <div className="bg-gray-50 rounded-lg p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <FileText className="h-4 w-4 text-gray-600" />
+                  <span className="text-sm font-medium text-gray-900">Articles This Month</span>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-gray-600">
+                      {usageData.articlesUsed} of {usageData.articlesLimit} used
+                    </span>
+                    <span className={`text-xs font-medium ${getUsageColor(usageData.articlesPercentage)}`}>
+                      {usageData.articlesPercentage.toFixed(1)}%
+                    </span>
+                  </div>
+                  <Progress 
+                    value={usageData.articlesPercentage} 
+                    className="h-1.5"
+                  />
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-gray-600">{usageData.articlesRemaining} remaining</span>
+                    <span className="text-xs text-gray-500">30 days left</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* YouTube Channels Section */}
+              <div className="bg-gray-50 rounded-lg p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <Youtube className="h-4 w-4 text-gray-600" />
+                  <span className="text-sm font-medium text-gray-900">YouTube Channels</span>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-gray-600">
+                      {usageData.channelsUsed} of {usageData.channelsLimit} connected
+                    </span>
+                    <span className={`text-xs font-medium ${getUsageColor(usageData.channelsPercentage)}`}>
+                      {usageData.channelsPercentage.toFixed(1)}%
+                    </span>
+                  </div>
+                  <Progress 
+                    value={usageData.channelsPercentage} 
+                    className="h-1.5"
+                  />
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-gray-600">{usageData.channelsRemaining} available</span>
+                    <span className="text-xs text-green-600 flex items-center gap-1">
+                      <CheckCircle className="h-3 w-3" />
+                      Within Limit
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-              <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
+
+            {/* Right Column */}
+            <div className="space-y-4">
+              {/* Usage Timeline */}
+              <div className="bg-gray-50 rounded-lg p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="h-4 w-4 text-gray-600" />
+                  <span className="text-sm font-medium text-gray-900">Usage Timeline</span>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Daily Average:</span>
+                    <span className="text-xs font-medium text-gray-900">{usageData.dailyAverage}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Peak Day:</span>
+                    <span className="text-xs font-medium text-gray-900">{usageData.peakDay}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Total This Period:</span>
+                    <span className="text-xs font-medium text-gray-900">{usageData.totalThisPeriod}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Billing Period */}
+              <div className="bg-gray-50 rounded-lg p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <Calendar className="h-4 w-4 text-gray-600" />
+                  <span className="text-sm font-medium text-gray-900">Billing Period</span>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Start:</span>
+                    <span className="text-xs font-medium text-gray-900">{usageData.periodStart}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">End:</span>
+                    <span className="text-xs font-medium text-gray-900">{usageData.periodEnd}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-xs text-gray-600">Next Reset:</span>
+                    <span className="text-xs font-medium text-gray-900">{usageData.periodEnd}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-
-        {/* API Calls */}
-        <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs text-purple-600 font-medium">API Calls</p>
-              <p className="text-2xl font-bold text-purple-900">{usageStats.apiCallsUsed}</p>
-              <p className="text-xs text-purple-600">/ {usageStats.apiCallsLimit}</p>
-            </div>
-            <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center">
-              <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Progress Bars */}
-      <div className="space-y-4">
-        {/* API Usage Progress */}
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium text-gray-700">API Usage</span>
-            <span className={`text-sm font-medium ${getUsageColor(getApiUsagePercentage())}`}>
-              {getApiUsagePercentage()}%
-            </span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div 
-              className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getApiUsagePercentage())}`}
-              style={{ width: `${Math.min(getApiUsagePercentage(), 100)}%` }}
-            ></div>
-          </div>
-        </div>
-
-        {/* Storage Usage Progress */}
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium text-gray-700">Storage</span>
-            <span className={`text-sm font-medium ${getUsageColor(getStorageUsagePercentage())}`}>
-              {getStorageUsagePercentage()}%
-            </span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div 
-              className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getStorageUsagePercentage())}`}
-              style={{ width: `${Math.min(getStorageUsagePercentage(), 100)}%` }}
-            ></div>
-          </div>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="mt-6 pt-4 border-t border-gray-200">
-        <div className="flex items-center justify-between text-xs text-gray-500">
-          <span>Last updated: {new Date().toLocaleDateString()}</span>
-          <span className="text-blue-600 font-medium">View Details →</span>
-        </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 };
 

@@ -24,10 +24,9 @@ export const useBannerApiKeys = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('openai_api_keys')
-        .select('id, api_key, notes, status, last_used_at, daily_quota_used, created_at')
-        .eq('user_id', user.id)
-        .eq('status', 'active')
+        .from('platform_api_keys')
+        .select('id, provider, notes, status, last_used_at, daily_quota_used, created_at')
+        .eq('provider', 'openai')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -35,8 +34,8 @@ export const useBannerApiKeys = () => {
       // Transform data to match the expected interface
       const transformedData = data?.map(key => ({
         id: key.id,
-        api_provider: 'openai',
-        api_name: key.notes || 'OpenAI API Key',
+        api_provider: key.provider,
+        api_name: key.notes,
         is_active: key.status === 'active',
         last_used_at: key.last_used_at,
         usage_count: key.daily_quota_used || 0,
@@ -75,15 +74,15 @@ export const useBannerApiKeys = () => {
 
       // Save the API key
       const { error } = await supabase
-        .from('openai_api_keys')
+        .from('platform_api_keys')
         .upsert([{
-          user_id: user.id,
-          api_key: apiKey,
+          provider: 'openai',
           notes: name || 'OpenAI API Key',
+          api_key: apiKey,
           status: 'active',
           priority: 1
         }], {
-          onConflict: 'user_id,api_key'
+          onConflict: 'provider'
         });
 
       if (error) throw error;
@@ -130,7 +129,7 @@ export const useBannerApiKeys = () => {
       
       // Get the API key
       const { data, error } = await supabase
-        .from('openai_api_keys')
+        .from('platform_api_keys')
         .select('api_key')
         .eq('id', keyId)
         .single();
@@ -172,8 +171,8 @@ export const useBannerApiKeys = () => {
     try {
       setLoading(true);
       const { error } = await supabase
-        .from('openai_api_keys')
-        .update({ status: 'disabled' })
+        .from('platform_api_keys')
+        .update({ status: 'inactive' })
         .eq('id', keyId);
 
       if (error) throw error;
