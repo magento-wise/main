@@ -159,7 +159,11 @@ const AppContent = () => {
                         <Route path="/settings" element={<Settings />} />
               <Route path="/user" element={<User />} />
               <Route path="/integrations" element={<Integrations />} />
-              <Route path="/integrations/ai-tools" element={<AIToolAPIs />} />
+              <Route path="/integrations/ai-tools" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <UniversalAPIKeyManager />
+                </SecurityGuard>
+              } />
               <Route path="/support" element={<Support />} />
               <Route path="/setup" element={<Setup />} />
               <Route path="/system-monitor" element={<SystemMonitor />} />
