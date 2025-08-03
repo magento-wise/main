@@ -340,7 +340,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
            {/* Content Grid */}
            {!isLoading && previews.length > 0 && (
              <div className="w-full">
-               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-6">
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
               {previews.map((preview) => {
                 const isProcessing = processingIds.has(preview.id);
                 const isCompleted = completedIds.has(preview.id);
@@ -414,7 +414,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                               className="flex-shrink-0 mt-1"
                             />
                             <div className="flex-1">
-                              <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
+                              <CardTitle className="text-base font-medium text-[#F2F2F2] leading-tight">
                                 {preview.video_title}
                               </CardTitle>
                               {/* Status Badge */}
@@ -472,22 +472,22 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                       {/* Summary */}
                       <div>
                         <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Summary</h5>
-                        <p className="text-sm text-[#DADADA] line-clamp-3">
+                        <p className="text-sm text-[#DADADA] leading-relaxed">
                           {preview.summary}
                         </p>
                       </div>
 
                       {/* Strategic Fit & Value */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-3">
                         <div>
                           <h5 className="text-sm font-semibold text-[#3B82F6] mb-1">Strategic Fit</h5>
-                          <p className="text-sm text-[#DADADA]">
+                          <p className="text-sm text-[#DADADA] leading-relaxed">
                             {preview.strategic_fit}
                           </p>
                         </div>
                         <div>
                           <h5 className="text-sm font-semibold text-[#22C55E] mb-1">Strategic Value</h5>
-                          <p className="text-sm text-[#DADADA]">
+                          <p className="text-sm text-[#DADADA] leading-relaxed">
                             {preview.strategic_value}
                           </p>
                         </div>
