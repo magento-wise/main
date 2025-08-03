@@ -19,7 +19,8 @@ import {
   Bell,
   Clock,
   Users,
-  Settings
+  Settings,
+  Eye
 } from 'lucide-react';
 
 interface UsageData {
@@ -277,6 +278,70 @@ const UsageProgressBar: React.FC = () => {
 
   return (
     <div className="space-y-4">
+      {/* Usage Summary Section - Similar to "New Videos Detected" */}
+      <div className="bg-gradient-to-r from-purple-900/20 to-blue-900/20 border border-purple-500/30 rounded-lg p-4">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 bg-yellow-500/20 rounded-full flex items-center justify-center">
+              <FileText className="w-4 h-4 text-yellow-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-white">Usage Summary</h3>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="destructive" className="bg-red-500/20 text-red-300 border-red-500/30">
+              {usageData.articlesUsed} Articles
+            </Badge>
+            <Badge variant="secondary" className="bg-white/10 text-white border-white/20">
+              {usageData.channelsUsed} Channels
+            </Badge>
+          </div>
+        </div>
+
+        {/* Statistics Cards */}
+        <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-3">
+            <div className="flex items-center gap-2 mb-1">
+              <FileText className="w-4 h-4 text-blue-400" />
+              <span className="text-sm text-gray-300">Articles This Month</span>
+            </div>
+            <div className="text-2xl font-bold text-blue-400">{usageData.articlesUsed}</div>
+            <div className="text-xs text-gray-400">of {usageData.articlesLimit} limit</div>
+          </div>
+
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-3">
+            <div className="flex items-center gap-2 mb-1">
+              <Youtube className="w-4 h-4 text-red-400" />
+              <span className="text-sm text-gray-300">YouTube Channels</span>
+            </div>
+            <div className="text-2xl font-bold text-red-400">{usageData.channelsUsed}</div>
+            <div className="text-xs text-gray-400">of {usageData.channelsLimit} limit</div>
+          </div>
+        </div>
+
+        {/* Usage Information */}
+        <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-3">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+            <span className="text-sm text-gray-300">
+              {usageData.articlesUsed} articles generated this month
+            </span>
+          </div>
+          <div className="text-xs text-gray-400 mb-2">
+            Usage resets on {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+          </div>
+          <div className="flex items-center gap-2 text-xs text-gray-400">
+            <div className="flex items-center gap-1">
+              <Zap className="w-3 h-3" />
+              <span>Automatic tracking</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Eye className="w-3 h-3" />
+              <span>View details below</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Plan Overview */}
       <Card>
         <CardHeader className="pb-3">
