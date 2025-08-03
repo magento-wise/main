@@ -30,6 +30,7 @@ const NewSuggestionsCountdown: React.FC<CountdownTimerProps> = ({ className = ''
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isTriggering, setIsTriggering] = useState(false);
+  const [debugInfo, setDebugInfo] = useState<string>('Component loaded');
 
   // Update current time every second
   useEffect(() => {
@@ -257,7 +258,7 @@ const NewSuggestionsCountdown: React.FC<CountdownTimerProps> = ({ className = ''
 
   const statusInfo = getStatusInfo();
 
-  // Debug: Always show something for testing
+  // Simple debug version that always shows something
   return (
     <Card className={`bg-white/5 backdrop-blur-sm border-white/10 ${className}`}>
       <CardContent className="p-4">
@@ -305,8 +306,14 @@ const NewSuggestionsCountdown: React.FC<CountdownTimerProps> = ({ className = ''
             </div>
           </div>
         )}
-      </CardContent>
-    </Card>
+
+        {/* Debug info */}
+        <div className="mt-2 pt-2 border-t border-white/10">
+          <div className="text-xs text-gray-400">
+            Debug: {debugInfo} | User: {user ? 'Logged in' : 'Not logged in'} | Loading: {loading ? 'Yes' : 'No'}
+          </div>
+        </div>
+      
   );
 };
 
