@@ -89,6 +89,8 @@ import YouTubeDurationSettingsPage from "./pages/admin/YouTubeDurationSettings";
 import YouTubeQuotaManagerPage from "./pages/admin/YouTubeQuotaManager";
 import YouTubeSystemStats from "./pages/admin/YouTubeSystemStats";
 
+import Articles from "./pages/Articles";
+
 const queryClient = new QueryClient(); // Build restart
 
 const AppContent = () => {
@@ -149,7 +151,8 @@ const AppContent = () => {
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/banner-settings" element={<BannerSettings />} />
               <Route path="/channels" element={<Channels />} />
-          <Route path="/billing" element={<Billing />} />
+              <Route path="/articles" element={<Articles />} />
+              <Route path="/billing" element={<Billing />} />
           <Route path="/youtube-scan-control" element={<YouTubeScanControl />} />
           <Route path="/settings" element={<Settings />} />
               <Route path="/integrations" element={<Integrations />} />
