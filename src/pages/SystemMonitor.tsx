@@ -16,7 +16,7 @@ import { QueueTab } from '@/components/system-monitor/QueueTab';
 import { ArticlesTab } from '@/components/system-monitor/ArticlesTab';
 import { ChannelsTab } from '@/components/system-monitor/ChannelsTab';
 import { SettingsTab } from '@/components/system-monitor/SettingsTab';
-import { OwnerControls } from '@/components/system-monitor/OwnerControls';
+import OwnerControls from '@/components/system-monitor/OwnerControls';
 import { SystemMonitorHeader } from '@/components/system-monitor/SystemMonitorHeader';
 
 interface QueueItem {

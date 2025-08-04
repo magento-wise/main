@@ -1038,7 +1038,7 @@ const AuthorityDashboard = () => {
       // Get customer's WordPress credentials
       const {
         data: customer
-      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('user_id', article.user_id).single();
+      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('customer_id', article.customer_id).single();
       if (!customer?.wordpress_url) {
         toast({
           title: "WordPress not configured",

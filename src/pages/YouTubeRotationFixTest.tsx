@@ -64,7 +64,7 @@ export default function YouTubeRotationFixTest() {
             failedKeys: detectionResult.failedCount,
             disabledKeys: detectionResult.disabledCount,
             sources: {
-              platform_api_keys: detectionResult.totalKeys.filter(k => k.source === 'platform_api_keys').length,
+              youtube_api_keys: detectionResult.totalKeys.filter(k => k.source === 'youtube_api_keys').length,
               customers: detectionResult.totalKeys.filter(k => k.source === 'customers').length
             }
           }

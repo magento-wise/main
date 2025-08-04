@@ -82,7 +82,7 @@ export class YouTubeProxy {
       type: 'channel',
       maxResults: '1',
       key: apiKey,
-    });
+    }, apiKey);
   }
 
   /**
@@ -93,7 +93,7 @@ export class YouTubeProxy {
       part: 'snippet,statistics',
       id: channelId,
       key: apiKey,
-    });
+    }, apiKey);
   }
 
   /**
@@ -112,7 +112,7 @@ export class YouTubeProxy {
       order: 'date',
       maxResults: maxResults.toString(),
       key: apiKey,
-    });
+    }, apiKey);
   }
 
   /**
@@ -123,7 +123,7 @@ export class YouTubeProxy {
       part: 'snippet,statistics',
       id: videoId,
       key: apiKey,
-    });
+    }, apiKey);
   }
 
   /**

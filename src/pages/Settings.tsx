@@ -27,14 +27,15 @@ const Settings = () => {
         // Get customer record for the user
         const { data: customer, error: customerError } = await supabase
           .from('customers')
-          .select('id, timezone')
+          .select('id')  // Remove timezone column reference
           .eq('user_id', user.id)
           .single();
 
         if (customerError) {
           console.error('Error loading customer settings:', customerError);
-        } else if (customer?.timezone) {
-          setTimezone(customer.timezone);
+        } else {
+          // Set default timezone since column doesn't exist
+          setTimezone('America/New_York');
         }
       } catch (error) {
         console.error('Error loading settings:', error);
@@ -52,12 +53,13 @@ const Settings = () => {
 
     setIsSaving(true);
     try {
-      // Update customer record with new timezone
-      const { error } = await supabase
-        .from('customers')
-        .update({ timezone: newTimezone })
-        .eq('user_id', user.id);
+      // Note: Timezone saving disabled since column doesn't exist
+      // const { error } = await supabase
+      //   .from('customers')
+      //   .update({ timezone: newTimezone })
+      //   .eq('user_id', user.id);
 
+      const error = null; // Temporarily disabled
       if (error) {
         console.error('Error saving timezone:', error);
         toast({

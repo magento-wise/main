@@ -125,7 +125,9 @@ const Users = () => {
             .eq('active_status', true);
 
           return {
-            ...user,
+            id: user.id || 'unknown',
+            email: user.email || 'Unknown',
+            full_name: user.full_name || 'Unknown',
             articles_used_this_month: articlesCount || 0,
             youtube_channels_used: channelsCount || 0
           };

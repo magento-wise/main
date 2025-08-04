@@ -106,7 +106,7 @@ const User = () => {
           <Card className="bg-white/10 border-white/20 text-white hover:bg-white/20 transition-colors cursor-pointer" onClick={() => navigate('/billing')}>
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
-                <User className="w-5 h-5 text-green-400" />
+                <span className="w-5 h-5 text-green-400">👤</span>
                 <div>
                   <h3 className="font-semibold">Billing</h3>
                   <p className="text-sm text-gray-400">Manage your subscription</p>

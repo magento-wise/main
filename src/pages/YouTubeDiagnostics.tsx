@@ -906,7 +906,7 @@ export default function YouTubeDiagnostics() {
                     totalKeys: detectionResult.totalKeys.length,
                     activeKeys: detectionResult.activeCount,
                     sources: {
-                      platform_api_keys: detectionResult.totalKeys.filter(k => k.source === 'platform_api_keys').length,
+                      youtube_api_keys: detectionResult.totalKeys.filter(k => k.source === 'youtube_api_keys').length,
                       customers: detectionResult.totalKeys.filter(k => k.source === 'customers').length
                     }
                   });
