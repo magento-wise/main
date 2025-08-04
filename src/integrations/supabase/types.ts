@@ -2237,6 +2237,27 @@ export type Database = {
         }
         Relationships: []
       }
+      prompt_templates: {
+        Row: {
+          created_at: string | null
+          id: string
+          label: string | null
+          prompt: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          label?: string | null
+          prompt?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          label?: string | null
+          prompt?: string | null
+        }
+        Relationships: []
+      }
       protection_rules: {
         Row: {
           created_at: string
@@ -3520,6 +3541,27 @@ export type Database = {
           prompt_name?: string
           prompt_type?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_prompts: {
+        Row: {
+          custom_prompt: string | null
+          strategy_settings: Json | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          custom_prompt?: string | null
+          strategy_settings?: Json | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          custom_prompt?: string | null
+          strategy_settings?: Json | null
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: []
