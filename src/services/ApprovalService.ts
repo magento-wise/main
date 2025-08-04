@@ -41,7 +41,7 @@ export class ApprovalService {
       console.log(`🎯 ApprovalService: Starting approval for preview ${previewId}`);
       
       // Single atomic database call
-      const { data, error } = await supabase.rpc('approve_preview_unified', {
+      console.log('🔧 ApprovalService: Calling approve_preview_unified with params:', {
         p_preview_id: previewId,
         p_customer_id: customerId,
         p_user_id: userId,
@@ -49,12 +49,19 @@ export class ApprovalService {
         p_priority: request.priority || 'normal'
       });
       
+      const { data, error } = await supabase.rpc('approve_preview_standalone', {
+        p_preview_id: previewId
+      });
+      
+      console.log('🔧 ApprovalService: Database response - data:', data, 'error:', error);
+      
       if (error) {
         console.error('❌ ApprovalService: Database error:', error);
         throw error;
       }
       
-      const result = data[0];
+      // The function returns JSON, parse it
+      const result = typeof data === 'string' ? JSON.parse(data) : data;
       
       if (result.success) {
         console.log('✅ ApprovalService: Approval successful:', result.article_id);
