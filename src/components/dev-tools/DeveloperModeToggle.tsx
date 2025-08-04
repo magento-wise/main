@@ -17,7 +17,7 @@ interface ComponentDebugInfo {
 const DeveloperModeToggle: React.FC = () => {
   const { user } = useAuth();
   const [isEnabled, setIsEnabled] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(true); // Always show button initially
   const [debugPanels, setDebugPanels] = useState<Record<string, boolean>>({});
 
   // Only show for specific user
@@ -33,9 +33,12 @@ const DeveloperModeToggle: React.FC = () => {
       setIsEnabled(enabled);
     }
 
-    // Handle keyboard shortcut (Ctrl + `)
+    // Handle keyboard shortcut (Cmd+` on Mac, Ctrl+` on PC)
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.key === '`') {
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+      const modifierKey = isMac ? e.metaKey : e.ctrlKey;
+      
+      if (modifierKey && e.key === '`') {
         e.preventDefault();
         setIsEnabled(prev => !prev);
       }
@@ -494,7 +497,9 @@ const DeveloperModeToggle: React.FC = () => {
           />
           <div className="flex-1">
             <div className="text-xs text-gray-400">Enhanced debugging</div>
-            <div className="text-xs text-green-500">Ctrl+` to toggle</div>
+            <div className="text-xs text-green-500">
+              {navigator.platform.toUpperCase().indexOf('MAC') >= 0 ? 'Cmd+`' : 'Ctrl+`'} to toggle
+            </div>
           </div>
           <Badge variant="outline" className={`text-xs ${
             isEnabled 
