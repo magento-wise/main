@@ -431,19 +431,20 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     console.log('⚠️ No Claude enhancement prompt found in Prompt Center, using fallback');
   }
 
-  // Build comprehensive user strategy context (already defined above)
+  // Build comprehensive user strategy context with proper null safety
+  const safeStrategySettings = strategySettings || {};
   
   // Build comprehensive user strategy context
-  const userContentGoals = strategySettings.contentGoals || [];
-  const userTargetAudience = strategySettings.targetAudience || targetAudience;
-  const userToneStyle = strategySettings.toneStyle || [];
-  const userMessageStyle = strategySettings.messageStyle || [];
-  const userCommunicationStyle = strategySettings.communicationStyle || brandVoice;
-  const userContentDepth = strategySettings.contentDepth || 'comprehensive';
-  const userContentLength = strategySettings.contentLength || 'long-form';
-  const userAudienceProfile = strategySettings.audienceProfile || {};
-  const userCampaignStrategy = strategySettings.campaignStrategy || '';
-  const userVisualDesign = strategySettings.visualDesign || {};
+  const userContentGoals = Array.isArray(safeStrategySettings.contentGoals) ? safeStrategySettings.contentGoals : [];
+  const userTargetAudience = safeStrategySettings.targetAudience || targetAudience;
+  const userToneStyle = Array.isArray(safeStrategySettings.toneStyle) ? safeStrategySettings.toneStyle : [];
+  const userMessageStyle = Array.isArray(safeStrategySettings.messageStyle) ? safeStrategySettings.messageStyle : [];
+  const userCommunicationStyle = safeStrategySettings.communicationStyle || brandVoice;
+  const userContentDepth = safeStrategySettings.contentDepth || 'comprehensive';
+  const userContentLength = safeStrategySettings.contentLength || 'long-form';
+  const userAudienceProfile = safeStrategySettings.audienceProfile || {};
+  const userCampaignStrategy = safeStrategySettings.campaignStrategy || '';
+  const userVisualDesign = safeStrategySettings.visualDesign || {};
 
   console.log('📊 Strategy breakdown:', {
     contentGoals: userContentGoals.length,
