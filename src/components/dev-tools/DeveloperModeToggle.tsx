@@ -482,7 +482,7 @@ const DeveloperModeToggle: React.FC = () => {
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center space-x-2">
             <Code className="w-4 h-4 text-green-400" />
-            <span className="text-sm font-medium text-gray-300">Developer Mode</span>
+            <span className="text-lg font-medium text-gray-300">Developer Mode</span>
           </div>
           <button
             onClick={() => setIsVisible(false)}
