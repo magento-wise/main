@@ -3945,6 +3945,14 @@ export type Database = {
         Args: { preview_id: string }
         Returns: Json
       }
+      fix_article_workflow_progression: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action_taken: string
+          article_count: number
+          details: Json
+        }[]
+      }
       generate_ticket_number: {
         Args: Record<PropertyKey, never>
         Returns: string
