@@ -1990,6 +1990,84 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_api_keys: {
+        Row: {
+          api_key: string
+          created_at: string | null
+          daily_quota_limit: number | null
+          daily_quota_used: number | null
+          error_count: number | null
+          id: string
+          is_fallback: boolean | null
+          last_checked_at: string | null
+          last_error: string | null
+          last_error_at: string | null
+          last_rotation_at: string | null
+          last_used_at: string | null
+          notes: string | null
+          priority: number | null
+          provider: string
+          quota_exceeded: boolean | null
+          request_count: number | null
+          rotation_position: number | null
+          rotation_status: string | null
+          source_module: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          api_key: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_fallback?: boolean | null
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_rotation_at?: string | null
+          last_used_at?: string | null
+          notes?: string | null
+          priority?: number | null
+          provider: string
+          quota_exceeded?: boolean | null
+          request_count?: number | null
+          rotation_position?: number | null
+          rotation_status?: string | null
+          source_module?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          api_key?: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_fallback?: boolean | null
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_rotation_at?: string | null
+          last_used_at?: string | null
+          notes?: string | null
+          priority?: number | null
+          provider?: string
+          quota_exceeded?: boolean | null
+          request_count?: number | null
+          rotation_position?: number | null
+          rotation_status?: string | null
+          source_module?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       platform_connections: {
         Row: {
           auth_data: Json | null

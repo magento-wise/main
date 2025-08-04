@@ -13,9 +13,9 @@ export const AddYouTubeAPIKeys: React.FC = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [apiKeys, setApiKeys] = useState([
-    'AIzaSyAveV_rGNa6u1bNQzfuRmVHb8WWZg5rU2c',
-    'AIzaSyAOz5FbeRkqoiHYGyF5FOPy41yXLDoKTyc',
-    'AIzaSyB8JqXqXqXqXqXqXqXqXqXqXqXqXqXqXqX'
+    '',
+    '',
+    ''
   ]);
   const [loading, setLoading] = useState(false);
 
