@@ -72,36 +72,14 @@ export class YouTubeService {
       const responseTime = Date.now() - startTime;
       
       // Log successful call
-      await this.logger.logCall({
-        endpoint,
-        quota_cost: quotaCost,
-        function_name: functionName,
-        status_code: 200,
-        response_time_ms: responseTime,
-        success: true,
-        video_id: params.id || undefined,
-        channel_id: params.channelId || undefined,
-        request_params: params,
-        response_size: JSON.stringify(result).length
-      });
+      await this.logger.logCall(endpoint, quotaCost, functionName, true);
       
       return result;
     } catch (error: any) {
       const responseTime = Date.now() - startTime;
       
       // Log failed call
-      await this.logger.logCall({
-        endpoint,
-        quota_cost: quotaCost,
-        function_name: functionName,
-        status_code: error.status || 0,
-        response_time_ms: responseTime,
-        success: false,
-        error_message: error.message,
-        video_id: params.id || undefined,
-        channel_id: params.channelId || undefined,
-        request_params: params
-      });
+      await this.logger.logCall(endpoint, quotaCost, functionName, false);
       
       throw error;
     }

@@ -63,7 +63,8 @@ export class APIKeyManagementService {
           daily_quota_limit: request.dailyLimit || 10000,
           priority: request.priority || 5,
           notes: request.notes || `Added via admin interface for YouTube`,
-          status: 'active'
+          status: 'active',
+          provider: 'youtube'
         })
         .select()
         .single();
@@ -397,16 +398,17 @@ export class APIKeyManagementService {
 
       // Reset YouTube API keys (new table)
       try {
-        const { data: youtubeKeys, error: youtubeError } = await supabase
+        const { data, error: youtubeError } = await supabase
           .from('youtube_api_keys')
           .update({ daily_quota_used: 0 })
-          .eq('status', 'active');
+          .eq('status', 'active')
+          .select();
         
         if (youtubeError) {
           console.error('Error resetting YouTube keys:', youtubeError);
-        } else {
-          totalKeysReset += youtubeKeys?.length || 0;
-          console.log(`✅ Reset ${youtubeKeys?.length || 0} YouTube API keys`);
+        } else if (data) {
+          totalKeysReset += data.length;
+          console.log(`✅ Reset ${data.length} YouTube API keys`);
         }
       } catch (error) {
         console.error('Error resetting YouTube keys:', error);

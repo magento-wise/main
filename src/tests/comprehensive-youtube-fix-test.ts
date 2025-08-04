@@ -111,7 +111,7 @@ export class ComprehensiveYouTubeFixTest {
       );
       
       // Test multi-source detection
-      const platformKeys = detectionResult.totalKeys.filter(k => k.source === 'platform_api_keys').length;
+      const platformKeys = detectionResult.totalKeys.filter(k => k.source === 'youtube_api_keys').length;
       const customerKeys = detectionResult.totalKeys.filter(k => k.source === 'customers').length;
       
       if (platformKeys > 0 || customerKeys > 0) {

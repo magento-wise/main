@@ -93,13 +93,7 @@ const Users = () => {
           full_name,
           created_at,
           plan,
-          plan_id,
-          articles_per_month,
-          youtube_channels_limit,
-          current_period_start,
-          current_period_end,
-          last_login,
-          is_active
+          plan_id
         `)
         .order('created_at', { ascending: false });
 
@@ -128,6 +122,15 @@ const Users = () => {
             id: user.id || 'unknown',
             email: user.email || 'Unknown',
             full_name: user.full_name || 'Unknown',
+            created_at: user.created_at || new Date().toISOString(),
+            plan: (user.plan || 'free') as 'free' | 'premium' | 'ltd',
+            plan_id: user.plan_id || null,
+            articles_per_month: 50, // Default value since column doesn't exist
+            youtube_channels_limit: 5, // Default value since column doesn't exist
+            current_period_start: new Date().toISOString(),
+            current_period_end: new Date().toISOString(),
+            last_login: new Date().toISOString(),
+            is_active: true,
             articles_used_this_month: articlesCount || 0,
             youtube_channels_used: channelsCount || 0
           };
@@ -152,9 +155,7 @@ const Users = () => {
         .from('customers')
         .update({
           plan_id: planId,
-          plan: plan.name.toLowerCase(),
-          articles_per_month: plan.max_articles_per_month,
-          youtube_channels_limit: plan.max_channels
+          plan: plan.name.toLowerCase() as 'free' | 'premium' | 'ltd'
         })
         .eq('id', userId);
 

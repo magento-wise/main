@@ -569,7 +569,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           const { data: articlesWithUserId, error: errorWithUserId } = await supabase
             .from('articles')
             .select('id, title, workflow_stage, status, created_at, content')
-            .eq('user_id', user.id);
+            .eq('customer_id', user.id);
           
           articles = articlesWithUserId;
           articlesError = errorWithUserId;
@@ -605,7 +605,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             const { data: queuedWithUserId, error: queuedWithUserIdError } = await supabase
               .from('articles')
               .select('id, title, workflow_stage, status, created_at, content')
-              .eq('user_id', user.id)
+              .eq('customer_id', customer.id)
               .eq('workflow_stage', 'queued_for_generation');
             
             queuedArticles = queuedWithUserId;
