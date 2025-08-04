@@ -25,23 +25,22 @@ const MultiApiKeyStatus = () => {
     queryKey: ['youtubeApiKeysStatus'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
         .order('created_at', { ascending: true });
       
       if (error) throw error;
       
-      // Transform platform_api_keys data to match YouTubeApiKey interface
+      // Transform youtube_api_keys data to match YouTubeApiKey interface
       const transformedData: YouTubeApiKey[] = (data || []).map(key => ({
         id: key.id,
         api_key: key.api_key,
         is_active: key.status === 'active',
-        daily_quota_limit: key.daily_quota_limit,
-        daily_quota_used: key.daily_quota_used,
-        error_count: key.error_count,
+        daily_quota_limit: key.daily_quota_limit || 10000,
+        daily_quota_used: key.daily_quota_used || 0,
+        error_count: key.error_count || 0,
         last_used_at: key.last_used_at,
-        last_error: key.last_error_at,
+        last_error: key.last_error,
         created_at: key.created_at
       }));
       
