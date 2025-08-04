@@ -223,13 +223,24 @@ const ContentWorkflowDashboard = () => {
       
       console.log('🔧 Making database request to approve preview...');
       
+      // Get customer record using user_id, then use customer.id
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', currentUser.id)
+        .single();
+
+      if (!customer) {
+        throw new Error('Customer not found');
+      }
+
       // Use unified approval service
       const { ApprovalService } = await import('@/services/ApprovalService');
       
       const result = await ApprovalService.approvePreview({
         previewId,
-        userId: currentUser.id,
-        customerId: previewItem.id, // Use preview item id instead of customer_id
+        userId: currentUser.id,        // ✅ This is the user_id
+        customerId: customer.id,       // ✅ This is the customer_id (from customers table)
         autoGenerate: true
       });
       
