@@ -4144,6 +4144,10 @@ export type Database = {
         Args: { user_id: string; amount: number }
         Returns: undefined
       }
+      process_stuck_articles_batch: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       reset_daily_api_usage: {
         Args: Record<PropertyKey, never>
         Returns: undefined
