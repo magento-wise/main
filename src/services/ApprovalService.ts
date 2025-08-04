@@ -49,8 +49,12 @@ export class ApprovalService {
         p_priority: request.priority || 'normal'
       });
       
-      const { data, error } = await supabase.rpc('approve_preview_standalone', {
-        p_preview_id: previewId
+      const { data, error } = await supabase.rpc('approve_preview_unified', {
+        p_preview_id: previewId,
+        p_customer_id: customerId,
+        p_user_id: userId,
+        p_force_regenerate: request.forceRegenerate || false,
+        p_priority: request.priority || 'normal'
       });
       
       console.log('🔧 ApprovalService: Database response - data:', data, 'error:', error);
