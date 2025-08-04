@@ -14,6 +14,7 @@ import AppSidebar from "./components/AppSidebar";
 import { SystemHealthAlert } from "./components/alerts/SystemHealthAlert";
 import { useSystemHealth } from "./hooks/useSystemHealth";
 import GlobalScripts from "./components/GlobalScripts";
+import DeveloperModeToggle from "./components/dev-tools/DeveloperModeToggle";
 
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -309,6 +310,7 @@ const App = () => (
             <BrowserRouter>
               <OnboardingProvider>
                 <AppContent />
+                <DeveloperModeToggle />
               </OnboardingProvider>
             </BrowserRouter>
             {/* Global Scripts - Body End */}
