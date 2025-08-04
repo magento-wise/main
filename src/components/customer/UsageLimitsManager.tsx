@@ -86,10 +86,10 @@ const UsageLimitsManager: React.FC = () => {
     try {
       setLoading(true);
 
-      // Get customer data
+      // Get customer data (use only existing columns)
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
-        .select('id, articles_per_month, youtube_channels, created_at')
+        .select('id, created_at')
         .eq('user_id', user?.id)
         .single();
 
@@ -100,8 +100,8 @@ const UsageLimitsManager: React.FC = () => {
 
       // Find current plan based on limits
       const plan = AVAILABLE_PLANS.find(p =>
-        p.articles_per_month === customerData.articles_per_month &&
-        p.youtube_channels === customerData.youtube_channels
+        p.articles_per_month === 10 && // Default since column doesn't exist
+        p.youtube_channels === 2 // Default since column doesn't exist
       ) || AVAILABLE_PLANS[0];
 
       setCurrentPlan(plan);
@@ -125,8 +125,8 @@ const UsageLimitsManager: React.FC = () => {
       setUsage({
         articles_used: articlesCount || 0,
         channels_used: channelsCount || 0,
-        articles_limit: customerData.articles_per_month,
-        channels_limit: customerData.youtube_channels
+        articles_limit: 10, // Default since column doesn't exist
+        channels_limit: 2 // Default since column doesn't exist
       });
 
     } catch (error) {

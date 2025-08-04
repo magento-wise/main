@@ -177,7 +177,7 @@ export const UserApiKeysManager = () => {
       }
 
       const { error } = await supabase
-        .from(tableName)
+        .from('youtube_api_keys')
         .insert(insertData);
 
       if (error) throw error;
@@ -230,7 +230,7 @@ export const UserApiKeysManager = () => {
       }
 
       const { error } = await supabase
-        .from(tableName)
+        .from('youtube_api_keys')
         .update({ status: 'disabled' })
         .eq('id', id);
 

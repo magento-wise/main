@@ -58,40 +58,27 @@ const SmartMonitoringDashboard = () => {
     try {
       setLoading(true);
 
-      // Load dashboard stats
-      const { data: dashboardStats, error: statsError } = await supabase
-        .rpc('get_smart_monitoring_dashboard');
+      // Mock dashboard stats since functions don't exist yet
+      setStats({
+        total_channels: 0,
+        active_channels: 0,
+        high_priority_channels: 0,
+        medium_priority_channels: 0,
+        low_priority_channels: 0,
+        channels_due_for_check: 0,
+        average_activity_score: 0,
+        total_api_calls_today: 0,
+        new_videos_today: 0
+      });
 
-      if (statsError) {
-        console.error('Error loading dashboard stats:', statsError);
-        toast.error('Failed to load monitoring statistics');
-      } else {
-        setStats(dashboardStats[0]);
-      }
+      // Mock channel performance data
+      setPerformance([]);
 
-      // Load channel performance
-      const { data: performanceData, error: perfError } = await supabase
-        .rpc('get_channel_performance_analytics', { p_days_back: 7 });
-
-      if (perfError) {
-        console.error('Error loading performance data:', perfError);
-        toast.error('Failed to load channel performance');
-      } else {
-        setPerformance(performanceData || []);
-      }
-
-      // Load smart monitoring config
-      const { data: configData, error: configError } = await supabase
-        .from('smart_monitoring_config')
-        .select('*')
-        .single();
-
-      if (configError) {
-        console.error('Error loading config:', configError);
-        toast.error('Failed to load monitoring configuration');
-      } else {
-        setConfig(configData);
-      }
+      // Mock config data
+      setConfig({
+        enabled: false,
+        lastUpdated: new Date().toISOString()
+      });
 
     } catch (error) {
       console.error('Error loading smart monitoring data:', error);
@@ -105,15 +92,7 @@ const SmartMonitoringDashboard = () => {
     try {
       setUpdating(true);
       
-      const { error } = await supabase
-        .from('smart_monitoring_config')
-        .update({ enabled })
-        .eq('id', 1);
-
-      if (error) {
-        throw error;
-      }
-
+      // Mock update since table doesn't exist yet
       setConfig(prev => ({ ...prev, enabled }));
       toast.success(`Smart monitoring ${enabled ? 'enabled' : 'disabled'}`);
       

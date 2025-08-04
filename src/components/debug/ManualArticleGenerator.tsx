@@ -71,7 +71,7 @@ export const ManualArticleGenerator: React.FC = () => {
     strategic_fit: '',
     strategic_value: '',
     suggested_title: '',
-    customer_id: user?.customer_id || '',
+    customer_id: '',
     user_id: user?.id || ''
   });
 
@@ -115,10 +115,9 @@ export const ManualArticleGenerator: React.FC = () => {
         title: dataToUse.suggested_title,
         content: `# ${dataToUse.suggested_title}\n\n## Summary\n${dataToUse.summary}\n\n## Strategic Fit\n${dataToUse.strategic_fit}\n\n## Strategic Value\n${dataToUse.strategic_value}\n\n## Video Details\n- **Channel:** ${dataToUse.channel_name}\n- **Duration:** ${dataToUse.video_duration}\n- **Video ID:** ${dataToUse.video_id}\n\n*This article was generated manually for testing purposes.*`,
         excerpt: dataToUse.summary.substring(0, 150) + '...',
-        status: 'draft',
+        status: 'draft' as const,
         workflow_stage: 'awaiting_final_approval',
         customer_id: dataToUse.customer_id,
-        user_id: dataToUse.user_id,
         preview_id: previewId,
         created_at: new Date().toISOString(),
         full_article_generated_at: new Date().toISOString()
@@ -127,7 +126,7 @@ export const ManualArticleGenerator: React.FC = () => {
       // Insert into articles table
       const { data, error } = await supabase
         .from('articles')
-        .insert([articleData])
+        .insert(articleData)
         .select()
         .single();
 

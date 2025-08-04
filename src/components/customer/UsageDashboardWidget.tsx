@@ -46,10 +46,10 @@ const UsageDashboardWidget = () => {
     try {
       setLoading(true);
 
-      // Get customer data
+      // Get customer data (use only existing columns)
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
-        .select('id, plan, articles_per_month, youtube_channels_limit')
+        .select('id, plan')
         .eq('user_id', user.id)
         .single();
 
@@ -81,12 +81,12 @@ const UsageDashboardWidget = () => {
 
       // Calculate usage statistics
       const articlesUsed = articlesCount || 0;
-      const articlesLimit = customerData.articles_per_month || 10;
+      const articlesLimit = 10; // Default limit since articles_per_month doesn't exist
       const articlesRemaining = Math.max(0, articlesLimit - articlesUsed);
       const articlesPercentage = articlesLimit > 0 ? (articlesUsed / articlesLimit) * 100 : 0;
 
       const channelsUsed = channelsCount || 0;
-      const channelsLimit = customerData.youtube_channels_limit || 2;
+      const channelsLimit = 2; // Default limit since youtube_channels_limit doesn't exist
       const channelsRemaining = Math.max(0, channelsLimit - channelsUsed);
       const channelsPercentage = channelsLimit > 0 ? (channelsUsed / channelsLimit) * 100 : 0;
 

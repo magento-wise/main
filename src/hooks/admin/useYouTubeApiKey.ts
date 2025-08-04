@@ -3,8 +3,10 @@ import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { ApiKeyService } from '@/services/ApiKeyService';
+import { useAuth } from '@/hooks/useAuth';
 
 export const useYouTubeApiKey = () => {
+  const { user } = useAuth();
   const [apiKey, setApiKey] = useState('');
   const [isApiKeyValid, setIsApiKeyValid] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
@@ -108,7 +110,8 @@ export const useYouTubeApiKey = () => {
           daily_quota_used: 0,
           error_count: 0,
           priority: 1,
-          notes: 'Manually added YouTube API key'
+          notes: 'Manually added YouTube API key',
+          user_id: user?.id
         });
 
       if (error) throw error;
