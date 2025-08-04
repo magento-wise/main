@@ -92,12 +92,6 @@ export const PipelineStageIndicator: React.FC<{ stage: string }> = ({ stage }) =
 
   return (
     <div className="absolute top-1 right-2 flex flex-col items-end gap-1">
-      <Badge 
-        variant="secondary" 
-        className="text-xs bg-slate-700/80 text-slate-300 border-slate-600/50"
-      >
-        {stageCount.count}
-      </Badge>
       {stageCount.isProcessing && (
         <Loader2 className="w-3 h-3 animate-spin text-blue-400" />
       )}
