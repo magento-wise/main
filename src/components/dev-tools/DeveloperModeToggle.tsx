@@ -241,7 +241,7 @@ const DeveloperModeToggle: React.FC = () => {
       componentName = dataDevId;
     } else if (id) {
       componentName = `#${id}`;
-    } else if (className) {
+    } else if (className && typeof className === 'string') {
       const classes = className.split(' ').filter(cls => 
         !cls.startsWith('text-') && 
         !cls.startsWith('bg-') && 
