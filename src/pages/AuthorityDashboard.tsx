@@ -1755,20 +1755,43 @@ const AuthorityDashboard = () => {
                                     </Button>
               </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
                                  {/* Approve and Reject buttons for processing stage */}
-                                  {activeStage === 'processing' ? <div className="contents">
-                                      <Button onClick={() => {
-                                toast({
-                                  title: "Preview Approved",
-                                  description: "Article preview has been approved"
-                                });
-                              }} size="sm" variant="ghost" style={{
-                                backgroundColor: '#dcfce7 !important',
-                                color: '#166534',
-                                borderRadius: '6px',
-                                padding: '8px 16px'
-                              }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
-                                      <CheckCircle2 className="w-4 h-4" />
-                                    </Button>
+                                  {activeStage === 'processing' ? <div className="grid grid-cols-3 gap-2 col-span-2">
+                                       <Button onClick={() => {
+                                         // For previews (article previews), show summary content
+                                         if (item.summary) {
+                                           setReviewArticle({
+                                             ...item,
+                                             title: item.video_title || item.title,
+                                             content: item.summary
+                                           });
+                                         } else if (item.content) {
+                                           // For articles in generation, show existing content
+                                           setReviewArticle(item);
+                                         } else {
+                                           toast({
+                                             title: "No Preview Available",
+                                             description: "This item doesn't have content ready for preview yet.",
+                                             variant: "destructive"
+                                           });
+                                         }
+                                       }} size="sm" variant="outline" className="border-blue-400/50 text-blue-400 hover:bg-blue-500/10">
+                                         <Eye className="w-4 h-4 mr-1" />
+                                         Preview
+                                       </Button>
+                                       
+                                       <Button onClick={() => {
+                                 toast({
+                                   title: "Preview Approved",
+                                   description: "Article preview has been approved"
+                                 });
+                               }} size="sm" variant="ghost" style={{
+                                 backgroundColor: '#dcfce7 !important',
+                                 color: '#166534',
+                                 borderRadius: '6px',
+                                 padding: '8px 16px'
+                               }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
+                                       <CheckCircle2 className="w-4 h-4" />
+                                     </Button>
                                     
                                      <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
                                 backgroundColor: '#fecaca !important',
