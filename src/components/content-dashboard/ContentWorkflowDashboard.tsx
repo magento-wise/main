@@ -229,7 +229,7 @@ const ContentWorkflowDashboard = () => {
       const result = await ApprovalService.approvePreview({
         previewId,
         userId: currentUser.id,
-        customerId: previewItem.customer_id,
+        customerId: previewItem.id, // Use preview item id instead of customer_id
         autoGenerate: true
       });
       

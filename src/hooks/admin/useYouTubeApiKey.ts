@@ -105,6 +105,7 @@ export const useYouTubeApiKey = () => {
         .from('youtube_api_keys')
         .insert({
           api_key: apiKey.trim(),
+          provider: 'youtube',
           status: 'active',
           daily_quota_limit: 10000, // Default YouTube API quota
           daily_quota_used: 0,

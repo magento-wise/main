@@ -139,6 +139,7 @@ export const useYouTubeApiKeyOperations = () => {
         .from('youtube_api_keys')
         .insert({
           api_key: apiKey.trim(),
+          provider: 'youtube',
           daily_quota_limit: isSystemBackup ? 999999 : 10000, // Unlimited for system backup
           daily_quota_used: 0,
           error_count: 0,

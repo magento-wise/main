@@ -585,9 +585,9 @@ const Dashboard = () => {
           </CardContent>
         </Card>
 
-        {/* New Suggestions Countdown */}
+        {/* New Suggestions Countdown - Temporarily disabled */}
         <div className="mb-6">
-          <NewSuggestionsCountdown />
+          {/* <NewSuggestionsCountdown /> */}
         </div>
 
         {/* Quick Action Buttons */}

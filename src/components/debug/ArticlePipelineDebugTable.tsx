@@ -1328,7 +1328,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           timestamp: new Date().toISOString(),
           trigger: 'manual_debug_table',
           customerId: customer.id,
-          userId: user?.id || customer.user_id,
+          userId: user?.id || 'unknown', // Fallback for missing user_id
           previewMode: true,
           manual: true,
           forceLatest: true,
