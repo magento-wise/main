@@ -1728,31 +1728,52 @@ const AuthorityDashboard = () => {
                          
                           {/* New 2x3 Button Grid Layout */}
                            <div className="w-full">
-                             {activeStage === 'processing' && item.status !== 'generating_full_article' ? <div className="grid grid-cols-3 gap-2 mb-2">
-                                {/* Icon buttons: Approve, Review, Reject */}
-                                <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-200 text-green-800 border-green-300 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-100 hover:bg-green-200 text-green-800 hover:scale-102'}`} size="sm" style={{
-                              backgroundColor: '#dcfce7',
-                              color: '#166534',
-                              borderRadius: '6px',
-                              padding: '8px 16px',
-                              transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
-                              transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
-                            }}>
-                                  <CheckCircle2 className="w-4 h-4" />
-                                </Button>
-                                
-                                
-                                
-                                <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
-                              backgroundColor: '#fecaca !important',
-                              color: '#991b1b',
-                              borderRadius: '6px',
-                              padding: '8px 16px',
-                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                              transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                            }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
-                                      <X className="w-4 h-4" />
-                                    </Button>
+                              {activeStage === 'processing' && item.status !== 'generating_full_article' ? <div className="grid grid-cols-3 gap-2 mb-2">
+                                 {/* Icon buttons: Preview, Approve, Reject */}
+                                 <Button onClick={() => {
+                                   // For previews (article previews), show summary content
+                                   if (item.summary) {
+                                     setReviewArticle({
+                                       ...item,
+                                       title: item.video_title || item.title,
+                                       content: item.summary
+                                     });
+                                   } else if (item.content) {
+                                     // For articles in generation, show existing content
+                                     setReviewArticle(item);
+                                   } else {
+                                     toast({
+                                       title: "No Preview Available",
+                                       description: "This item doesn't have content ready for preview yet.",
+                                       variant: "destructive"
+                                     });
+                                   }
+                                 }} size="sm" variant="outline" className="border-blue-400/50 text-blue-400 hover:bg-blue-500/10">
+                                   <Eye className="w-4 h-4 mr-1" />
+                                   Preview
+                                 </Button>
+                                 
+                                 <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-200 text-green-800 border-green-300 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-100 hover:bg-green-200 text-green-800 hover:scale-102'}`} size="sm" style={{
+                               backgroundColor: '#dcfce7',
+                               color: '#166534',
+                               borderRadius: '6px',
+                               padding: '8px 16px',
+                               transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+                               transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
+                             }}>
+                                   <CheckCircle2 className="w-4 h-4" />
+                                 </Button>
+                                 
+                                 <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
+                               backgroundColor: '#fecaca !important',
+                               color: '#991b1b',
+                               borderRadius: '6px',
+                               padding: '8px 16px',
+                               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                               transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                             }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
+                                       <X className="w-4 h-4" />
+                                     </Button>
               </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
                                  {/* Approve and Reject buttons for processing stage */}
                                   {activeStage === 'processing' ? <div className="grid grid-cols-3 gap-2 col-span-2">
