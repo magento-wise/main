@@ -128,7 +128,7 @@ const DeveloperModeToggle: React.FC = () => {
     });
 
     // Create global debug tray
-    createGlobalDebugTray();
+    // createGlobalDebugTray();
   };
 
   const addDevModeStyles = () => {
