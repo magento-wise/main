@@ -324,7 +324,10 @@ const DeveloperModeToggle: React.FC = () => {
     flags.hasEventListeners = hasEventListeners(element);
     
     // Mock business logic flags based on class names and content
-    const className = element.className.toLowerCase();
+    const className = (element.className && typeof element.className === 'string' 
+      ? element.className 
+      : element.classList ? element.classList.toString() : ''
+    ).toLowerCase();
     const textContent = element.textContent?.toLowerCase() || '';
     
     if (className.includes('card') || className.includes('article')) {
