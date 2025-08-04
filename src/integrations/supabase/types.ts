@@ -3925,6 +3925,10 @@ export type Database = {
         Args: { encrypted_data: string }
         Returns: string
       }
+      emergency_fix_stuck_articles: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       emergency_trigger_processing: {
         Args: Record<PropertyKey, never>
         Returns: string
