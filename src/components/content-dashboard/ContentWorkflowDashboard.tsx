@@ -15,6 +15,7 @@ import LoadingIndicator from '@/components/ui/loading-indicator';
 import ProcessingOverlay from '@/components/ui/processing-overlay';
 import ActionButton from '@/components/ui/action-button';
 import { ArticleReviewPage } from '@/components/review/ArticleReviewPage';
+import { UnifiedApprovalService } from '@/services/UnifiedApprovalService';
 
 const ContentWorkflowDashboard = () => {
   const { user } = useAuth();
@@ -174,21 +175,9 @@ const ContentWorkflowDashboard = () => {
   };
 
   const handleApprovePreview = async (previewId: string) => {
-    console.log('🚨 APPROVE PREVIEW CALLED:', previewId);
+    console.log('🚨 UNIFIED APPROVAL SERVICE - APPROVE PREVIEW CALLED:', previewId);
     
     try {
-      console.log('🔧 Starting preview approval for:', previewId);
-      console.log('🔧 User ID:', user?.id);
-      console.log('🔧 Supabase client available:', !!supabase);
-      
-      // Verify user authentication
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      console.log('🔧 Current authenticated user:', currentUser?.id);
-      
-      if (!currentUser) {
-        throw new Error('User not authenticated');
-      }
-      
       // Get the preview item for notification details
       const previewItem = items.find(item => item.id === previewId);
       const articleTitle = previewItem?.title || 'Unknown Article';
@@ -221,31 +210,23 @@ const ContentWorkflowDashboard = () => {
         });
       }, 500); // Match animation duration
       
-      console.log('🔧 Making database request to approve preview...');
+      console.log('🔧 Using UnifiedApprovalService for approval...');
       
-      // 🚀 HIERARCHICAL PROMPT ENFORCEMENT
-      try {
-        const userSettings = previewItem; // Use preview data as user settings
-        const enforcedPrompt = await enforcePromptInApprovalFlow(
-          userSettings, 
-          '', // No transcript for preview approval
-          'preview-approval'
-        );
-        console.log('✅ Hierarchical prompt enforced for approval');
-      } catch (enforcementError) {
-        console.error('🛑 Prompt enforcement failed:', enforcementError);
-        throw new Error('Prompt enforcement validation failed. Cannot proceed with approval.');
-      }
-      
-      // Use the new manual approve function to avoid trigger issues
-      const { data, error: updateError } = await supabase.rpc('manual_approve_preview', {
-        preview_id: previewId
+      // 🚀 USE UNIFIED APPROVAL SERVICE - Eliminates race conditions
+      const result = await UnifiedApprovalService.approvePreview(previewId, {
+        source: 'ContentWorkflowDashboard',
+        feedback: `Approved by user from workflow dashboard`,
+        metadata: {
+          articleTitle,
+          userAction: 'manual_approval',
+          timestamp: new Date().toISOString()
+        }
       });
 
-      console.log('🔧 Database response:', { data, error: updateError });
+      console.log('🔧 UnifiedApprovalService response:', result);
 
-      if (updateError) {
-        console.error('❌ Database error:', updateError);
+      if (!result.success) {
+        console.error('❌ Unified approval failed:', result.error);
         
         // Update notification to show error
         updateNotification(notificationId, {
@@ -261,10 +242,10 @@ const ContentWorkflowDashboard = () => {
           return newSet;
         });
         
-        throw updateError;
+        throw new Error(`Unified approval failed: ${result.error}`);
       }
       
-      console.log('✅ Preview approved successfully:', data);
+      console.log('✅ Preview approved successfully via UnifiedApprovalService:', result);
       
       // Update notification to show success
       updateNotification(notificationId, {
@@ -276,7 +257,7 @@ const ContentWorkflowDashboard = () => {
       
       toast({
         title: 'Preview Approved',
-        description: 'Article generation completed! Now in "Full Article Review".',
+        description: `✅ ${result.message || 'Article generation completed! Now in "Full Article Review".'}`,
         duration: 3000
       });
       
