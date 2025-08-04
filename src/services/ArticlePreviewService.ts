@@ -64,73 +64,26 @@ export class ArticlePreviewService {
     status: 'approved' | 'rejected',
     feedback?: string
   ): Promise<void> {
-    console.log('Updating preview status:', { previewId, status, feedback });
-    
-    // First check if the preview still exists
-    const { data: existingPreview, error: checkError } = await supabase
-      .from('article_previews')
-      .select('id, status')
-      .eq('id', previewId)
-      .single();
-
-    if (checkError || !existingPreview) {
-      console.warn('Preview not found or already processed:', previewId);
-      // Return silently instead of throwing error for better UX
-      return;
-    }
-
-    // If preview is already in the target status, no need to update
-    if (existingPreview.status === status) {
-      console.log('Preview already in target status:', status);
-      return;
-    }
+    console.log('🔄 [ArticlePreviewService] Updating preview status:', { previewId, status, feedback });
     
     if (status === 'approved') {
-      // Import and use hierarchical approval integration
-      try {
-        const { approvePreviewWithHierarchicalPrompts } = await import('@/lib/prompt-system/approval-integration');
-        const result = await approvePreviewWithHierarchicalPrompts(previewId, feedback);
-        
-        if (!result.success) {
-          console.warn('⚠️ Hierarchical approval failed, falling back to direct approval:', result.message);
-          // Fallback to direct approval
-          const { data, error } = await supabase.rpc('approve_preview_safely', {
-            preview_id: previewId
-          });
+      // Use the unified approval service for all approvals
+      const { UnifiedApprovalService } = await import('./UnifiedApprovalService');
+      
+      const result = await UnifiedApprovalService.approvePreview(previewId, {
+        feedback,
+        source: 'ArticlePreviewService'
+      });
 
-          if (error) {
-            if (error.message?.includes('Preview not found')) {
-              console.warn('Preview no longer exists, skipping approval:', previewId);
-              return;
-            }
-            throw error;
-          }
-        }
-        
-        console.log('✅ Preview approved with hierarchical prompts:', result.message);
-        return;
-        
-      } catch (error: any) {
-        console.error('❌ Hierarchical approval failed completely, using fallback:', error.message);
-        // Final fallback to direct approval
-        const { data, error: fallbackError } = await supabase.rpc('approve_preview_safely', {
-          preview_id: previewId
-        });
-
-        if (fallbackError) {
-          if (fallbackError.message?.includes('Preview not found')) {
-            console.warn('Preview no longer exists, skipping approval:', previewId);
-            return;
-          }
-          throw fallbackError;
-        }
-        
-        console.log('✅ Preview approved using fallback method');
-        return;
+      if (!result.success) {
+        throw new Error(result.message || 'Approval failed');
       }
+      
+      console.log('✅ [ArticlePreviewService] Preview approved via unified service:', result.message);
+      return;
     }
 
-    // For rejected status, use direct update
+    // For rejected status, use direct update (no race condition risk)
     const updateData: any = { 
       status,
       updated_at: new Date().toISOString(),
@@ -143,11 +96,11 @@ export class ArticlePreviewService {
       .eq('id', previewId);
 
     if (error) {
-      console.error('Error updating preview status:', error);
+      console.error('❌ [ArticlePreviewService] Error updating preview status:', error);
       throw error;
     }
 
-    console.log('Preview status updated successfully');
+    console.log('✅ [ArticlePreviewService] Preview status updated successfully');
   }
 
   static async createPreview(previewData: Omit<ArticlePreview, 'id' | 'created_at' | 'updated_at'>): Promise<ArticlePreview> {
