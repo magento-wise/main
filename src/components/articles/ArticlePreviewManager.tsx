@@ -97,11 +97,13 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       console.log('Authenticated user:', user.email);
 
       // Get user's YouTube channels using user_id directly
-      const { data: channels, error: channelsError } = await supabase
+      const channelsResult = await (supabase as any)
         .from('youtube_channels')
         .select('*')
-        .eq('user_id', user.id) // Use user.id directly
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
+      
+      const { data: channels, error: channelsError } = channelsResult;
 
       if (channelsError) {
         throw new Error(`Error fetching channels: ${channelsError.message}`);
