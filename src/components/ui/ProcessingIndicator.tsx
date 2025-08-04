@@ -43,7 +43,7 @@ export const ProcessingIndicator: React.FC<ProcessingIndicatorProps> = ({
         
         {/* Tooltip indicator */}
         <div className="absolute -top-8 right-0 bg-black/80 text-white text-xs px-2 py-1 rounded whitespace-nowrap opacity-0 hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-          Processing...
+          Generating full article...
         </div>
       </div>
     </div>

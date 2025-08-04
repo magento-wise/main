@@ -167,7 +167,7 @@ const stageColors = {
     mainBg: 'bg-gradient-to-br from-teal-900 via-teal-800 to-cyan-900'
   }
 };
-// Clean 3-Stage Content Production Pipeline  
+// Clean 4-Stage Content Production Pipeline  
 const stages: Stage[] = [{
   id: 'new_suggestions',
   title: 'New Suggestions',
@@ -176,6 +176,14 @@ const stages: Stage[] = [{
   bgColor: 'bg-yellow-50',
   borderColor: 'border-yellow-400',
   textColor: 'text-yellow-600'
+}, {
+  id: 'processing',
+  title: 'Processing',
+  description: 'Generating full articles from approved suggestions',
+  icon: RefreshCw,
+  bgColor: 'bg-purple-50',
+  borderColor: 'border-purple-400',
+  textColor: 'text-purple-600'
 }, {
   id: 'awaiting_final_approval',
   title: 'Awaiting Final Approval',
@@ -1388,7 +1396,11 @@ const AuthorityDashboard = () => {
                   </button>
                   
                   {/* Processing Indicator */}
-                  <ProcessingIndicator isProcessing={processingStatus[stage.id]} size="sm" className="absolute top-2 right-2" />
+                  <ProcessingIndicator 
+                    isProcessing={stage.id === 'processing' ? processingStatus.generating_full_article : processingStatus[stage.id as keyof typeof processingStatus]} 
+                    size="sm" 
+                    className="absolute top-2 right-2" 
+                  />
                   {/* Pipeline Stage Indicator - Only for owner */}
                   <PipelineStageIndicator stage={stage.id} />
                 </div>;
