@@ -7,9 +7,10 @@ const ChannelHelp = () => {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-auto p-1 text-gray-400 hover:text-white">
-          <HelpCircle className="w-4 h-4" />
-        </Button>
+        <span className="inline-flex items-center text-gray-400 hover:text-white cursor-pointer">
+          <span className="text-sm">How to find your YouTube Channel ID</span>
+          <HelpCircle className="w-4 h-4 ml-1" />
+        </span>
       </PopoverTrigger>
       <PopoverContent className="w-80 bg-white border border-gray-200 shadow-lg">
         <div className="space-y-3">

@@ -365,6 +365,9 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
           <p className="text-sm lg:text-base text-green-400">
             ✓ Click "Add Channel" and we'll automatically validate and add it for you
           </p>
+          <div className="flex items-center justify-center mt-2">
+            <ChannelHelp />
+          </div>
         </div>
       </div>
     </form>
@@ -396,7 +399,6 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
             
             <div className="space-y-6 mt-6">
               {formContent}
-              <ChannelHelp />
             </div>
           </DialogContent>
         </Dialog>
@@ -419,7 +421,6 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         </CardHeader>
         <CardContent className="space-y-6">
           {formContent}
-          <ChannelHelp />
         </CardContent>
       </Card>
     </div>
