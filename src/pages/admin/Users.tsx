@@ -27,7 +27,9 @@ import {
   Eye,
   Edit,
   Trash2,
-  Youtube
+  Youtube,
+  RefreshCw,
+  Loader2
 } from 'lucide-react';
 
 interface UserData {
@@ -83,7 +85,7 @@ const Users = () => {
       if (plansError) throw plansError;
       setBillingPlans(plansData || []);
 
-      // Load users with their usage data
+      // Load users with their billing plan data
       const { data: usersData, error: usersError } = await supabase
         .from('customers')
         .select(`
@@ -93,7 +95,13 @@ const Users = () => {
           full_name,
           created_at,
           plan,
-          plan_id
+          plan_id,
+          billing_plans (
+            name,
+            articles_per_month,
+            youtube_channels_limit,
+            price_usd
+          )
         `)
         .order('created_at', { ascending: false });
 
@@ -102,31 +110,34 @@ const Users = () => {
       // Get usage data for each user
       const usersWithUsage = await Promise.all(
         (usersData || []).map(async (user) => {
-          // Get articles count for current month
+          // Get articles count for current month using user_id
           const currentMonth = new Date().toISOString().slice(0, 7);
           const { count: articlesCount } = await supabase
             .from('articles')
             .select('*', { count: 'exact', head: true })
-            .eq('customer_id', user.id)
+            .eq('user_id', user.user_id)
             .gte('created_at', `${currentMonth}-01`)
             .lt('created_at', `${currentMonth}-32`);
 
-          // Get YouTube channels count
+          // Get YouTube channels count using user_id
           const { count: channelsCount } = await supabase
             .from('youtube_channels')
             .select('*', { count: 'exact', head: true })
-            .eq('customer_id', user.id)
+            .eq('user_id', user.user_id)
             .eq('active_status', true);
 
+          // Get billing plan data
+          const billingPlan = (user as any).billing_plans;
+          
           return {
-            id: user.id || 'unknown',
+            id: user.user_id || 'unknown', // Use user_id as the main ID
             email: user.email || 'Unknown',
             full_name: user.full_name || 'Unknown',
             created_at: user.created_at || new Date().toISOString(),
             plan: user.plan || 'free',
             plan_id: user.plan_id || null,
-            articles_per_month: 50, // Default value since column doesn't exist
-            youtube_channels_limit: 5, // Default value since column doesn't exist
+            articles_per_month: billingPlan?.articles_per_month || 50,
+            youtube_channels_limit: billingPlan?.youtube_channels_limit || 5,
             current_period_start: new Date().toISOString(),
             current_period_end: new Date().toISOString(),
             last_login: new Date().toISOString(),
@@ -170,7 +181,9 @@ const Users = () => {
       toast.success('User plan updated successfully');
       setEditingUser(null);
       setSelectedPlan('');
-      loadUsersAndPlans(); // Reload data
+      
+      // Force reload data to reflect changes
+      await loadUsersAndPlans();
     } catch (error) {
       console.error('Error updating user plan:', error);
       toast.error(`Failed to update user plan: ${error.message}`);
@@ -373,9 +386,33 @@ const Users = () => {
         {/* Users Table */}
         <Card className="bg-slate-800/50 border-slate-700">
           <CardHeader>
-            <CardTitle className="text-white">All Users</CardTitle>
-            <CardDescription className="text-gray-400">
-              Manage user accounts and billing plans
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-white">All Users</CardTitle>
+                <CardDescription className="text-gray-400">
+                  Manage user accounts and billing plans
+                </CardDescription>
+              </div>
+              <Button
+                onClick={loadUsersAndPlans}
+                disabled={loading}
+                variant="outline"
+                size="sm"
+                className="text-white border-white/20 hover:bg-white/10"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Loading...
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Refresh
+                  </>
+                )}
+              </Button>
+            </div>
             </CardDescription>
           </CardHeader>
           <CardContent>
