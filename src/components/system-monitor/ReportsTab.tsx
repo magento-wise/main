@@ -18,7 +18,7 @@ import {
 interface ReportsTabProps {}
 
 const ReportsTab: React.FC<ReportsTabProps> = () => {
-  // State management
+  // State management - ALL HOOKS MUST BE AT THE TOP
   const [filters, setFilters] = useState<ReportsFilters>({});
   const [pagination, setPagination] = useState<ReportsPagination>({ page: 1, limit: 50 });
   const [sort, setSort] = useState<ReportsSort>({ column: 'last_active', direction: 'desc' });
@@ -45,6 +45,21 @@ const ReportsTab: React.FC<ReportsTabProps> = () => {
     queryFn: () => fetchUserReportsAlternative(filters, pagination, sort),
     refetchInterval: 30000, // Refresh every 30 seconds
   });
+
+  // Calculate summary statistics - MOVED BEFORE ANY CONDITIONAL RETURNS
+  const summaryStats = useMemo(() => {
+    if (!reportsData?.data) return null;
+    
+    const data = reportsData.data;
+    return {
+      totalUsers: data.length,
+      activeUsers: data.filter(u => u.status.toLowerCase() === 'active').length,
+      premiumUsers: data.filter(u => u.plan_type.toLowerCase() === 'premium').length,
+      totalChannels: data.filter(u => u.youtube_channel !== 'No channel').length,
+      totalSubscribers: data.reduce((sum, u) => sum + u.subscriber_count, 0),
+      totalContent: data.reduce((sum, u) => sum + u.content_generated, 0),
+    };
+  }, [reportsData?.data]);
 
   // Handle sorting
   const handleSort = (column: keyof UserReportData) => {
@@ -149,6 +164,7 @@ const ReportsTab: React.FC<ReportsTabProps> = () => {
     }
   };
 
+  // CONDITIONAL RETURNS MOVED TO THE END AFTER ALL HOOKS
   if (error) {
     return (
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
@@ -163,21 +179,6 @@ const ReportsTab: React.FC<ReportsTabProps> = () => {
       </Card>
     );
   }
-
-  // Calculate summary statistics
-  const summaryStats = useMemo(() => {
-    if (!reportsData?.data) return null;
-    
-    const data = reportsData.data;
-    return {
-      totalUsers: data.length,
-      activeUsers: data.filter(u => u.status.toLowerCase() === 'active').length,
-      premiumUsers: data.filter(u => u.plan_type.toLowerCase() === 'premium').length,
-      totalChannels: data.filter(u => u.youtube_channel !== 'No channel').length,
-      totalSubscribers: data.reduce((sum, u) => sum + u.subscriber_count, 0),
-      totalContent: data.reduce((sum, u) => sum + u.content_generated, 0),
-    };
-  }, [reportsData?.data]);
 
   return (
     <div className="space-y-6">
