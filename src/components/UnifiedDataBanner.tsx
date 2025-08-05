@@ -143,7 +143,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
 
       // Process pipeline stats
       const pipelineStats = {
-        awaitingReview: previews?.filter(p => p.status === 'pending').length || 0,
+        awaitingReview: articles?.filter(a => a.workflow_stage === 'new_suggestions').length || 0,
         generationStage: articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'generating').length || 0,
         finalApproval: articles?.filter(a => a.workflow_stage === 'awaiting_final_approval').length || 0,
         publishingQueue: articles?.filter(a => a.workflow_stage === 'publishing' || a.workflow_stage === 'queued_for_publishing').length || 0,
@@ -202,6 +202,15 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
         timeRemaining: formatTime(timeRemaining),
         scanFrequencyMinutes,
         currentTime: currentTime.toISOString()
+      });
+
+      console.log('🔍 UnifiedDataBanner: Pipeline stats:', {
+        newSuggestions: pipelineStats.awaitingReview,
+        generationStage: pipelineStats.generationStage,
+        finalApproval: pipelineStats.finalApproval,
+        publishingQueue: pipelineStats.publishingQueue,
+        totalArticles: articles?.length || 0,
+        articlesWithStages: articles?.map(a => ({ id: a.id, stage: a.workflow_stage })) || []
       });
 
       setData({
@@ -291,7 +300,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-blue-400" />
               <span className="text-sm text-white">
-                {data.inProgress} In Progress
+                {data.awaitingReview} New Suggestions
               </span>
             </div>
             
