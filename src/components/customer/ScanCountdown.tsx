@@ -1,0 +1,241 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Clock, RefreshCw, Zap } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+
+interface ScanCountdownProps {
+  userId: string;
+}
+
+interface ScanData {
+  scanFrequencyMinutes: number;
+  lastScanTime: string | null;
+  nextScanTime: Date;
+  timeRemaining: number;
+  isScanning: boolean;
+}
+
+const ScanCountdown: React.FC<ScanCountdownProps> = ({ userId }) => {
+  const [scanData, setScanData] = useState<ScanData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadScanData = async () => {
+    try {
+      setLoading(true);
+      
+      // Get customer data and plan
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('plan_id')
+        .eq('user_id', userId)
+        .single();
+
+      if (customerError) throw customerError;
+
+      // Get billing plan scan frequency
+      let scanFrequencyMinutes = 720; // Default: 12 hours
+      if (customer.plan_id) {
+        const { data: billingPlan, error: planError } = await supabase
+          .from('billing_plans')
+          .select('scan_frequency_minutes')
+          .eq('id', customer.plan_id)
+          .single();
+        
+        if (!planError && billingPlan) {
+          scanFrequencyMinutes = billingPlan.scan_frequency_minutes;
+        }
+      }
+
+      // Get last scan time from channels
+      const { data: channels, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('last_checked_at')
+        .eq('user_id', userId)
+        .eq('active_status', true)
+        .order('last_checked_at', { ascending: false })
+        .limit(1);
+
+      if (channelsError) throw channelsError;
+
+      const lastScanTime = channels?.[0]?.last_checked_at;
+      const now = new Date();
+      
+      // Calculate next scan time
+      let nextScanTime: Date;
+      if (lastScanTime) {
+        const lastScan = new Date(lastScanTime);
+        nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
+        
+        // If next scan time is in the past, set it to now + frequency
+        if (nextScanTime <= now) {
+          nextScanTime = new Date(now.getTime() + (scanFrequencyMinutes * 60 * 1000));
+        }
+      } else {
+        // No previous scan, set next scan to now + frequency
+        nextScanTime = new Date(now.getTime() + (scanFrequencyMinutes * 60 * 1000));
+      }
+
+      const timeRemaining = Math.max(0, nextScanTime.getTime() - now.getTime());
+
+      setScanData({
+        scanFrequencyMinutes,
+        lastScanTime,
+        nextScanTime,
+        timeRemaining,
+        isScanning: false
+      });
+
+    } catch (error) {
+      console.error('Error loading scan data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (userId) {
+      loadScanData();
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!scanData) return;
+
+    const interval = setInterval(() => {
+      setScanData(prev => {
+        if (!prev) return prev;
+        
+        const now = new Date();
+        const timeRemaining = Math.max(0, prev.nextScanTime.getTime() - now.getTime());
+        
+        return {
+          ...prev,
+          timeRemaining
+        };
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [scanData]);
+
+  const formatTime = (ms: number) => {
+    const hours = Math.floor(ms / (1000 * 60 * 60));
+    const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${seconds}s`;
+    } else if (minutes > 0) {
+      return `${minutes}m ${seconds}s`;
+    } else {
+      return `${seconds}s`;
+    }
+  };
+
+  const getFrequencyText = (minutes: number) => {
+    if (minutes < 60) return `${minutes} minutes`;
+    if (minutes < 1440) return `${Math.floor(minutes / 60)} hours`;
+    return `${Math.floor(minutes / 1440)} days`;
+  };
+
+  if (loading) {
+    return (
+      <Card className="bg-gradient-to-r from-blue-900/20 to-purple-900/20 border-blue-500/30">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-center">
+            <RefreshCw className="w-4 h-4 animate-spin text-blue-400 mr-2" />
+            <span className="text-sm text-gray-300">Loading scan info...</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!scanData) {
+    return null;
+  }
+
+  const isOverdue = scanData.timeRemaining === 0;
+
+  return (
+    <Card className="bg-gradient-to-r from-blue-900/20 to-purple-900/20 border-blue-500/30">
+      <CardContent className="p-4">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-blue-400" />
+            <h3 className="text-sm font-semibold text-white">Next Channel Scan</h3>
+          </div>
+          <Badge variant="outline" className="text-xs bg-blue-500/20 border-blue-500/30 text-blue-300">
+            {getFrequencyText(scanData.scanFrequencyMinutes)}
+          </Badge>
+        </div>
+
+        {/* Countdown Timer */}
+        <div className="text-center mb-3">
+          {isOverdue ? (
+            <div className="flex items-center justify-center gap-2">
+              <Zap className="w-5 h-5 text-yellow-400 animate-pulse" />
+              <span className="text-lg font-bold text-yellow-400">Ready to Scan!</span>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <div className="text-2xl font-bold text-blue-400">
+                {formatTime(scanData.timeRemaining)}
+              </div>
+              <div className="text-xs text-gray-400">
+                until next automatic scan
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Scan Info */}
+        <div className="space-y-2 text-xs text-gray-400">
+          <div className="flex justify-between">
+            <span>Scan frequency:</span>
+            <span className="text-blue-300">{getFrequencyText(scanData.scanFrequencyMinutes)}</span>
+          </div>
+          {scanData.lastScanTime && (
+            <div className="flex justify-between">
+              <span>Last scan:</span>
+              <span className="text-blue-300">
+                {new Date(scanData.lastScanTime).toLocaleString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}
+              </span>
+            </div>
+          )}
+          <div className="flex justify-between">
+            <span>Next scan:</span>
+            <span className="text-blue-300">
+              {scanData.nextScanTime.toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })}
+            </span>
+          </div>
+        </div>
+
+        {/* Manual Scan Button */}
+        <div className="mt-3 pt-3 border-t border-white/10">
+          <button 
+            onClick={loadScanData}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 rounded text-xs text-blue-300 transition-colors"
+          >
+            <RefreshCw className="w-3 h-3" />
+            Refresh Scan Info
+          </button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default ScanCountdown; 

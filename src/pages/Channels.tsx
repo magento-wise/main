@@ -8,6 +8,7 @@ import { toast } from '@/hooks/use-toast';
 import ChannelManager from '@/components/ChannelManager';
 import UsageSummary from '@/components/customer/UsageSummary';
 import UpgradeBanner from '@/components/customer/UpgradeBanner';
+import ScanCountdown from '@/components/customer/ScanCountdown';
 
 const Channels = () => {
   const { user, loading } = useAuth();
@@ -166,9 +167,10 @@ const Channels = () => {
           <p className="text-base lg:text-lg text-gray-300">Manage your YouTube channels and publishing settings</p>
         </div>
         
-        {/* Compact Usage Summary */}
-        <div className="mb-6">
+        {/* Compact Usage Summary and Scan Countdown */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <UsageSummary userId={user?.id || ''} />
+          <ScanCountdown userId={user?.id || ''} />
         </div>
         
         <ChannelManager 
