@@ -11,7 +11,7 @@ export interface YouTubeKeySource {
   last_used_at?: string;
   priority?: number;
   provider?: string; // Added to track original provider name
-  customer_id?: string; // Added for customers table keys
+  user_id?: string; // Added for customers table keys
 }
 
 // All possible YouTube provider variations found in the database
@@ -249,7 +249,7 @@ export class UnifiedYouTubeKeyDetector {
           last_used_at: null,
           priority: 1,
           provider: 'youtube_customer',
-          customer_id: customer.user_id
+          user_id: customer.user_id
         };
       });
       

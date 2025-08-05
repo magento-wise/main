@@ -41,7 +41,7 @@ export const LiveProcessingIndicator: React.FC = () => {
       const { data: articles, error } = await supabase
         .from('articles')
         .select('id, title, workflow_stage, status, created_at')
-        .eq('customer_id', customer.id)
+        .eq('user_id', user.id)
         .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'generating_banner'])
         .gte('created_at', thirtyMinutesAgo.toISOString())
         .order('created_at', { ascending: false });

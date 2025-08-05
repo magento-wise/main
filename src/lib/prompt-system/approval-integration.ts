@@ -181,10 +181,10 @@ export async function approvePreviewWithHierarchicalPrompts(
       };
     }
     
-    // Get customer_id from preview
+    // Get user_id from preview
     const { data: previewData } = await supabase
       .from('article_previews')
-      .select('customer_id')
+      .select('user_id')
       .eq('id', previewId)
       .single();
     
@@ -198,7 +198,7 @@ export async function approvePreviewWithHierarchicalPrompts(
     const result = await ApprovalService.approvePreview({
       previewId,
       userId: user.id,
-      customerId: previewData.customer_id,
+      customerId: previewData.user_id,
       autoGenerate: true
     });
     
@@ -223,7 +223,7 @@ export async function getUserStrategySettings(previewId: string): Promise<any> {
   try {
     const { data: preview } = await supabase
       .from('article_previews')
-      .select('customer_id, user_id')
+      .select('user_id')
       .eq('id', previewId)
       .single();
     
@@ -234,7 +234,7 @@ export async function getUserStrategySettings(previewId: string): Promise<any> {
     const { data: customer } = await supabase
       .from('customers')
       .select('*')
-      .eq('id', preview.customer_id)
+      .eq('user_id', preview.user_id)
       .single();
     
     return customer || { fallback: true };

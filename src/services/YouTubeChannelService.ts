@@ -81,7 +81,7 @@ export class YouTubeChannelService {
       const { data: channels, error } = await supabase
         .from('youtube_channels')
         .select('id, channel_url, channel_id, avatar_url, avatar_extracted_at')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .or('avatar_url.is.null,avatar_extracted_at.is.null');
 
       if (error) {

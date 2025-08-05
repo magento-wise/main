@@ -289,28 +289,28 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       // Check articles relationships
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
-        .select('id, customer_id, title, workflow_stage, status, preview_id, content')
-        .eq('customer_id', customer?.id);
+        .select('id, user_id, title, workflow_stage, status, preview_id, content')
+        .eq('user_id', user?.id);
 
       if (articlesError) {
         errors.push({
           type: 'data_integrity',
           table: 'articles',
-          field: 'customer_id',
-          value: customer?.id || 'null',
+          field: 'user_id',
+          value: user?.id || 'null',
           description: `Error fetching articles: ${articlesError.message}`,
           severity: 'error'
         });
       } else if (articles) {
-        // Check for articles with invalid customer_id
+        // Check for articles with invalid user_id
         for (const article of articles) {
-          if (!article.customer_id) {
+          if (!article.user_id) {
             errors.push({
               type: 'data_integrity',
               table: 'articles',
-              field: 'customer_id',
+              field: 'user_id',
               value: 'null',
-              description: `Article ${article.id} has null customer_id`,
+              description: `Article ${article.id} has null user_id`,
               severity: 'error'
             });
           }
@@ -499,16 +499,16 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       
       if (errorWithUserId) {
         console.log('⚠️ user_id query failed, trying customer_id...');
-        // Try with customer_id (old structure)
-        const { data: previewsWithCustomerId, error: errorWithCustomerId } = await supabase
+        // Try with user_id (new structure)
+        const { data: previewsWithUserId, error: errorWithUserId } = await supabase
           .from('article_previews')
           .select('id, suggested_title, status, created_at')
-          .eq('customer_id', customer.id)
+          .eq('user_id', user.id)
           .in('status', ['pending', 'approved', 'generating']);
         
-        previews = previewsWithCustomerId;
-        previewsError = errorWithCustomerId;
-        console.log('🔍 Using customer_id query');
+        previews = previewsWithUserId;
+        previewsError = errorWithUserId;
+        console.log('🔍 Using user_id query');
       } else {
         previews = previewsWithUserId;
         previewsError = errorWithUserId;
@@ -524,8 +524,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         }
       }
 
-      // Fetch from articles table using customer_id
-      console.log('🔍 Fetching articles for customer:', customer.id);
+      // Fetch from articles table using user_id
+      console.log('🔍 Fetching articles for user:', user.id);
       
       // First, let's check if the table exists and what columns it has
       const { data: articlesTableInfo, error: articlesTableError } = await supabase
@@ -557,27 +557,27 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       let articlesError: any = null;
       
       try {
-        // First try with customer_id (old structure)
-        const { data: articlesWithCustomerId, error: errorWithCustomerId } = await supabase
+        // First try with user_id (new structure)
+        const { data: articlesWithUserId, error: errorWithUserId } = await supabase
           .from('articles')
           .select('id, title, workflow_stage, status, created_at, content')
-          .eq('customer_id', customer.id);
+          .eq('user_id', user.id);
         
-        if (errorWithCustomerId) {
-          console.log('⚠️ customer_id query failed, trying user_id...');
-          // Try with user_id (new structure)
-          const { data: articlesWithUserId, error: errorWithUserId } = await supabase
+        if (errorWithUserId) {
+          console.log('⚠️ user_id query failed, trying fallback...');
+          // Try with fallback (old structure)
+          const { data: articlesWithFallback, error: errorWithFallback } = await supabase
             .from('articles')
             .select('id, title, workflow_stage, status, created_at, content')
-            .eq('customer_id', user.id);
+            .eq('user_id', user.id);
           
+          articles = articlesWithFallback;
+          articlesError = errorWithFallback;
+          console.log('🔍 Using fallback query for articles');
+        } else {
           articles = articlesWithUserId;
           articlesError = errorWithUserId;
           console.log('🔍 Using user_id query for articles');
-        } else {
-          articles = articlesWithCustomerId;
-          articlesError = errorWithCustomerId;
-          console.log('🔍 Using customer_id query for articles');
         }
       } catch (error) {
         console.error('❌ Error in articles query:', error);
@@ -595,24 +595,24 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         queuedError = articlesError;
       } else {
         try {
-          const { data: queuedWithCustomerId, error: queuedWithCustomerIdError } = await supabase
+          const { data: queuedWithUserId, error: queuedWithUserIdError } = await supabase
             .from('articles')
             .select('id, title, workflow_stage, status, created_at, content')
-            .eq('customer_id', customer.id)
+            .eq('user_id', user.id)
             .eq('workflow_stage', 'queued_for_generation');
           
-          if (queuedWithCustomerIdError) {
-            const { data: queuedWithUserId, error: queuedWithUserIdError } = await supabase
+          if (queuedWithUserIdError) {
+            const { data: queuedWithFallback, error: queuedWithFallbackError } = await supabase
               .from('articles')
               .select('id, title, workflow_stage, status, created_at, content')
-              .eq('customer_id', customer.id)
+              .eq('user_id', user.id)
               .eq('workflow_stage', 'queued_for_generation');
             
+            queuedArticles = queuedWithFallback;
+            queuedError = queuedWithFallbackError;
+          } else {
             queuedArticles = queuedWithUserId;
             queuedError = queuedWithUserIdError;
-          } else {
-            queuedArticles = queuedWithCustomerId;
-            queuedError = queuedWithCustomerIdError;
           }
         } catch (error) {
           console.error('❌ Error in queued articles query:', error);

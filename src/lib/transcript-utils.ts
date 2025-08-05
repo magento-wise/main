@@ -167,7 +167,7 @@ export async function getTranscriptWithFallback(videoId: string, userId?: string
         .from('articles')
         .select('transcript')
         .eq('video_id', videoId)
-        .eq('customer_id', userId)
+        .eq('user_id', userId)
         .not('transcript', 'is', null)
         .not('transcript', 'eq', '')
         .single();
@@ -219,20 +219,20 @@ export async function migrateAllTranscripts(userId?: string): Promise<{ success:
     // Migrate from articles
     let articlesQuery = supabase
       .from('articles')
-      .select('video_id, transcript, customer_id')
+      .select('video_id, transcript, user_id')
       .not('transcript', 'is', null)
       .not('transcript', 'eq', '');
 
     if (userId) {
-      articlesQuery = articlesQuery.eq('customer_id', userId);
+      articlesQuery = articlesQuery.eq('user_id', userId);
     }
 
     const { data: articlesData, error: articlesError } = await articlesQuery;
 
     if (!articlesError && articlesData) {
       for (const item of articlesData) {
-        if (item.customer_id) {
-          const result = await updateVideoTranscript(item.video_id, item.transcript, item.customer_id);
+        if (item.user_id) {
+          const result = await updateVideoTranscript(item.video_id, item.transcript, item.user_id);
           if (result) success++;
           else failed++;
         }
