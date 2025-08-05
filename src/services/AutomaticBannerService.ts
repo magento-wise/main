@@ -140,11 +140,11 @@ export class AutomaticBannerService {
         return 0;
       }
 
-      // Get articles without banners (only published/approved articles)
+      // Get articles without banners (only published/approved articles) - using user_id
       const { data: articles, error } = await supabase
         .from('articles')
         .select('id, title, content, excerpt, status')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .in('status', ['published', 'approved', 'pending']) // Include articles that are ready for banners
         .is('featured_image_url', null)
         .order('created_at', { ascending: false })
