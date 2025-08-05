@@ -48,6 +48,7 @@ import { ManualArticleGenerator } from '@/components/debug/ManualArticleGenerato
 import UsageSummary from '@/components/customer/UsageSummary';
 import UpgradeBanner from '@/components/customer/UpgradeBanner';
 import ScanCountdown from '@/components/customer/ScanCountdown';
+import UnifiedDataBanner from '@/components/UnifiedDataBanner';
 
 interface DashboardStats {
   totalArticles: number;
@@ -372,14 +373,8 @@ const Dashboard = () => {
           </CardContent>
         </Card>
 
-        {/* System Monitoring Strip */}
-        <MonitoringStrip />
-
-        {/* Compact Usage Summary and Scan Countdown */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <UsageSummary userId={user?.id || ''} />
-          <ScanCountdown userId={user?.id || ''} />
-        </div>
+        {/* Unified Data Banner */}
+        <UnifiedDataBanner userId={user?.id || ''} showScanCountdown={true} />
 
         {/* Enhanced KPI Stats Grid - Only show when there's meaningful data */}
         {(stats.totalArticles > 0 || hasData) && (

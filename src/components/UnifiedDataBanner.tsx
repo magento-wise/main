@@ -1,0 +1,301 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Activity, 
+  CheckCircle, 
+  Clock, 
+  FileText, 
+  Youtube,
+  TrendingUp,
+  Users,
+  Zap,
+  AlertTriangle
+} from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+
+interface UnifiedDataBannerProps {
+  userId: string;
+  showScanCountdown?: boolean;
+}
+
+interface BannerData {
+  // System Status
+  systemStatus: 'healthy' | 'warning' | 'error';
+  lastCheck: string;
+  
+  // Pipeline Stats
+  inProgress: number;
+  awaitingReview: number;
+  generationStage: number;
+  finalApproval: number;
+  publishingQueue: number;
+  recentlyPublished: number;
+  
+  // Channel Stats
+  activeChannels: number;
+  totalChannels: number;
+  
+  // Scan Info
+  scanFrequencyMinutes: number;
+  nextScanTime: Date | null;
+  timeRemaining: number;
+  
+  // Usage Stats
+  totalArticles: number;
+  articlesThisMonth: number;
+  successRate: number;
+}
+
+const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({ 
+  userId, 
+  showScanCountdown = true 
+}) => {
+  const { user } = useAuth();
+  const [data, setData] = useState<BannerData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    if (userId) {
+      loadBannerData();
+    }
+  }, [userId]);
+
+  // Real-time clock update for countdown
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const loadBannerData = async () => {
+    try {
+      setLoading(true);
+      
+      // Get customer data
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id, plan_id')
+        .eq('user_id', userId)
+        .single();
+
+      if (customerError) throw customerError;
+
+      // Get billing plan scan frequency
+      let scanFrequencyMinutes = 720; // Default: 12 hours
+      if (customer.plan_id) {
+        const { data: billingPlan } = await supabase
+          .from('billing_plans')
+          .select('scan_frequency_minutes')
+          .eq('id', customer.plan_id)
+          .single();
+        
+        if (billingPlan) {
+          scanFrequencyMinutes = billingPlan.scan_frequency_minutes;
+        }
+      }
+
+      // Get articles for pipeline stats
+      const { data: articles } = await supabase
+        .from('articles')
+        .select('workflow_stage, status, created_at')
+        .eq('customer_id', customer.id);
+
+      // Get article previews
+      const { data: previews } = await supabase
+        .from('article_previews')
+        .select('status, created_at')
+        .eq('user_id', userId);
+
+      // Get YouTube channels
+      const { data: youtubeChannels } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .eq('user_id', userId);
+
+      // Get system config
+      const { data: systemConfig } = await supabase
+        .from('system_config')
+        .select('*')
+        .order('id', { ascending: false })
+        .limit(1)
+        .single();
+
+      // Process pipeline stats
+      const pipelineStats = {
+        awaitingReview: previews?.filter(p => p.status === 'pending').length || 0,
+        generationStage: articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'generating').length || 0,
+        finalApproval: articles?.filter(a => a.workflow_stage === 'awaiting_final_approval').length || 0,
+        publishingQueue: articles?.filter(a => a.workflow_stage === 'publishing' || a.workflow_stage === 'queued_for_publishing').length || 0,
+        recentlyPublished: articles?.filter(a => a.status === 'published' && new Date(a.created_at) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length || 0
+      };
+
+      const inProgress = pipelineStats.awaitingReview + pipelineStats.generationStage + pipelineStats.finalApproval + pipelineStats.publishingQueue;
+
+      // Process channel stats
+      const activeChannels = youtubeChannels?.filter(channel => 
+        channel.monitoring_status === 'active' || 
+        (channel.updated_at && new Date(channel.updated_at) > new Date(Date.now() - 24 * 60 * 60 * 1000)) ||
+        channel.last_video_processed
+      ).length || 0;
+
+      const totalChannels = youtubeChannels?.length || 0;
+
+      // Calculate scan info
+      const lastScanTime = youtubeChannels?.[0]?.last_checked_at;
+      let nextScanTime: Date | null = null;
+      let timeRemaining = 0;
+
+      if (lastScanTime) {
+        const lastScan = new Date(lastScanTime);
+        nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
+        
+        if (nextScanTime <= currentTime) {
+          nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
+        }
+        
+        timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
+      } else {
+        nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
+        timeRemaining = scanFrequencyMinutes * 60 * 1000;
+      }
+
+      // Calculate usage stats
+      const totalArticles = articles?.length || 0;
+      const articlesThisMonth = articles?.filter(a => 
+        new Date(a.created_at) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+      ).length || 0;
+      const successRate = totalArticles > 0 ? Math.round((pipelineStats.recentlyPublished / totalArticles) * 100) : 0;
+
+      // Determine system status
+      const lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : new Date();
+      const timeSinceLastCheck = currentTime.getTime() - lastCheck.getTime();
+      const isStale = timeSinceLastCheck > 10 * 60 * 1000; // 10 minutes
+
+      setData({
+        systemStatus: isStale ? 'warning' : 'healthy',
+        lastCheck: lastCheck.toISOString(),
+        inProgress,
+        ...pipelineStats,
+        activeChannels,
+        totalChannels,
+        scanFrequencyMinutes,
+        nextScanTime,
+        timeRemaining,
+        totalArticles,
+        articlesThisMonth,
+        successRate
+      });
+
+    } catch (error) {
+      console.error('Error loading banner data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatTime = (ms: number) => {
+    const hours = Math.floor(ms / (1000 * 60 * 60));
+    const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    } else if (minutes > 0) {
+      return `${minutes}m ${seconds}s`;
+    } else {
+      return `${seconds}s`;
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'healthy':
+        return <CheckCircle className="w-4 h-4 text-green-400" />;
+      case 'warning':
+        return <AlertTriangle className="w-4 h-4 text-yellow-400" />;
+      case 'error':
+        return <Activity className="w-4 h-4 text-red-400" />;
+      default:
+        return <Activity className="w-4 h-4 text-gray-400" />;
+    }
+  };
+
+  if (loading) {
+    return (
+      <Card className="bg-gradient-to-r from-slate-800/90 to-slate-900/90 backdrop-blur-md border-slate-700/50">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-center">
+            <div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin mr-2" />
+            <span className="text-sm text-gray-300">Loading system data...</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return (
+    <Card className="bg-gradient-to-r from-slate-800/90 to-slate-900/90 backdrop-blur-md border-slate-700/50">
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between">
+          {/* System Status */}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              {getStatusIcon(data.systemStatus)}
+              <span className="text-sm font-medium text-white">
+                {data.systemStatus === 'healthy' ? 'All Systems Operational' : 
+                 data.systemStatus === 'warning' ? 'Minor Issues Detected' : 
+                 'System Issues Detected'}
+              </span>
+            </div>
+          </div>
+
+          {/* Pipeline Stats */}
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-blue-400" />
+              <span className="text-sm text-white">
+                {data.inProgress} In Progress
+              </span>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Youtube className="w-4 h-4 text-red-400" />
+              <span className="text-sm text-white">
+                {data.activeChannels}/{data.totalChannels} Channels Active
+              </span>
+            </div>
+
+            {data.totalArticles > 0 && (
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-green-400" />
+                <span className="text-sm text-white">
+                  {data.totalArticles} Articles • {data.successRate}% Success
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Scan Countdown */}
+          {showScanCountdown && data.nextScanTime && (
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-purple-400" />
+              <span className="text-sm text-white">
+                Next Scan: {formatTime(data.timeRemaining)}
+              </span>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default UnifiedDataBanner; 
