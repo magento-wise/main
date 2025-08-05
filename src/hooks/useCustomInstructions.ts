@@ -37,7 +37,7 @@ export const useCustomInstructions = () => {
     try {
       setLoading(true);
       
-      // Get customer_id for this user
+      // Get user_id for this user
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id')
@@ -56,7 +56,7 @@ export const useCustomInstructions = () => {
         .from('user_prompt_overrides')
         .select('*')
         .eq('user_id', user.id)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .eq('prompt_type', 'content_generation')
         .eq('is_active', true)
         .order('updated_at', { ascending: false })
@@ -121,7 +121,7 @@ export const useCustomInstructions = () => {
         .from('user_prompt_overrides')
         .select('id, custom_prompt_content')
         .eq('user_id', user.id)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .eq('prompt_type', 'content_generation')
         .eq('is_active', true)
         .single();
@@ -162,7 +162,7 @@ export const useCustomInstructions = () => {
         console.log('➕ Creating new record');
         console.log('📝 Data to insert:', {
           user_id: user.id,
-          customer_id: customer.id,
+          user_id: customer.user_id,
           custom_prompt_content: instructions.substring(0, 50) + '...',
           prompt_name: 'Content Generation Instructions',
           prompt_type: 'content_generation',
@@ -174,7 +174,7 @@ export const useCustomInstructions = () => {
           .from('user_prompt_overrides')
           .insert({
             user_id: user.id,
-            customer_id: customer.id,
+            user_id: customer.user_id,
             custom_prompt_content: instructions,
             prompt_name: 'Content Generation Instructions',
             prompt_type: 'content_generation',

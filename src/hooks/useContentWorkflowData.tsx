@@ -178,7 +178,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             analytics_data,
             preview_id
           `)
-          .eq('customer_id', customer.id)
+          .eq('user_id', customer.user_id)
           .order('created_at', { ascending: false }),
         
         supabase
@@ -355,7 +355,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           event: '*', 
           schema: 'public', 
           table: 'articles',
-          filter: `customer_id=in.(${user.id})`
+          filter: `user_id=in.(${user.id})`
         },
         (payload) => {
           console.log('📊 Articles table changed:', payload.eventType, (payload.new as any)?.id);

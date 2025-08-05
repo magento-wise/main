@@ -200,7 +200,7 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
             .eq('user_id', userId)
             .single()
             .then(({ data: customer }) => {
-              if (customer && payload.new?.customer_id === customer.id) {
+              if (customer && payload.new?.user_id === customer.user_id) {
                 console.log('🔄 DEBUGGING: Publishing queue update belongs to user, triggering refresh');
                 onUpdate();
               } else {

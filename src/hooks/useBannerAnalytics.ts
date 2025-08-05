@@ -139,7 +139,7 @@ export const useBannerAnalytics = () => {
 
       await supabase.from('banner_analytics').insert([{
         user_id: user.id,
-        customer_id: customerData.id,
+        user_id: customerData.user_id,
         ...data
       }]);
 

@@ -7,7 +7,7 @@ import { toast } from '@/hooks/use-toast';
 export interface UserBannerSettings {
   id?: string;
   user_id: string;
-  customer_id: string;
+  user_id: string;
   primary_brand_color?: string;
   secondary_brand_color?: string;
   accent_color?: string;
@@ -71,7 +71,7 @@ export const useBannerSettings = () => {
     try {
       setLoading(true);
 
-      // Get customer_id from customers table
+      // Get user_id from customers table
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
         .select('id')
@@ -83,7 +83,7 @@ export const useBannerSettings = () => {
       const settingsData = {
         ...settings,
         user_id: user.id,
-        customer_id: customerData.id
+        user_id: customerData.user_id
       };
 
       let result;

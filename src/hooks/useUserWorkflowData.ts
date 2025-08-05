@@ -63,13 +63,13 @@ export const useUserWorkflowData = (userId: string) => {
       const { data: channelsData } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', userData.id);
+        .eq('user_id', userData.user_id);
 
       // Get articles
       const { data: articlesData } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', userData.id);
+        .eq('user_id', userData.user_id);
 
       // Get article previews
       const { data: previewsData } = await supabase
@@ -88,7 +88,7 @@ export const useUserWorkflowData = (userId: string) => {
         .from('articles')
         .select('published_at, workflow_stage')
         .eq('workflow_stage', 'published')
-        .eq('customer_id', userData.id);
+        .eq('user_id', userData.user_id);
 
       // Calculate user metrics
       const registrationDate = new Date(userData.created_at);

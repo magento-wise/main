@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 interface BannerPrompt {
   id: string;
   user_id: string;
-  customer_id: string;
+  user_id: string;
   prompt_name: string;
   base_prompt_template: string;
   custom_instructions?: string;
@@ -77,7 +77,7 @@ export const useBannerPrompts = () => {
 
       const bannerPromptData = {
         user_id: user.id,
-        customer_id: customer.id,
+        user_id: customer.user_id,
         ...promptData,
         is_active: true
       };
