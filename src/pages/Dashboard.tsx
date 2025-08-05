@@ -46,6 +46,7 @@ import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
 import { ManualArticleGenerator } from '@/components/debug/ManualArticleGenerator';
 import UsageSummary from '@/components/customer/UsageSummary';
+import UpgradeBanner from '@/components/customer/UpgradeBanner';
 
 interface DashboardStats {
   totalArticles: number;
@@ -77,6 +78,7 @@ const Dashboard = () => {
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
   const [hasData, setHasData] = useState(false);
+  const [showUpgradeBanner, setShowUpgradeBanner] = useState(true);
 
   useEffect(() => {
     const getUserData = async () => {
@@ -298,6 +300,14 @@ const Dashboard = () => {
 
   return (
     <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 min-h-[calc(100vh-2rem)]">
+      {/* Upgrade Banner */}
+      {showUpgradeBanner && (
+        <UpgradeBanner 
+          userId={user?.id || ''} 
+          onClose={() => setShowUpgradeBanner(false)}
+        />
+      )}
+      
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Achievement Celebration Hero Section */}

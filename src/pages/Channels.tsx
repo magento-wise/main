@@ -7,12 +7,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import ChannelManager from '@/components/ChannelManager';
 import UsageSummary from '@/components/customer/UsageSummary';
+import UpgradeBanner from '@/components/customer/UpgradeBanner';
 
 const Channels = () => {
   const { user, loading } = useAuth();
   const { data: customer, isLoading, error } = useCustomerData(user, loading);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [showUpgradeBanner, setShowUpgradeBanner] = useState(true);
   const location = useLocation();
 
   const handleUpdate = () => {
@@ -142,6 +144,14 @@ const Channels = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 px-4 py-6 lg:px-6 xl:px-8">
+      {/* Upgrade Banner */}
+      {showUpgradeBanner && (
+        <UpgradeBanner 
+          userId={user?.id || ''} 
+          onClose={() => setShowUpgradeBanner(false)}
+        />
+      )}
+      
       <div className="w-full">
         <div className="mb-8 lg:mb-10">
           <div className="flex items-center gap-4 mb-3">
