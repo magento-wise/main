@@ -123,7 +123,7 @@ const Users = () => {
             email: user.email || 'Unknown',
             full_name: user.full_name || 'Unknown',
             created_at: user.created_at || new Date().toISOString(),
-            plan: (user.plan || 'free') as 'free' | 'premium' | 'ltd',
+            plan: user.plan || 'free',
             plan_id: user.plan_id || null,
             articles_per_month: 50, // Default value since column doesn't exist
             youtube_channels_limit: 5, // Default value since column doesn't exist
@@ -213,14 +213,19 @@ const Users = () => {
 
   const getPlanBadgeColor = (plan: string) => {
     switch (plan.toLowerCase()) {
-      case 'unlimited free':
+      case 'unlimited':
+      case 'unlimited admin':
         return 'destructive';
+      case 'premium':
+        return 'default';
       case 'enterprise':
         return 'outline';
       case 'agency':
         return 'secondary';
       case 'professional':
         return 'default';
+      case 'free':
+        return 'secondary';
       default:
         return 'secondary';
     }
@@ -339,10 +344,12 @@ const Users = () => {
               <SelectContent>
                 <SelectItem value="all">All Plans</SelectItem>
                 <SelectItem value="free">Free</SelectItem>
+                <SelectItem value="premium">Premium</SelectItem>
                 <SelectItem value="professional">Professional</SelectItem>
                 <SelectItem value="agency">Agency</SelectItem>
                 <SelectItem value="enterprise">Enterprise</SelectItem>
-                <SelectItem value="unlimited free">Unlimited Free</SelectItem>
+                <SelectItem value="unlimited">Unlimited</SelectItem>
+                <SelectItem value="unlimited admin">Unlimited Admin</SelectItem>
               </SelectContent>
             </Select>
             
