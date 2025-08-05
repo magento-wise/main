@@ -49,7 +49,7 @@ const UsageDashboardWidget = () => {
       // Get customer data (use only existing columns)
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
-        .select('id, plan')
+        .select('id, plan, user_id')
         .eq('user_id', user.id)
         .single();
 
@@ -62,7 +62,7 @@ const UsageDashboardWidget = () => {
       const { count: articlesCount } = await supabase
         .from('articles')
         .select('*', { count: 'exact', head: true })
-        .eq('customer_id', customerData.id)
+        .eq('user_id', customerData.user_id)
         .gte('created_at', `${currentMonth}-01`)
         .lt('created_at', `${currentMonth}-32`);
 
@@ -70,7 +70,7 @@ const UsageDashboardWidget = () => {
       const { count: channelsCount } = await supabase
         .from('youtube_channels')
         .select('*', { count: 'exact', head: true })
-        .eq('customer_id', customerData.id)
+        .eq('user_id', customerData.user_id)
         .eq('active_status', true);
 
       // Calculate billing period

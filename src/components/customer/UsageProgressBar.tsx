@@ -60,7 +60,7 @@ const UsageProgressBar: React.FC = () => {
       try {
         const { data: customerResult, error: customerError } = await supabase
           .from('customers')
-          .select(`id, plan, plan_id`)
+          .select(`id, plan, plan_id, user_id`)
           .eq('user_id', userData.user.id)
           .single();
         
@@ -70,7 +70,8 @@ const UsageProgressBar: React.FC = () => {
           customerData = {
             id: userData.user.id,
             plan: 'free',
-            plan_id: null
+            plan_id: null,
+            user_id: userData.user.id
           };
         } else {
           customerData = customerResult;
@@ -80,7 +81,8 @@ const UsageProgressBar: React.FC = () => {
         customerData = {
           id: userData.user.id,
           plan: 'free',
-          plan_id: null
+          plan_id: null,
+          user_id: userData.user.id
         };
       }
 
@@ -121,7 +123,7 @@ const UsageProgressBar: React.FC = () => {
         const { count: articlesResult, error: articlesError } = await supabase
           .from('articles')
           .select('*', { count: 'exact', head: true })
-          .eq('customer_id', customerData.id)
+          .eq('user_id', customerData.user_id)
           .gte('created_at', `${currentMonth}-01`)
           .lt('created_at', `${currentMonth}-32`);
 
@@ -142,7 +144,7 @@ const UsageProgressBar: React.FC = () => {
         const { count: channelsResult, error: channelsError } = await supabase
           .from('youtube_channels')
           .select('*', { count: 'exact', head: true })
-          .eq('customer_id', customerData.id)
+          .eq('user_id', customerData.user_id)
           .eq('active_status', true);
 
         if (channelsError) {

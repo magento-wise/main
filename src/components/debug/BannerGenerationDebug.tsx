@@ -38,16 +38,14 @@ export const BannerGenerationDebug: React.FC = () => {
       const { data: bannerSettings, error: bannerError } = await supabase
         .from('user_banner_settings')
         .select('*')
-        .eq('user_id', user.id)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .maybeSingle();
 
       // Step 3: Check banner prompts
       const { data: bannerPrompts, error: promptsError } = await supabase
         .from('banner_generation_prompts')
         .select('*')
-        .eq('user_id', user.id)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .eq('is_active', true)
         .order('updated_at', { ascending: false })
         .maybeSingle();
