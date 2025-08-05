@@ -26,6 +26,7 @@ import { HealthMonitorToggle } from '@/components/admin/HealthMonitorToggle';
 import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2, Play } from 'lucide-react';
 import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
+import { AdminAccessFixer } from '@/components/admin/AdminAccessFixer';
 
 
 const Admin = () => {
@@ -149,6 +150,8 @@ const Admin = () => {
 
           <TabsContent value="overview">
             <DashboardOverview />
+            {/* Admin Access Fixer - comprehensive solution */}
+            <AdminAccessFixer />
             {/* Direct Owner Access Fix - for resolving RLS issues */}
             <DirectOwnerAccessFix />
             {/* Fix Owner Access - for resolving RLS issues */}

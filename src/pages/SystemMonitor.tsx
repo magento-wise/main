@@ -16,6 +16,7 @@ import { QueueTab } from '@/components/system-monitor/QueueTab';
 import { ArticlesTab } from '@/components/system-monitor/ArticlesTab';
 import { ChannelsTab } from '@/components/system-monitor/ChannelsTab';
 import { SettingsTab } from '@/components/system-monitor/SettingsTab';
+import ReportsTab from '@/components/system-monitor/ReportsTab';
 import OwnerControls from '@/components/system-monitor/OwnerControls';
 import { SystemMonitorHeader } from '@/components/system-monitor/SystemMonitorHeader';
 
@@ -250,7 +251,7 @@ const SystemMonitor = () => {
 
           {/* Main Content */}
           <Tabs defaultValue="queue" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4 bg-white/10">
+            <TabsList className="grid w-full grid-cols-5 bg-white/10">
               <TabsTrigger value="queue" className="text-white data-[state=active]:bg-purple-600">
                 Content Queue ({queueData?.length || 0})
               </TabsTrigger>
@@ -259,6 +260,9 @@ const SystemMonitor = () => {
               </TabsTrigger>
               <TabsTrigger value="channels" className="text-white data-[state=active]:bg-purple-600">
                 YouTube Channels
+              </TabsTrigger>
+              <TabsTrigger value="reports" className="text-white data-[state=active]:bg-purple-600">
+                Reports
               </TabsTrigger>
               <TabsTrigger value="settings" className="text-white data-[state=active]:bg-purple-600">
                 Settings
@@ -279,6 +283,10 @@ const SystemMonitor = () => {
 
             <TabsContent value="channels">
               <ChannelsTab channelsData={channelsData} channelsLoading={channelsLoading} />
+            </TabsContent>
+
+            <TabsContent value="reports">
+              <ReportsTab />
             </TabsContent>
 
             <TabsContent value="settings">
