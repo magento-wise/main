@@ -22,7 +22,7 @@ const VideoCheckDashboard = () => {
 
       const { data: customer } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, user_id')
         .eq('user_id', user.id)
         .single();
 
@@ -31,7 +31,8 @@ const VideoCheckDashboard = () => {
       const { data: youtubeChannels } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
+        .eq('status', 'pending')
         .order('last_checked_at', { ascending: false });
 
       setChannels(youtubeChannels || []);

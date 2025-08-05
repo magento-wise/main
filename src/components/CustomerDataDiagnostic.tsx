@@ -48,11 +48,11 @@ const CustomerDataDiagnostic = () => {
           supabase
             .from('youtube_channels')
             .select('id', { count: 'exact', head: true })
-            .eq('customer_id', customer.id),
+            .eq('user_id', customer.user_id),
           supabase
             .from('articles')
             .select('id', { count: 'exact', head: true })
-            .eq('customer_id', customer.id)
+            .eq('user_id', customer.user_id)
         ]);
 
         customerDataWithCounts.push({

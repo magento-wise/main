@@ -7,26 +7,15 @@ import ChannelList from './channel/ChannelList';
 
 interface YouTubeChannel {
   id: string;
-  channel_url: string;
   channel_name: string;
   channel_id: string;
-  subscriber_count: number;
-  active_status: boolean;
-  articles_generated: number;
-  created_at: string;
   avatar_url?: string;
-  channel_title?: string;
+  subscriber_count?: number;
   video_count?: number;
-  avatar_extracted_at?: string;
-  processed_videos_count?: number;
-  last_processed_at?: string;
-  customer_id: string;
-  // New retry policy fields
-  monitoring_status?: 'active' | 'error' | 'disabled';
-  last_monitoring_error?: string;
-  next_retry_at?: string;
-  retry_attempts?: number;
-  last_error_alert_sent_at?: string;
+  active_status: boolean;
+  created_at: string;
+  updated_at: string;
+  user_id: string;
 }
 
 interface ChannelManagerProps {

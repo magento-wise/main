@@ -89,7 +89,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       // First, let's check what previews exist in the database
       const { data: allPreviews, error: allPreviewsError } = await supabase
         .from('article_previews')
-        .select('id, user_id, customer_id, status, created_at, video_title')
+        .select('id, user_id, status, created_at, video_title')
         .order('created_at', { ascending: false })
         .limit(10);
 
