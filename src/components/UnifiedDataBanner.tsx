@@ -10,7 +10,8 @@ import {
   TrendingUp,
   Users,
   Zap,
-  AlertTriangle
+  AlertTriangle,
+  RefreshCw
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -61,6 +62,22 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
     if (userId) {
       loadBannerData();
     }
+  }, [userId]);
+
+  // Refresh data when page is refreshed or component mounts
+  useEffect(() => {
+    const handlePageRefresh = () => {
+      if (userId) {
+        loadBannerData();
+      }
+    };
+
+    // Listen for page visibility changes (refresh)
+    document.addEventListener('visibilitychange', handlePageRefresh);
+    
+    return () => {
+      document.removeEventListener('visibilitychange', handlePageRefresh);
+    };
   }, [userId]);
 
   // Real-time clock update for countdown
@@ -144,21 +161,25 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
 
       const totalChannels = youtubeChannels?.length || 0;
 
-      // Calculate scan info
+      // Calculate scan info based on actual last scan time
       const lastScanTime = youtubeChannels?.[0]?.last_checked_at;
       let nextScanTime: Date | null = null;
       let timeRemaining = 0;
 
       if (lastScanTime) {
         const lastScan = new Date(lastScanTime);
+        // Calculate next scan based on last scan + frequency
         nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
         
+        // If next scan time is in the past, it means we're overdue for a scan
         if (nextScanTime <= currentTime) {
+          // Set next scan to now + frequency (immediate scan opportunity)
           nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
         }
         
         timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
       } else {
+        // No previous scan, set next scan to now + frequency
         nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
         timeRemaining = scanFrequencyMinutes * 60 * 1000;
       }
@@ -174,6 +195,14 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
       const lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : new Date();
       const timeSinceLastCheck = currentTime.getTime() - lastCheck.getTime();
       const isStale = timeSinceLastCheck > 10 * 60 * 1000; // 10 minutes
+
+      console.log('🔍 UnifiedDataBanner: Updated scan data:', {
+        lastScanTime,
+        nextScanTime: nextScanTime?.toISOString(),
+        timeRemaining: formatTime(timeRemaining),
+        scanFrequencyMinutes,
+        currentTime: currentTime.toISOString()
+      });
 
       setData({
         systemStatus: isStale ? 'warning' : 'healthy',
@@ -290,6 +319,16 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
               <span className="text-sm text-white">
                 Next Scan: {formatTime(data.timeRemaining)}
               </span>
+              <span className="text-xs text-gray-400">
+                (New Suggestions)
+              </span>
+              <button 
+                onClick={loadBannerData}
+                className="ml-2 p-1 hover:bg-gray-700/50 rounded transition-colors"
+                title="Refresh scan data"
+              >
+                <RefreshCw className="w-3 h-3 text-gray-400 hover:text-white" />
+              </button>
             </div>
           )}
         </div>
