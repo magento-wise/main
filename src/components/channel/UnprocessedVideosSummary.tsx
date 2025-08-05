@@ -72,6 +72,16 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
           return sum + (channel.video_count || 0);
         }, 0);
 
+        console.log('🔍 Video count calculation details:', {
+          userChannels: userChannels.map(ch => ({
+            channel_name: ch.channel_name,
+            video_count: ch.video_count,
+            channel_id: ch.channel_id
+          })),
+          totalVideos,
+          customerId
+        });
+
         // Calculate processed videos from article_previews table
         const { data: processedPreviews, error: processedError } = await supabase
           .from('article_previews')
@@ -84,6 +94,13 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
         }
 
         const totalProcessed = processedPreviews?.length || 0;
+
+        console.log('🔍 Processed videos calculation:', {
+          totalProcessed,
+          processedPreviewsSample: processedPreviews?.slice(0, 5).map(p => p.video_id),
+          totalVideos,
+          unprocessedVideos: Math.max(0, totalVideos - totalProcessed)
+        });
 
         // Calculate unprocessed videos (total - processed)
         unprocessedVideos = Math.max(0, totalVideos - totalProcessed);
@@ -155,6 +172,60 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
     });
   };
 
+  const handleRefreshChannelData = async () => {
+    setLoading(true);
+    try {
+      // Refresh channel data to get accurate video counts
+      const { data: userChannels, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('channel_id, channel_name, video_count')
+        .eq('user_id', customerId);
+
+      if (channelsError) {
+        throw channelsError;
+      }
+
+      if (userChannels && userChannels.length > 0) {
+        // Call the extract-youtube-channel function for each channel to refresh data
+        for (const channel of userChannels) {
+          try {
+            const { data, error } = await supabase.functions.invoke('extract-youtube-channel', {
+              body: {
+                channelUrl: `https://www.youtube.com/channel/${channel.channel_id}`,
+                channelId: channel.channel_id
+              }
+            });
+
+            if (error) {
+              console.error(`Error refreshing channel ${channel.channel_name}:`, error);
+            } else {
+              console.log(`✅ Refreshed channel ${channel.channel_name}:`, data);
+            }
+          } catch (error) {
+            console.error(`Error refreshing channel ${channel.channel_name}:`, error);
+          }
+        }
+      }
+
+      // Reload stats after refreshing channel data
+      await loadStats();
+      
+      toast({
+        title: "Channel data refreshed",
+        description: "Updated video counts from YouTube",
+      });
+    } catch (error: any) {
+      console.error('Error refreshing channel data:', error);
+      toast({
+        title: "Error refreshing channel data",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleProcessAllVideos = async () => {
     setLoading(true);
     try {
@@ -216,9 +287,20 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
             <Button
               variant="ghost"
               size="sm"
+              onClick={handleRefreshChannelData}
+              disabled={loading}
+              className="text-gray-400 hover:text-white"
+              title="Refresh channel data from YouTube"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleRefresh}
               disabled={loading}
               className="text-gray-400 hover:text-white"
+              title="Refresh stats"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
