@@ -163,7 +163,7 @@ const Users = () => {
             email: user.email || 'Unknown',
             full_name: user.full_name || 'Unknown',
             created_at: user.created_at || new Date().toISOString(),
-            plan: user.plan || 'free',
+            plan: userBillingPlan?.name || user.plan || 'Free', // Use billing plan name instead of enum
             plan_id: user.plan_id || null,
             articles_per_month: userBillingPlan?.max_articles_per_month || 50,
             youtube_channels_limit: userBillingPlan?.max_channels || 5,
@@ -206,7 +206,7 @@ const Users = () => {
       // Map billing plan names to valid enum values
       const mapPlanNameToEnum = (planName: string): string => {
         const name = planName.toLowerCase();
-        if (name.includes('free') || name.includes('basic')) return 'free';
+        if (name.includes('free') || name.includes('basic') || name.includes('starter')) return 'free';
         if (name.includes('premium') || name.includes('pro')) return 'premium';
         if (name.includes('ltd') || name.includes('limited')) return 'ltd';
         if (name.includes('unlimited') || name.includes('enterprise') || name.includes('agency') || name.includes('professional')) return 'premium';
@@ -288,6 +288,7 @@ const Users = () => {
       case 'unlimited admin':
         return 'destructive';
       case 'premium':
+      case 'pro':
         return 'default';
       case 'enterprise':
         return 'outline';
@@ -296,8 +297,11 @@ const Users = () => {
       case 'professional':
         return 'default';
       case 'free':
+      case 'starter':
+      case 'basic':
         return 'secondary';
       case 'ltd':
+      case 'limited':
         return 'outline';
       default:
         console.log('Unknown plan type:', plan);
@@ -417,13 +421,23 @@ const Users = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Plans</SelectItem>
-                <SelectItem value="free">Free</SelectItem>
-                <SelectItem value="premium">Premium</SelectItem>
-                <SelectItem value="professional">Professional</SelectItem>
-                <SelectItem value="agency">Agency</SelectItem>
-                <SelectItem value="enterprise">Enterprise</SelectItem>
-                <SelectItem value="unlimited">Unlimited</SelectItem>
-                <SelectItem value="unlimited admin">Unlimited Admin</SelectItem>
+                {billingPlans.length > 0 ? (
+                  billingPlans.map((plan) => (
+                    <SelectItem key={plan.id} value={plan.name}>
+                      {plan.name}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <>
+                    <SelectItem value="Free">Free</SelectItem>
+                    <SelectItem value="Starter">Starter</SelectItem>
+                    <SelectItem value="Pro">Pro</SelectItem>
+                    <SelectItem value="Premium">Premium</SelectItem>
+                    <SelectItem value="Agency">Agency</SelectItem>
+                    <SelectItem value="Enterprise">Enterprise</SelectItem>
+                    <SelectItem value="Unlimited">Unlimited</SelectItem>
+                  </>
+                )}
               </SelectContent>
             </Select>
             
