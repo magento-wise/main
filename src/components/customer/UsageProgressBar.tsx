@@ -66,24 +66,13 @@ const UsageProgressBar: React.FC = () => {
         
         if (customerError) {
           console.error('❌ UsageProgressBar: Customer error:', customerError);
-          // Use fallback customer data
-          customerData = {
-            id: userData.user.id,
-            plan: 'free',
-            plan_id: null,
-            user_id: userData.user.id
-          };
+          throw customerError;
         } else {
           customerData = customerResult;
         }
       } catch (error) {
         console.error('❌ UsageProgressBar: Customer query failed:', error);
-        customerData = {
-          id: userData.user.id,
-          plan: 'free',
-          plan_id: null,
-          user_id: userData.user.id
-        };
+        throw error;
       }
 
       console.log('✅ UsageProgressBar: Customer data:', customerData);
@@ -107,11 +96,9 @@ const UsageProgressBar: React.FC = () => {
           throw new Error('No limits data returned from RPC');
         }
       } catch (rpcError) {
-        console.error('❌ UsageProgressBar: RPC failed, using fallback limits:', rpcError);
-        // Fallback to default limits
-        const plan = customerData.plan || 'free';
-        limits = getDefaultLimits(plan);
-        console.log('🔄 UsageProgressBar: Using fallback limits:', limits);
+        console.error('❌ UsageProgressBar: RPC failed:', rpcError);
+        // Don't use hardcoded fallbacks - let the user see the error
+        throw new Error('Failed to load user limits from database');
       }
 
       // Count articles this month
@@ -194,17 +181,8 @@ const UsageProgressBar: React.FC = () => {
       console.error('❌ UsageProgressBar: Error loading usage data:', error);
       toast.error('Failed to load usage information');
       
-      // Set fallback data to prevent "Unable to load" message
-      setUsageData({
-        articlesUsed: 0,
-        articlesLimit: 10,
-        channelsUsed: 0,
-        channelsLimit: 2,
-        plan: 'free',
-        daysRemaining: 30,
-        estimatedMonthlyUsage: 0,
-        onTrackForLimit: true
-      });
+      // Don't set fallback data - let the error show
+      throw error;
     } finally {
       setLoading(false);
     }

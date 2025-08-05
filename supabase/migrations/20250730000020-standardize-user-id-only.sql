@@ -185,20 +185,20 @@ BEGIN
 
   -- Return calculated limits
   RETURN QUERY SELECT
-    COALESCE(plan_record.articles_per_month, 10) as articles_limit,
-    COALESCE(plan_record.youtube_channels_limit, 3) as channels_limit,
+    COALESCE(plan_record.max_articles_per_month, 10) as articles_limit,
+    COALESCE(plan_record.max_channels, 3) as channels_limit,
     period_start as current_period_start,
     period_end as current_period_end,
     (SELECT COUNT(*) FROM articles WHERE user_id = p_user_id AND created_at >= period_start) as articles_used_this_month,
     (SELECT COUNT(*) FROM youtube_channels WHERE user_id = p_user_id) as channels_used,
     CASE 
-      WHEN COALESCE(plan_record.articles_per_month, 10) > 0 
-      THEN (SELECT COUNT(*) FROM articles WHERE user_id = p_user_id AND created_at >= period_start)::numeric / COALESCE(plan_record.articles_per_month, 10)::numeric * 100
+      WHEN COALESCE(plan_record.max_articles_per_month, 10) > 0 
+      THEN (SELECT COUNT(*) FROM articles WHERE user_id = p_user_id AND created_at >= period_start)::numeric / COALESCE(plan_record.max_articles_per_month, 10)::numeric * 100
       ELSE 0 
     END as usage_percentage,
     EXTRACT(day FROM (period_end - current_date))::integer as days_remaining_in_period,
     (SELECT COUNT(*) FROM articles WHERE user_id = p_user_id AND created_at >= period_start) as estimated_monthly_usage,
-    (SELECT COUNT(*) FROM articles WHERE user_id = p_user_id AND created_at >= period_start) <= COALESCE(plan_record.articles_per_month, 10) as on_track_for_limit,
+    (SELECT COUNT(*) FROM articles WHERE user_id = p_user_id AND created_at >= period_start) <= COALESCE(plan_record.max_articles_per_month, 10) as on_track_for_limit,
     COALESCE(plan_record.name, 'free') as plan;
 END;
 $$;
