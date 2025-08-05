@@ -75,16 +75,18 @@ const Users = () => {
     try {
       setLoading(true);
       
-      // Load billing plans - temporarily disabled due to schema issues
-      // const { data: plansData, error: plansError } = await supabase
-      //   .from('billing_plans')
-      //   .select('*')
-      //   .order('price_usd', { ascending: true });
+      // Load billing plans
+      const { data: plansData, error: plansError } = await supabase
+        .from('billing_plans')
+        .select('*')
+        .order('price_usd', { ascending: true });
 
-      // if (plansError) throw plansError;
-      // setBillingPlans(plansData || []);
-      
-      setBillingPlans([]); // Set empty array for now
+      if (plansError) {
+        console.error('Error loading billing plans:', plansError);
+        setBillingPlans([]);
+      } else {
+        setBillingPlans(plansData || []);
+      }
 
       // Load users with their billing plan data
       const { data: usersData, error: usersError } = await supabase
@@ -146,6 +148,9 @@ const Users = () => {
             console.error('Error getting channels count for user:', userId, channelsError);
           }
 
+          // Get billing plan data for this user
+          const userBillingPlan = billingPlans.find(p => p.id === user.plan_id);
+          
           return {
             id: userId, // Use the resolved user ID
             email: user.email || 'Unknown',
@@ -153,8 +158,8 @@ const Users = () => {
             created_at: user.created_at || new Date().toISOString(),
             plan: user.plan || 'free',
             plan_id: user.plan_id || null,
-            articles_per_month: 50, // Default value
-            youtube_channels_limit: 5, // Default value
+            articles_per_month: userBillingPlan?.max_articles_per_month || 50,
+            youtube_channels_limit: userBillingPlan?.max_channels || 5,
             current_period_start: new Date().toISOString(),
             current_period_end: new Date().toISOString(),
             last_login: new Date().toISOString(),
@@ -176,35 +181,40 @@ const Users = () => {
 
   const updateUserPlan = async (userId: string, planId: string) => {
     try {
-      // Simple plan mapping since billing_plans table is disabled
-      const planMap: { [key: string]: { name: string; plan: string } } = {
-        'free': { name: 'Free', plan: 'free' },
-        'premium': { name: 'Premium', plan: 'premium' },
-        'unlimited': { name: 'Unlimited', plan: 'unlimited' },
-        'enterprise': { name: 'Enterprise', plan: 'enterprise' },
-        'agency': { name: 'Agency', plan: 'agency' },
-        'professional': { name: 'Professional', plan: 'professional' }
-      };
+      // Try to find the plan in billing plans first
+      let plan = billingPlans.find(p => p.id === planId);
+      
+      if (!plan) {
+        // Fallback to hardcoded plan mapping
+        const planMap: { [key: string]: { name: string; plan: string } } = {
+          'free': { name: 'Free', plan: 'free' },
+          'premium': { name: 'Premium', plan: 'premium' },
+          'unlimited': { name: 'Unlimited', plan: 'unlimited' },
+          'enterprise': { name: 'Enterprise', plan: 'enterprise' },
+          'agency': { name: 'Agency', plan: 'agency' },
+          'professional': { name: 'Professional', plan: 'professional' }
+        };
 
-      const plan = planMap[planId];
-      if (!plan) throw new Error('Plan not found');
+        plan = planMap[planId];
+        if (!plan) throw new Error('Plan not found');
+      }
 
-      console.log('Updating user plan:', { userId, planId, planName: plan.name });
+      console.log('Updating user plan:', { userId, planId, planName: plan.name || plan.plan });
 
       const { error } = await supabase
         .from('customers')
         .update({
           plan_id: planId,
-          plan: plan.plan
+          plan: plan.name?.toLowerCase() || plan.plan
         })
-        .eq('id', userId); // Use customer.id for updates
+        .eq('user_id', userId); // Use user_id for updates
 
       if (error) {
         console.error('Supabase error:', error);
         throw error;
       }
 
-      toast.success(`User plan updated to ${plan.name} successfully`);
+      toast.success(`User plan updated to ${plan.name || plan.plan} successfully`);
       setEditingUser(null);
       setSelectedPlan('');
       
@@ -498,12 +508,22 @@ const Users = () => {
                                   <SelectValue placeholder="Plan" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="free">Free</SelectItem>
-                                  <SelectItem value="premium">Premium</SelectItem>
-                                  <SelectItem value="unlimited">Unlimited</SelectItem>
-                                  <SelectItem value="enterprise">Enterprise</SelectItem>
-                                  <SelectItem value="agency">Agency</SelectItem>
-                                  <SelectItem value="professional">Professional</SelectItem>
+                                  {billingPlans.length > 0 ? (
+                                    billingPlans.map((plan) => (
+                                      <SelectItem key={plan.id} value={plan.id}>
+                                        {plan.name}
+                                      </SelectItem>
+                                    ))
+                                  ) : (
+                                    <>
+                                      <SelectItem value="free">Free</SelectItem>
+                                      <SelectItem value="premium">Premium</SelectItem>
+                                      <SelectItem value="unlimited">Unlimited</SelectItem>
+                                      <SelectItem value="enterprise">Enterprise</SelectItem>
+                                      <SelectItem value="agency">Agency</SelectItem>
+                                      <SelectItem value="professional">Professional</SelectItem>
+                                    </>
+                                  )}
                                 </SelectContent>
                               </Select>
                               <Button 
