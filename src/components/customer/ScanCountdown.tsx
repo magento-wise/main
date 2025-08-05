@@ -22,6 +22,7 @@ const ScanCountdown: React.FC<ScanCountdownProps> = ({ userId }) => {
 
   const loadScanData = async () => {
     try {
+      console.log('🔍 ScanCountdown: Loading scan data for userId:', userId);
       setLoading(true);
       
       // Get customer data and plan
@@ -78,6 +79,14 @@ const ScanCountdown: React.FC<ScanCountdownProps> = ({ userId }) => {
 
       const timeRemaining = Math.max(0, nextScanTime.getTime() - now.getTime());
 
+      console.log('🔍 ScanCountdown: Setting scan data:', {
+        scanFrequencyMinutes,
+        lastScanTime,
+        nextScanTime: nextScanTime.toISOString(),
+        timeRemaining,
+        isScanning: false
+      });
+      
       setScanData({
         scanFrequencyMinutes,
         lastScanTime,
@@ -88,6 +97,14 @@ const ScanCountdown: React.FC<ScanCountdownProps> = ({ userId }) => {
 
     } catch (error) {
       console.error('Error loading scan data:', error);
+      // Set a default scan data to prevent null return
+      setScanData({
+        scanFrequencyMinutes: 720,
+        lastScanTime: null,
+        nextScanTime: new Date(Date.now() + 720 * 60 * 1000),
+        timeRemaining: 720 * 60 * 1000,
+        isScanning: false
+      });
     } finally {
       setLoading(false);
     }
@@ -153,7 +170,16 @@ const ScanCountdown: React.FC<ScanCountdownProps> = ({ userId }) => {
   }
 
   if (!scanData) {
-    return null;
+    return (
+      <Card className="bg-gradient-to-r from-blue-900/20 to-purple-900/20 border-blue-500/30">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-center">
+            <Clock className="w-4 h-4 text-blue-400 mr-2" />
+            <span className="text-sm text-gray-300">No scan data available</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   const isOverdue = scanData.timeRemaining === 0;
