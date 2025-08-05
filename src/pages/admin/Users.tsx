@@ -94,13 +94,7 @@ const Users = () => {
           full_name,
           created_at,
           plan,
-          plan_id,
-          billing_plans (
-            name,
-            articles_per_month,
-            youtube_channels_limit,
-            price_usd
-          )
+          plan_id
         `)
         .order('created_at', { ascending: false });
 
@@ -110,6 +104,13 @@ const Users = () => {
       }
       
       console.log('Loaded users data:', usersData);
+      console.log('Number of users found:', usersData?.length || 0);
+      
+      if (!usersData || usersData.length === 0) {
+        console.log('No users found in customers table');
+        setUsers([]);
+        return;
+      }
 
       // Get usage data for each user
       const usersWithUsage = await Promise.all(
@@ -121,23 +122,28 @@ const Users = () => {
           
           // Get articles count for current month using user_id
           const currentMonth = new Date().toISOString().slice(0, 7);
-          const { count: articlesCount } = await supabase
+          const { count: articlesCount, error: articlesError } = await supabase
             .from('articles')
             .select('*', { count: 'exact', head: true })
             .eq('user_id', userId)
             .gte('created_at', `${currentMonth}-01`)
             .lt('created_at', `${currentMonth}-32`);
 
+          if (articlesError) {
+            console.error('Error getting articles count for user:', userId, articlesError);
+          }
+
           // Get YouTube channels count using user_id
-          const { count: channelsCount } = await supabase
+          const { count: channelsCount, error: channelsError } = await supabase
             .from('youtube_channels')
             .select('*', { count: 'exact', head: true })
             .eq('user_id', userId)
             .eq('active_status', true);
 
-          // Get billing plan data
-          const billingPlan = (user as any).billing_plans;
-          
+          if (channelsError) {
+            console.error('Error getting channels count for user:', userId, channelsError);
+          }
+
           return {
             id: userId, // Use the resolved user ID
             email: user.email || 'Unknown',
@@ -145,8 +151,8 @@ const Users = () => {
             created_at: user.created_at || new Date().toISOString(),
             plan: user.plan || 'free',
             plan_id: user.plan_id || null,
-            articles_per_month: billingPlan?.articles_per_month || 50,
-            youtube_channels_limit: billingPlan?.youtube_channels_limit || 5,
+            articles_per_month: 50, // Default value
+            youtube_channels_limit: 5, // Default value
             current_period_start: new Date().toISOString(),
             current_period_end: new Date().toISOString(),
             last_login: new Date().toISOString(),
