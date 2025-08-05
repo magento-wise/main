@@ -205,18 +205,57 @@ const UsageSummary: React.FC<UsageSummaryProps> = ({ userId }) => {
         </div>
 
         {/* Quick Stats */}
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/10">
-          <div className="flex items-center gap-1">
-            <span className="text-xs text-gray-400">Reset in</span>
-            <Badge variant="outline" className="text-xs bg-white/5 border-white/20">
-              {usageData.daysRemaining}d
-            </Badge>
+        <div className="space-y-2 mt-3 pt-3 border-t border-white/10">
+          {/* Articles Generated This Month */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-400">Generated this month</span>
+              <Badge variant="outline" className="text-xs bg-blue-500/20 border-blue-500/30 text-blue-300">
+                {usageData.articlesUsed} articles
+              </Badge>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-xs text-gray-400">Available</span>
+              <Badge variant="outline" className="text-xs bg-green-500/20 border-green-500/30 text-green-300">
+                {usageData.articlesLimit - usageData.articlesUsed} articles
+              </Badge>
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-xs text-gray-400">Available</span>
-            <Badge variant="outline" className="text-xs bg-green-500/20 border-green-500/30 text-green-300">
-              {usageData.articlesLimit - usageData.articlesUsed} articles
-            </Badge>
+
+          {/* Reset Info */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-400">Usage resets on</span>
+              <Badge variant="outline" className="text-xs bg-purple-500/20 border-purple-500/30 text-purple-300">
+                {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString('en-US', { 
+                  month: 'long', 
+                  day: 'numeric', 
+                  year: 'numeric' 
+                })}
+              </Badge>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-xs text-gray-400">Reset in</span>
+              <Badge variant="outline" className="text-xs bg-white/5 border-white/20">
+                {usageData.daysRemaining}d
+              </Badge>
+            </div>
+          </div>
+
+          {/* Tracking Info */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-400">Automatic tracking</span>
+              <Badge variant="outline" className="text-xs bg-green-500/20 border-green-500/30 text-green-300">
+                Active
+              </Badge>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-xs text-gray-400">View details</span>
+              <Badge variant="outline" className="text-xs bg-blue-500/20 border-blue-500/30 text-blue-300">
+                Below
+              </Badge>
+            </div>
           </div>
         </div>
       </CardContent>
