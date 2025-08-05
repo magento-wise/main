@@ -96,9 +96,36 @@ const UsageProgressBar: React.FC = () => {
           throw new Error('No limits data returned from RPC');
         }
       } catch (rpcError) {
-        console.error('❌ UsageProgressBar: RPC failed:', rpcError);
-        // Don't use hardcoded fallbacks - let the user see the error
-        throw new Error('Failed to load user limits from database');
+        console.error('❌ UsageProgressBar: RPC failed, trying direct billing plan query:', rpcError);
+        
+        // Fallback: Query billing plans directly
+        try {
+          console.log('🔍 UsageProgressBar: Querying billing plans directly...');
+          const { data: billingPlan, error: planError } = await supabase
+            .from('billing_plans')
+            .select('max_articles_per_month, max_channels, name')
+            .eq('id', customerData.plan_id)
+            .single();
+          
+          if (planError) {
+            console.error('❌ UsageProgressBar: Billing plan query failed:', planError);
+            throw planError;
+          }
+          
+          if (billingPlan) {
+            limits = {
+              articles_limit: billingPlan.max_articles_per_month || 0,
+              channels_limit: billingPlan.max_channels || 0,
+              plan: billingPlan.name || 'unknown'
+            };
+            console.log('✅ UsageProgressBar: Using direct billing plan limits:', limits);
+          } else {
+            throw new Error('No billing plan found');
+          }
+        } catch (directError) {
+          console.error('❌ UsageProgressBar: Direct billing plan query also failed:', directError);
+          throw new Error('Failed to load user limits from database');
+        }
       }
 
       // Count articles this month
