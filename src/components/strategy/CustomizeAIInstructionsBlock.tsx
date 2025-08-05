@@ -44,7 +44,7 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
           .from('user_prompt_overrides')
           .select('id, custom_prompt_content, created_at, updated_at, metadata')
           .eq('user_id', userId)
-          .eq('customer_id', customerId)
+          .eq('user_id', customerId)
           .eq('prompt_type', 'content_generation')
           .order('created_at', { ascending: false })
           .limit(10);
@@ -163,7 +163,7 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
         .from('user_prompt_overrides')
         .insert({
           user_id: userId,
-          customer_id: customerId,
+          user_id: customerId,
           prompt_type: 'content_generation',
           prompt_name: uniquePromptName,
           custom_prompt_content: newInstructionContent,

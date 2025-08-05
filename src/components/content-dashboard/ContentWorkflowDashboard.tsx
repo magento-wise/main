@@ -240,7 +240,7 @@ const ContentWorkflowDashboard = () => {
       const result = await ApprovalService.approvePreview({
         previewId,
         userId: currentUser.id,        // ✅ This is the user_id
-        customerId: customer.id,       // ✅ This is the customer_id (from customers table)
+        customerId: customer.user_id,  // ✅ This is the user_id (from customers table)
         autoGenerate: true
       });
       
@@ -335,7 +335,7 @@ const ContentWorkflowDashboard = () => {
       const { data, error } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           user_id: user!.id,
-          customer_id: customer.id,
+          user_id: customer.user_id,
           article_id: articleId
         }
       });
