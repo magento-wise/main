@@ -170,13 +170,13 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       }
 
       // Step 2.5: Check plan limits before adding channel
-      const { data: customerData } = await supabase
+      const { data: customerLimitData } = await supabase
         .from('customers')
         .select('plan_id')
         .eq('user_id', customerId)
         .single();
 
-      if (customerData?.plan_id) {
+      if (customerLimitData?.plan_id) {
         // Get current channel count
         const { count: currentChannels } = await supabase
           .from('youtube_channels')
@@ -187,13 +187,13 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         const { data: planData } = await supabase
           .from('billing_plans')
           .select('max_channels')
-          .eq('id', customerData.plan_id)
+          .eq('id', customerLimitData.plan_id)
           .single();
 
         console.log('🔍 Limit Check Debug:', {
           currentChannels,
           maxChannels: planData?.max_channels,
-          planId: customerData.plan_id,
+          planId: customerLimitData.plan_id,
           customerId
         });
 
