@@ -25,7 +25,7 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
       const { data: articlesData, error: articlesError } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .order('created_at', { ascending: false });
 
       if (articlesError) throw articlesError;

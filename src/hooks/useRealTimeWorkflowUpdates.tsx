@@ -41,7 +41,7 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
             .eq('user_id', userId)
             .single()
             .then(({ data: customer }) => {
-              if (customer && payload.new?.customer_id === customer.id) {
+              if (customer && payload.new?.user_id === customer.user_id) {
                 console.log('🔄 DEBUGGING: Article update belongs to user, triggering refresh');
                 onUpdate();
               } else {
@@ -127,7 +127,7 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
             .eq('user_id', userId)
             .single()
             .then(({ data: customer }) => {
-              if (customer && payload.new?.customer_id === customer.id) {
+              if (customer && payload.new?.user_id === customer.user_id) {
                 // Only trigger update for completion events to avoid too many refreshes
                 if (payload.new?.event_type?.includes('completed') || payload.new?.event_type?.includes('failed')) {
                   console.log('🔄 DEBUGGING: Processing event belongs to user and is completion/failure, triggering refresh');
