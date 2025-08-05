@@ -486,7 +486,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.log('📊 Total previews in table:', totalPreviewsCount);
       }
       
-      // Try both user_id and customer_id to see which one works
+      // Use user_id (new structure)
       let previews: any[] | null = null;
       let previewsError: any = null;
       
@@ -552,7 +552,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.log('📊 Total articles in table:', totalArticlesCount);
       }
       
-      // Try both customer_id and user_id to see which one works
+      // Use user_id (new structure)
       let articles: any[] | null = null;
       let articlesError: any = null;
       
