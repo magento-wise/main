@@ -155,17 +155,18 @@ const DeveloperModeToggle: React.FC = () => {
         background: rgba(0, 0, 0, 0.85) !important;
         color: #00ff41 !important;
         font-family: 'Courier New', monospace !important;
-        font-size: 9px !important;
-        padding: 1px 4px !important;
-        border-radius: 3px !important;
+        font-size: 12px !important;
+        padding: 3px 6px !important;
+        border-radius: 4px !important;
         z-index: 9998 !important;
         pointer-events: none !important;
         white-space: nowrap !important;
-        max-width: 120px !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        max-width: 200px !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
         border: 1px solid rgba(0, 255, 65, 0.5) !important;
-        line-height: 1.2 !important;
+        line-height: 1.3 !important;
+        font-weight: 500 !important;
       }
       
       .dev-debug-panel {
@@ -175,15 +176,15 @@ const DeveloperModeToggle: React.FC = () => {
         background: rgba(0, 0, 0, 0.9) !important;
         color: #e0e0e0 !important;
         font-family: 'Courier New', monospace !important;
-        font-size: 10px !important;
-        padding: 4px !important;
+        font-size: 13px !important;
+        padding: 6px !important;
         border-radius: 4px !important;
         z-index: 9997 !important;
         border: 1px solid rgba(100, 100, 100, 0.5) !important;
-        max-width: 200px !important;
-        max-height: 150px !important;
+        max-width: 300px !important;
+        max-height: 200px !important;
         overflow-y: auto !important;
-        opacity: 0.7 !important;
+        opacity: 0.8 !important;
         transition: opacity 0.2s !important;
       }
       
@@ -195,9 +196,11 @@ const DeveloperModeToggle: React.FC = () => {
         cursor: pointer !important;
         pointer-events: auto !important;
         background: rgba(0, 100, 200, 0.8) !important;
-        padding: 2px 4px !important;
-        border-radius: 2px !important;
-        margin-bottom: 2px !important;
+        padding: 4px 6px !important;
+        border-radius: 3px !important;
+        margin-bottom: 4px !important;
+        font-size: 13px !important;
+        font-weight: 500 !important;
       }
       
       .dev-debug-content {
@@ -216,12 +219,13 @@ const DeveloperModeToggle: React.FC = () => {
         background: rgba(0, 0, 0, 0.9) !important;
         color: #00ff41 !important;
         font-family: 'Courier New', monospace !important;
-        font-size: 11px !important;
-        padding: 8px !important;
+        font-size: 14px !important;
+        padding: 10px !important;
         border-radius: 6px !important;
         z-index: 9999 !important;
         border: 1px solid rgba(0, 255, 65, 0.5) !important;
-        min-width: 200px !important;
+        min-width: 250px !important;
+        font-weight: 500 !important;
       }
     `;
     
@@ -391,15 +395,15 @@ const DeveloperModeToggle: React.FC = () => {
         🔍 ${debugInfo.name}
       </div>
       <div class="dev-debug-content">
-        <div><strong>Props:</strong></div>
-        <pre>${JSON.stringify(debugInfo.props, null, 1)}</pre>
-        <div><strong>State:</strong></div>
-        <pre>${JSON.stringify(debugInfo.state, null, 1)}</pre>
-        <div><strong>Flags:</strong></div>
-        <pre>${JSON.stringify(debugInfo.flags, null, 1)}</pre>
-        <div><strong>Meta:</strong></div>
-        <pre>${JSON.stringify(debugInfo.metadata, null, 1)}</pre>
-        <button onclick="navigator.clipboard.writeText('${JSON.stringify(debugInfo, null, 2).replace(/'/g, "\\'")}').then(() => this.textContent = 'Copied!').then(() => setTimeout(() => this.textContent = 'Copy JSON', 1000))" style="margin-top: 4px; padding: 2px 4px; font-size: 8px; background: rgba(0,100,200,0.8); color: white; border: none; border-radius: 2px; cursor: pointer;">Copy JSON</button>
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;"><strong>Props:</strong></div>
+        <pre style="font-size: 11px; margin: 2px 0;">${JSON.stringify(debugInfo.props, null, 1)}</pre>
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;"><strong>State:</strong></div>
+        <pre style="font-size: 11px; margin: 2px 0;">${JSON.stringify(debugInfo.state, null, 1)}</pre>
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;"><strong>Flags:</strong></div>
+        <pre style="font-size: 11px; margin: 2px 0;">${JSON.stringify(debugInfo.flags, null, 1)}</pre>
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px;"><strong>Meta:</strong></div>
+        <pre style="font-size: 11px; margin: 2px 0;">${JSON.stringify(debugInfo.metadata, null, 1)}</pre>
+        <button onclick="navigator.clipboard.writeText('${JSON.stringify(debugInfo, null, 2).replace(/'/g, "\\'")}').then(() => this.textContent = 'Copied!').then(() => setTimeout(() => this.textContent = 'Copy JSON', 1000))" style="margin-top: 6px; padding: 4px 8px; font-size: 11px; background: rgba(0,100,200,0.8); color: white; border: none; border-radius: 3px; cursor: pointer;">Copy JSON</button>
       </div>
     `;
     
@@ -417,11 +421,11 @@ const DeveloperModeToggle: React.FC = () => {
     const appVersion = 'dev-build-' + Date.now().toString().slice(-6);
     
     tray.innerHTML = `
-      <div><strong>🛠 Developer Mode</strong></div>
-      <div>Page: ${currentPage}</div>
-      <div>User: ${user?.email}</div>
-      <div>Build: ${appVersion}</div>
-      <div>Elements: ${document.querySelectorAll('.dev-enhanced').length}</div>
+      <div style="font-size: 16px; font-weight: 600; margin-bottom: 6px;"><strong>🛠 Developer Mode</strong></div>
+      <div style="font-size: 14px; margin: 2px 0;">Page: ${currentPage}</div>
+      <div style="font-size: 14px; margin: 2px 0;">User: ${user?.email}</div>
+      <div style="font-size: 14px; margin: 2px 0;">Build: ${appVersion}</div>
+      <div style="font-size: 14px; margin: 2px 0;">Elements: ${document.querySelectorAll('.dev-enhanced').length}</div>
     `;
     
     document.body.appendChild(tray);
@@ -499,12 +503,12 @@ const DeveloperModeToggle: React.FC = () => {
             onCheckedChange={handleToggle}
           />
           <div className="flex-1">
-            <div className="text-xs text-gray-400">Enhanced debugging</div>
-            <div className="text-xs text-green-500">
+            <div className="text-sm text-gray-400">Enhanced debugging</div>
+            <div className="text-sm text-green-500">
               {navigator.platform.toUpperCase().indexOf('MAC') >= 0 ? 'Cmd+`' : 'Ctrl+`'} to toggle
             </div>
           </div>
-          <Badge variant="outline" className={`text-xs ${
+          <Badge variant="outline" className={`text-sm ${
             isEnabled 
               ? 'bg-green-900/20 text-green-400 border-green-500/30' 
               : 'bg-gray-800/20 text-gray-400 border-gray-600/30'
@@ -515,7 +519,7 @@ const DeveloperModeToggle: React.FC = () => {
 
         {isEnabled && (
           <div className="space-y-2 pt-2 border-t border-gray-700">
-            <div className="text-xs text-gray-500">
+            <div className="text-sm text-gray-500">
               • Blinking borders (8s cycle)<br/>
               • Component debug panels<br/>
               • State & props inspection<br/>
@@ -525,13 +529,13 @@ const DeveloperModeToggle: React.FC = () => {
             <div className="flex space-x-1">
               <button
                 onClick={exportDevMap}
-                className="flex-1 text-xs bg-gray-800/50 hover:bg-gray-700/50 text-gray-300 px-2 py-1 rounded border border-gray-600/50"
+                className="flex-1 text-sm bg-gray-800/50 hover:bg-gray-700/50 text-gray-300 px-3 py-2 rounded border border-gray-600/50"
               >
                 Export Debug JSON
               </button>
               <button
                 onClick={() => window.location.reload()}
-                className="flex-1 text-xs bg-blue-800/50 hover:bg-blue-700/50 text-blue-300 px-2 py-1 rounded border border-blue-600/50"
+                className="flex-1 text-sm bg-blue-800/50 hover:bg-blue-700/50 text-blue-300 px-3 py-2 rounded border border-blue-600/50"
               >
                 Refresh View
               </button>
@@ -539,7 +543,7 @@ const DeveloperModeToggle: React.FC = () => {
           </div>
         )}
 
-        <div className="text-xs text-gray-500 mt-2 text-center">
+        <div className="text-sm text-gray-500 mt-2 text-center">
           yacov@ygl.co.il only
         </div>
       </div>
