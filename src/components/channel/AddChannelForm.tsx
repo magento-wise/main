@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from '@/hooks/use-toast';
 import { Loader2, Plus, Youtube, CheckCircle, XCircle, HelpCircle } from 'lucide-react';
 import ChannelHelp from './ChannelHelp';
@@ -320,8 +321,36 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
           <p className="text-sm lg:text-base text-gray-400">
             You can enter a Channel ID (24 characters starting with "UC") or any YouTube channel URL like @channelname or /channel/UC...
           </p>
-          <p className="text-sm lg:text-base text-green-400">
+          <p className="text-sm lg:text-base text-green-400 flex items-center">
             ✓ Click "Add Channel" and we'll automatically validate and add it for you
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-auto p-1 text-green-400 hover:text-green-300 ml-1">
+                  <HelpCircle className="w-3 h-3" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 bg-white border border-gray-200 shadow-lg">
+                <div className="space-y-3">
+                  <h4 className="font-medium text-gray-900">How to find your YouTube Channel ID</h4>
+                  <p className="text-sm text-gray-600">
+                    Follow the steps shown in this guide:
+                  </p>
+                  <div className="bg-gray-50 rounded-lg p-3">
+                    <video 
+                      src="/how-to-find-channel-id.mp4"
+                      controls
+                      className="w-full rounded"
+                      style={{ maxHeight: '200px' }}
+                    >
+                      Your browser does not support the video tag.
+                    </video>
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    Channel IDs start with "UC" and are 24 characters long
+                  </p>
+                </div>
+              </PopoverContent>
+            </Popover>
           </p>
         </div>
       </div>
