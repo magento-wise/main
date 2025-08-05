@@ -577,7 +577,7 @@ const AuthorityDashboard = () => {
       const {
         data: channels,
         error: findError
-      } = await supabase.from('youtube_channels').select('id, channel_name').eq('channel_name', channelName).eq('customer_id', customerId);
+              } = await supabase.from('youtube_channels').select('id, channel_name').eq('channel_name', channelName).eq('user_id', customerId);
       if (findError) throw findError;
       if (!channels || channels.length === 0) {
         throw new Error(`Channel "${channelName}" not found in your account`);
