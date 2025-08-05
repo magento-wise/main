@@ -218,10 +218,23 @@ export const fetchUserReportsAlternative = async (
     const userIds = customers.map(customer => customer.user_id);
 
     // Fetch YouTube channels for these users
-    const { data: channels } = await supabase
+    const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
       .select('user_id, channel_name, subscriber_count, active_status')
       .in('user_id', userIds);
+
+    if (channelsError) {
+      console.error('Error fetching channels:', channelsError);
+    }
+
+    console.log('Fetched channels data:', {
+      total_channels: channels?.length || 0,
+      user_ids_requested: userIds.length,
+      channels_by_user: channels?.reduce((acc, ch) => {
+        acc[ch.user_id] = (acc[ch.user_id] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>)
+    });
 
     // Fetch article counts for these users
     const { data: articleCounts } = await supabase
@@ -248,13 +261,19 @@ export const fetchUserReportsAlternative = async (
     const transformedData: UserReportData[] = customers.map(customer => {
       const userChannels = channelMap.get(customer.user_id) || [];
       const totalSubscribers = userChannels.reduce((sum, channel) => sum + (channel.subscriber_count || 0), 0);
-      const channelNames = userChannels.map(ch => ch.channel_name).join(', ') || 'No channels';
+      
+      // Debug logging
+      console.log(`User ${customer.full_name} (${customer.email}):`, {
+        user_id: customer.user_id,
+        channels_found: userChannels.length,
+        channel_names: userChannels.map(ch => ch.channel_name)
+      });
       
       return {
         user_id: customer.user_id,
         user_name: customer.full_name || 'Unknown User',
         email: customer.email || 'No email',
-        youtube_channel: `${userChannels.length} channels`, // Show count instead of single channel
+        youtube_channel: userChannels.length > 0 ? `${userChannels.length} channel${userChannels.length > 1 ? 's' : ''}` : 'No channels',
         subscriber_count: totalSubscribers, // Total across all channels
         content_generated: articleCountMap.get(customer.user_id) || 0,
         last_active: customer.updated_at || customer.created_at,
