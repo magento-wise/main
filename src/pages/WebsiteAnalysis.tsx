@@ -51,7 +51,7 @@ const WebsiteAnalysis = () => {
       const { data: existingChannels } = await supabase
         .from('youtube_channels')
         .select('channel_id')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .eq('channel_id', channelId);
 
       if (existingChannels && existingChannels.length > 0) {
@@ -64,7 +64,7 @@ const WebsiteAnalysis = () => {
       const { error } = await supabase
         .from('youtube_channels')
         .insert({
-          customer_id: customer.id,
+          user_id: customer.user_id,
           channel_url: channelUrl,
           channel_id: channelId,
           channel_name: channelName,

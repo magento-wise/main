@@ -573,11 +573,11 @@ const AuthorityDashboard = () => {
     }
     setRemovingChannel(channelName);
     try {
-      // Step 1: Find the channel by name and customer_id
+      // Step 1: Find the channel by name and user_id
       const {
         data: channels,
         error: findError
-      } = await supabase.from('youtube_channels').select('id, channel_name').eq('channel_name', channelName).eq('customer_id', customerId);
+      } = await supabase.from('youtube_channels').select('id, channel_name').eq('channel_name', channelName).eq('user_id', customerId);
       if (findError) throw findError;
       if (!channels || channels.length === 0) {
         throw new Error(`Channel "${channelName}" not found in your account`);
@@ -684,12 +684,12 @@ const AuthorityDashboard = () => {
           throw new Error('User not authenticated');
         }
         
-        // Get customer_id from article
-        const { data: articleData } = await supabase
-          .from('articles')
-          .select('customer_id')
-          .eq('id', articleId)
-          .single();
+              // Get user_id from article
+      const { data: articleData } = await supabase
+        .from('articles')
+        .select('user_id')
+        .eq('id', articleId)
+        .single();
         
         if (!articleData) {
           throw new Error('Article not found');
@@ -698,7 +698,7 @@ const AuthorityDashboard = () => {
         const result = await ApprovalService.approvePreview({
           previewId: articleId,
           userId: user.id,
-          customerId: articleData.customer_id,
+          customerId: articleData.user_id,
           autoGenerate: true
         });
         
@@ -1046,7 +1046,7 @@ const AuthorityDashboard = () => {
       // Get customer's WordPress credentials
       const {
         data: customer
-      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('id', article.customer_id).single();
+      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('user_id', article.user_id).single();
       if (!customer?.wordpress_url) {
         toast({
           title: "WordPress not configured",
@@ -1197,10 +1197,10 @@ const AuthorityDashboard = () => {
         throw new Error('User not authenticated');
       }
       
-      // Get customer_id from item
+      // Get user_id from item
       const { data: previewData } = await supabase
         .from('article_previews')
-        .select('customer_id')
+        .select('user_id')
         .eq('id', itemId)
         .single();
       
@@ -1211,7 +1211,7 @@ const AuthorityDashboard = () => {
       const result = await ApprovalService.approvePreview({
         previewId: itemId,
         userId: user.id,
-        customerId: previewData.customer_id,
+        customerId: previewData.user_id,
         autoGenerate: true
       });
       

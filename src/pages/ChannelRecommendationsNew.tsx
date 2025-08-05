@@ -1066,7 +1066,7 @@ const SmartYouTubeRecommendations = () => {
                             const { error } = await supabase
                               .from('youtube_channels')
                               .insert({
-                                customer_id: customer.id,
+                                user_id: customer.user_id,
                                 channel_name: channel.name,
                                 channel_id: channel.channelId || '',
                                 channel_url: channel.channel_url || `https://www.youtube.com/channel/${channel.channelId}`,
@@ -1187,7 +1187,7 @@ const SmartYouTubeRecommendations = () => {
 
                           // Insert all selected channels
                           const channelsToInsert = selectedChannelsList.map(channel => ({
-                            customer_id: customer.id,
+                            user_id: customer.user_id,
                             channel_name: channel.name,
                             channel_id: channel.channelId || '',
                             channel_url: channel.channel_url || `https://www.youtube.com/channel/${channel.channelId}`,

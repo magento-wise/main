@@ -104,17 +104,17 @@ const Dashboard = () => {
               supabase
                 .from('articles')
                 .select('status, created_at, published_at')
-                .eq('customer_id', customer.id),
+                .eq('user_id', customer.user_id),
               supabase
                 .from('articles')
                 .select('published_at')
-                .eq('customer_id', customer.id)
+                .eq('user_id', customer.user_id)
                 .eq('status', 'published')
                 .order('published_at', { ascending: false }),
               supabase
                 .from('youtube_channels')
                 .select('id')
-                .eq('customer_id', customer.id),
+                .eq('user_id', customer.user_id),
               supabase
                 .from('article_previews')
                 .select('id')
