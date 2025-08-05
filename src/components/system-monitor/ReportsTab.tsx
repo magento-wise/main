@@ -5,11 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Search, Filter, Download, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { Loader2, Search, Filter, Download, ChevronUp, ChevronDown, ChevronsUpDown, ChevronRight } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { 
   fetchUserReportsAlternative, 
   UserReportData, 
+  YouTubeChannelData,
   ReportsFilters, 
   ReportsPagination, 
   ReportsSort 
@@ -23,6 +24,7 @@ const ReportsTab: React.FC<ReportsTabProps> = () => {
   const [pagination, setPagination] = useState<ReportsPagination>({ page: 1, limit: 50 });
   const [sort, setSort] = useState<ReportsSort>({ column: 'last_active', direction: 'desc' });
   const [searchTerm, setSearchTerm] = useState('');
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
   // Debounced search
   useEffect(() => {
@@ -82,6 +84,17 @@ const ReportsTab: React.FC<ReportsTabProps> = () => {
 
   const handleLimitChange = (newLimit: number) => {
     setPagination({ page: 1, limit: newLimit });
+  };
+
+  // Handle row expansion
+  const toggleRowExpansion = (userId: string) => {
+    const newExpanded = new Set(expandedRows);
+    if (newExpanded.has(userId)) {
+      newExpanded.delete(userId);
+    } else {
+      newExpanded.add(userId);
+    }
+    setExpandedRows(newExpanded);
   };
 
   // Export functionality
@@ -401,32 +414,93 @@ const ReportsTab: React.FC<ReportsTabProps> = () => {
                   </thead>
                   <tbody>
                     {reportsData.data.map((user, index) => (
-                      <tr 
-                        key={user.user_id} 
-                        className={`border-b border-white/5 hover:bg-white/5 transition-colors ${
-                          index % 2 === 0 ? 'bg-white/2' : ''
-                        }`}
-                      >
-                        <td className="px-4 py-3 text-white font-medium">{user.user_name}</td>
-                        <td className="px-4 py-3 text-gray-300 font-mono text-sm">{user.user_id.slice(0, 8)}...</td>
-                        <td className="px-4 py-3 text-gray-300">{user.email}</td>
-                        <td className="px-4 py-3 text-gray-300 max-w-xs truncate">{user.youtube_channel}</td>
-                        <td className="px-4 py-3 text-white">{formatNumber(user.subscriber_count)}</td>
-                        <td className="px-4 py-3 text-white">{formatNumber(user.content_generated)}</td>
-                        <td className="px-4 py-3 text-gray-300">{formatDate(user.last_active)}</td>
-                        <td className="px-4 py-3">
-                          <Badge className={getPlanColor(user.plan_type)}>
-                            {user.plan_type}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3">
-                          <Badge className={getStatusColor(user.status)}>
-                            {user.status}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3 text-gray-300">{formatDate(user.created_date)}</td>
-                        <td className="px-4 py-3 text-white">{formatNumber(user.total_usage)}</td>
-                      </tr>
+                      <React.Fragment key={user.user_id}>
+                        {/* Main user row */}
+                        <tr 
+                          className={`border-b border-white/5 hover:bg-white/5 transition-colors ${
+                            index % 2 === 0 ? 'bg-white/2' : ''
+                          }`}
+                        >
+                          <td className="px-4 py-3 text-white font-medium">
+                            <div className="flex items-center">
+                              {user.channels && user.channels.length > 1 && (
+                                <button
+                                  onClick={() => toggleRowExpansion(user.user_id)}
+                                  className="mr-2 p-1 hover:bg-white/10 rounded transition-colors"
+                                >
+                                  {expandedRows.has(user.user_id) ? (
+                                    <ChevronDown className="w-4 h-4 text-gray-400" />
+                                  ) : (
+                                    <ChevronRight className="w-4 h-4 text-gray-400" />
+                                  )}
+                                </button>
+                              )}
+                              {user.user_name}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-gray-300 font-mono text-sm">{user.user_id.slice(0, 8)}...</td>
+                          <td className="px-4 py-3 text-gray-300">{user.email}</td>
+                          <td className="px-4 py-3 text-gray-300">
+                            <div className="flex items-center">
+                              <span>{user.youtube_channel}</span>
+                              {user.channels && user.channels.length > 1 && (
+                                <Badge className="ml-2 bg-blue-500/20 text-blue-400 border-blue-500/30 text-xs">
+                                  {user.channels.length}
+                                </Badge>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-white">{formatNumber(user.subscriber_count)}</td>
+                          <td className="px-4 py-3 text-white">{formatNumber(user.content_generated)}</td>
+                          <td className="px-4 py-3 text-gray-300">{formatDate(user.last_active)}</td>
+                          <td className="px-4 py-3">
+                            <Badge className={getPlanColor(user.plan_type)}>
+                              {user.plan_type}
+                            </Badge>
+                          </td>
+                          <td className="px-4 py-3">
+                            <Badge className={getStatusColor(user.status)}>
+                              {user.status}
+                            </Badge>
+                          </td>
+                          <td className="px-4 py-3 text-gray-300">{formatDate(user.created_date)}</td>
+                          <td className="px-4 py-3 text-white">{formatNumber(user.total_usage)}</td>
+                        </tr>
+
+                        {/* Expanded channels rows */}
+                        {expandedRows.has(user.user_id) && user.channels && user.channels.map((channel, channelIndex) => (
+                          <tr 
+                            key={`${user.user_id}-channel-${channelIndex}`}
+                            className="bg-white/3 border-b border-white/5"
+                          >
+                            <td className="px-4 py-2 text-gray-400 text-sm pl-12">
+                              <div className="flex items-center">
+                                <div className="w-2 h-2 bg-purple-400 rounded-full mr-2"></div>
+                                Channel {channelIndex + 1}
+                              </div>
+                            </td>
+                            <td className="px-4 py-2 text-gray-500 text-sm">-</td>
+                            <td className="px-4 py-2 text-gray-500 text-sm">-</td>
+                            <td className="px-4 py-2 text-gray-300 text-sm font-medium">
+                              {channel.channel_name}
+                              {!channel.active_status && (
+                                <Badge className="ml-2 bg-red-500/20 text-red-400 border-red-500/30 text-xs">
+                                  Inactive
+                                </Badge>
+                              )}
+                            </td>
+                            <td className="px-4 py-2 text-gray-300 text-sm">
+                              {formatNumber(channel.subscriber_count || 0)}
+                            </td>
+                            <td className="px-4 py-2 text-gray-500 text-sm">-</td>
+                            <td className="px-4 py-2 text-gray-500 text-sm">-</td>
+                            <td className="px-4 py-2 text-gray-500 text-sm">-</td>
+                            <td className="px-4 py-2 text-gray-500 text-sm">-</td>
+                            <td className="px-4 py-2 text-gray-500 text-sm">-</td>
+                            <td className="px-4 py-2 text-gray-500 text-sm">-</td>
+                          </tr>
+                        ))}
+                      </React.Fragment>
                     ))}
                   </tbody>
                 </table>

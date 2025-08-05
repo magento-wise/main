@@ -1,5 +1,12 @@
 import { supabase } from '@/integrations/supabase/client';
 
+export interface YouTubeChannelData {
+  user_id: string;
+  channel_name: string;
+  subscriber_count: number;
+  active_status: boolean;
+}
+
 export interface UserReportData {
   user_id: string;
   user_name: string;
@@ -12,6 +19,7 @@ export interface UserReportData {
   status: string;
   created_date: string;
   total_usage: number;
+  channels?: YouTubeChannelData[]; // Optional array of all user's channels
 }
 
 export interface ReportsFilters {
@@ -212,7 +220,7 @@ export const fetchUserReportsAlternative = async (
     // Fetch YouTube channels for these users
     const { data: channels } = await supabase
       .from('youtube_channels')
-      .select('user_id, channel_name, subscriber_count')
+      .select('user_id, channel_name, subscriber_count, active_status')
       .in('user_id', userIds);
 
     // Fetch article counts for these users
@@ -236,23 +244,25 @@ export const fetchUserReportsAlternative = async (
       articleCountMap.set(article.user_id, count + 1);
     });
 
-    // Transform the data
+    // Transform the data - now includes all channels
     const transformedData: UserReportData[] = customers.map(customer => {
       const userChannels = channelMap.get(customer.user_id) || [];
-      const primaryChannel = userChannels[0];
+      const totalSubscribers = userChannels.reduce((sum, channel) => sum + (channel.subscriber_count || 0), 0);
+      const channelNames = userChannels.map(ch => ch.channel_name).join(', ') || 'No channels';
       
       return {
         user_id: customer.user_id,
         user_name: customer.full_name || 'Unknown User',
         email: customer.email || 'No email',
-        youtube_channel: primaryChannel?.channel_name || 'No channel',
-        subscriber_count: primaryChannel?.subscriber_count || 0,
+        youtube_channel: `${userChannels.length} channels`, // Show count instead of single channel
+        subscriber_count: totalSubscribers, // Total across all channels
         content_generated: articleCountMap.get(customer.user_id) || 0,
         last_active: customer.updated_at || customer.created_at,
         plan_type: customer.plan ? customer.plan.charAt(0).toUpperCase() + customer.plan.slice(1) : 'Free',
         status: customer.automation_status ? customer.automation_status.charAt(0).toUpperCase() + customer.automation_status.slice(1) : 'Active',
         created_date: customer.created_at,
         total_usage: 0, // We'll need to add usage tracking later
+        channels: userChannels, // Add full channel data for expansion
       };
     });
 
