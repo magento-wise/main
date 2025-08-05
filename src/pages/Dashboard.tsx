@@ -45,7 +45,7 @@ import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
 import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
 import { ManualArticleGenerator } from '@/components/debug/ManualArticleGenerator';
-import UsageProgressBar from '@/components/customer/UsageProgressBar';
+import UsageSummary from '@/components/customer/UsageSummary';
 
 interface DashboardStats {
   totalArticles: number;
@@ -364,8 +364,10 @@ const Dashboard = () => {
         {/* System Monitoring Strip */}
         <MonitoringStrip />
 
-        {/* Usage Progress Bar */}
-        <UsageProgressBar />
+        {/* Compact Usage Summary */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <UsageSummary userId={user?.id || ''} />
+        </div>
 
         {/* Enhanced KPI Stats Grid - Only show when there's meaningful data */}
         {(stats.totalArticles > 0 || hasData) && (
