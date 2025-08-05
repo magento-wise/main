@@ -57,6 +57,9 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
   const [data, setData] = useState<BannerData | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
+  
+  // Check if current user is yacov@ygl.co.il for debugging
+  const isDebugUser = user?.email === 'yacov@ygl.co.il';
 
   useEffect(() => {
     if (userId) {
@@ -99,9 +102,9 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
         const now = new Date();
         const timeRemaining = Math.max(0, prevData.nextScanTime.getTime() - now.getTime());
         
-        // Log countdown updates every 10 seconds to avoid spam
-        if (Math.floor(timeRemaining / 1000) % 10 === 0) {
-          console.log('🔍 Countdown update:', formatTime(timeRemaining));
+        // Log countdown updates every 10 seconds to avoid spam (only for debug user)
+        if (isDebugUser && Math.floor(timeRemaining / 1000) % 10 === 0) {
+          console.log('🔍 DEBUG USER - Countdown update:', formatTime(timeRemaining));
         }
         
         return {
@@ -217,30 +220,44 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
       ).length || 0;
       const successRate = totalArticles > 0 ? Math.round((pipelineStats.recentlyPublished / totalArticles) * 100) : 0;
 
-      // Determine system status
+      // Determine system status - only show warnings to debug user
       const lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : new Date();
       const timeSinceLastCheck = currentTime.getTime() - lastCheck.getTime();
       const isStale = timeSinceLastCheck > 10 * 60 * 1000; // 10 minutes
 
-      console.log('🔍 UnifiedDataBanner: Updated scan data:', {
-        lastScanTime,
-        nextScanTime: nextScanTime?.toISOString(),
-        timeRemaining: formatTime(timeRemaining),
-        scanFrequencyMinutes,
-        currentTime: currentTime.toISOString()
-      });
+      // Only show warning status to debug user, others always see healthy
+      const systemStatus = isDebugUser && isStale ? 'warning' : 'healthy';
 
-      console.log('🔍 UnifiedDataBanner: Pipeline stats:', {
-        newSuggestions: pipelineStats.awaitingReview,
-        generationStage: pipelineStats.generationStage,
-        finalApproval: pipelineStats.finalApproval,
-        publishingQueue: pipelineStats.publishingQueue,
-        totalArticles: articles?.length || 0,
-        articlesWithStages: articles?.map(a => ({ id: a.id, stage: a.workflow_stage })) || []
-      });
+      if (isDebugUser) {
+        console.log('🔍 DEBUG USER - UnifiedDataBanner: Updated scan data:', {
+          lastScanTime,
+          nextScanTime: nextScanTime?.toISOString(),
+          timeRemaining: formatTime(timeRemaining),
+          scanFrequencyMinutes,
+          currentTime: currentTime.toISOString(),
+          isStale,
+          timeSinceLastCheck: Math.floor(timeSinceLastCheck / 1000 / 60) + ' minutes ago'
+        });
+
+        console.log('🔍 DEBUG USER - UnifiedDataBanner: Pipeline stats:', {
+          newSuggestions: pipelineStats.awaitingReview,
+          generationStage: pipelineStats.generationStage,
+          finalApproval: pipelineStats.finalApproval,
+          publishingQueue: pipelineStats.publishingQueue,
+          totalArticles: articles?.length || 0,
+          articlesWithStages: articles?.map(a => ({ id: a.id, stage: a.workflow_stage })) || []
+        });
+
+        console.log('🔍 DEBUG USER - System Status Details:', {
+          systemStatus,
+          lastCheck: lastCheck.toISOString(),
+          isDebugUser,
+          userEmail: user?.email
+        });
+      }
 
       setData({
-        systemStatus: isStale ? 'warning' : 'healthy',
+        systemStatus,
         lastCheck: lastCheck.toISOString(),
         inProgress,
         ...pipelineStats,
@@ -318,6 +335,11 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
                  data.systemStatus === 'warning' ? 'Minor Issues Detected' : 
                  'System Issues Detected'}
               </span>
+              {isDebugUser && (
+                <span className="text-xs text-yellow-400 bg-yellow-400/10 px-2 py-1 rounded">
+                  DEBUG MODE
+                </span>
+              )}
             </div>
           </div>
 
