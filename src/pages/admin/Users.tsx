@@ -75,7 +75,7 @@ const Users = () => {
     try {
       setLoading(true);
       
-      // Load billing plans
+      // Load billing plans first
       const { data: plansData, error: plansError } = await supabase
         .from('billing_plans')
         .select('*')
@@ -87,6 +87,9 @@ const Users = () => {
       } else {
         setBillingPlans(plansData || []);
       }
+
+      // Store plans data locally for immediate use
+      const localBillingPlans = plansData || [];
 
       // Load users with their billing plan data
       const { data: usersData, error: usersError } = await supabase
@@ -109,6 +112,7 @@ const Users = () => {
       
       console.log('Loaded users data:', usersData);
       console.log('Number of users found:', usersData?.length || 0);
+      console.log('Loaded billing plans:', localBillingPlans);
       
       if (!usersData || usersData.length === 0) {
         console.log('No users found in customers table');
@@ -119,7 +123,7 @@ const Users = () => {
       // Get usage data for each user
       const usersWithUsage = await Promise.all(
         (usersData || []).map(async (user) => {
-          console.log('Processing user:', { id: user.id, user_id: user.user_id, email: user.email });
+          console.log('Processing user:', { id: user.id, user_id: user.user_id, email: user.email, plan_id: user.plan_id });
           
           // Use customer.id as the primary identifier since user_id might be null
           const userId = user.user_id || user.id;
@@ -137,19 +141,23 @@ const Users = () => {
             console.error('Error getting articles count for user:', userId, articlesError);
           }
 
-          // Get YouTube channels count using user_id
+          // Get YouTube channels count using user_id (all channels, not just active)
           const { count: channelsCount, error: channelsError } = await supabase
             .from('youtube_channels')
             .select('*', { count: 'exact', head: true })
-            .eq('user_id', userId)
-            .eq('active_status', true);
+            .eq('user_id', userId);
 
           if (channelsError) {
             console.error('Error getting channels count for user:', userId, channelsError);
           }
 
-          // Get billing plan data for this user
-          const userBillingPlan = billingPlans.find(p => p.id === user.plan_id);
+          // Get billing plan data for this user using local data
+          const userBillingPlan = localBillingPlans.find(p => p.id === user.plan_id);
+          console.log('User billing plan lookup:', { 
+            userPlanId: user.plan_id, 
+            foundPlan: userBillingPlan?.name, 
+            maxChannels: userBillingPlan?.max_channels 
+          });
           
           return {
             id: userId, // Use the resolved user ID
