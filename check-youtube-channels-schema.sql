@@ -1,7 +1,7 @@
--- 🔍 CHECK ACTUAL YOUTUBE_CHANNELS TABLE STRUCTURE
--- Run this to see the real table schema
+-- 🔍 CHECK YOUTUBE CHANNELS TABLE SCHEMA
+-- Verify if user_id column exists
 
--- 1. Check table structure
+-- Step 1: Check table structure
 SELECT 
     column_name,
     data_type,
@@ -12,31 +12,30 @@ WHERE table_name = 'youtube_channels'
     AND table_schema = 'public'
 ORDER BY ordinal_position;
 
--- 2. Check if table exists at all
+-- Step 2: Check if user_id column exists
 SELECT 
-    table_name,
-    table_schema
-FROM information_schema.tables 
-WHERE table_name = 'youtube_channels';
+    CASE 
+        WHEN EXISTS (
+            SELECT 1 FROM information_schema.columns 
+            WHERE table_name = 'youtube_channels' 
+                AND column_name = 'user_id'
+                AND table_schema = 'public'
+        ) THEN '✅ user_id column EXISTS'
+        ELSE '❌ user_id column MISSING'
+    END as user_id_status;
 
--- 3. Check constraints
+-- Step 3: Check sample data with both customer_id and user_id (if exists)
 SELECT 
-    constraint_name,
-    constraint_type
-FROM information_schema.table_constraints 
-WHERE table_name = 'youtube_channels' 
-    AND table_schema = 'public';
-
--- 4. Try to see sample data (if any exists)
-SELECT COUNT(*) as total_channels FROM youtube_channels;
-
--- 5. If customer_id exists, check data with that
-SELECT 
-    id,
+    '📊 SAMPLE YOUTUBE CHANNELS DATA' as section,
     channel_name,
     customer_id,
-    active_status,
-    created_at
+    CASE 
+        WHEN EXISTS (
+            SELECT 1 FROM information_schema.columns 
+            WHERE table_name = 'youtube_channels' 
+                AND column_name = 'user_id'
+        ) THEN 'user_id column exists'
+        ELSE 'user_id column missing'
+    END as user_id_info
 FROM youtube_channels 
-ORDER BY created_at DESC 
-LIMIT 3;
+LIMIT 5;
