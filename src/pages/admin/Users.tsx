@@ -151,6 +151,13 @@ const Users = () => {
           // Get billing plan data for this user
           const userBillingPlan = billingPlans.find(p => p.id === user.plan_id);
           
+          console.log('User plan data:', { 
+            userId, 
+            customerPlan: user.plan, 
+            planId: user.plan_id,
+            billingPlanName: userBillingPlan?.name 
+          });
+          
           return {
             id: userId, // Use the resolved user ID
             email: user.email || 'Unknown',
@@ -227,8 +234,11 @@ const Users = () => {
       setEditingUser(null);
       setSelectedPlan('');
       
-      // Force reload data to reflect changes
-      await loadUsersAndPlans();
+      // Add a small delay to ensure database update is complete
+      setTimeout(async () => {
+        console.log('🔄 Reloading users data after plan update...');
+        await loadUsersAndPlans();
+      }, 500);
     } catch (error) {
       console.error('Error updating user plan:', error);
       toast.error(`Failed to update user plan: ${error.message}`);
@@ -272,6 +282,7 @@ const Users = () => {
   });
 
   const getPlanBadgeColor = (plan: string) => {
+    console.log('Getting badge color for plan:', plan);
     switch (plan.toLowerCase()) {
       case 'unlimited':
       case 'unlimited admin':
@@ -286,7 +297,10 @@ const Users = () => {
         return 'default';
       case 'free':
         return 'secondary';
+      case 'ltd':
+        return 'outline';
       default:
+        console.log('Unknown plan type:', plan);
         return 'secondary';
     }
   };
