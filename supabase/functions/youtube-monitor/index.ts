@@ -246,7 +246,6 @@ serve(async (req) => {
     console.log(`⚡ Trigger: ${trigger}, Scheduled: ${scheduledRun}`)
     console.log(`📝 Preview Mode: ${previewMode}, Manual: ${manual}, Force Latest: ${forceLatest}`)
 
-    // תיקון סדר המשתנים:
     // Get user's customer record
     let customer;
     if (customerId) {
@@ -594,16 +593,16 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
 
   console.log(`📺 Found ${channels.length} active channels for processing`)
 
-  // Get customer data
-  const { data: customer, error: customerError } = await supabase
-    .from('customers')
-    .select('*')
-    .eq('id', customerId)
-    .single()
+      // Get customer data using the customer ID directly
+    const { data: customer, error: customerError } = await supabase
+      .from('customers')
+      .select('*')
+      .eq('id', customerId)
+      .single()
 
-  if (customerError) {
-    throw new Error(`Failed to fetch customer data: ${customerError.message}`)
-  }
+    if (customerError) {
+      throw new Error(`Failed to fetch customer data: ${customerError.message}`)
+    }
 
   const apiManager = new YouTubeApiManager(supabase)
   await apiManager.initialize()
