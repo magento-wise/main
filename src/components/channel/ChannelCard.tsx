@@ -60,6 +60,20 @@ interface YouTubeChannel {
   last_processed_at?: string;
   customer_id: string;
   processing_status?: ProcessingStatus;
+  metadata?: {
+    historical_processing?: {
+      status: 'pending' | 'processing' | 'completed' | 'failed';
+      requested: boolean;
+      requested_at: string;
+      requested_by: string;
+      target_months: number;
+      processed_videos: number;
+      total_videos: number;
+      started_at?: string;
+      completed_at?: string;
+      error?: string;
+    };
+  };
 }
 interface ChannelCardProps {
   channel: YouTubeChannel;
@@ -903,6 +917,31 @@ const ChannelCard = ({
                   {channel.channel_title || channel.channel_name}
                 </CardTitle>
               </div>
+              
+              {/* Historical Processing Status Badge - Only for debug user */}
+              {user?.email === 'yacov@ygl.co.il' && channel.metadata?.historical_processing && (
+                <Badge 
+                  variant="outline" 
+                  className={`text-xs px-2 py-1 ${
+                    channel.metadata.historical_processing.status === 'completed' 
+                      ? 'bg-green-500/10 text-green-400 border-green-500/30' :
+                    channel.metadata.historical_processing.status === 'processing' 
+                      ? 'bg-blue-500/10 text-blue-400 border-blue-500/30' :
+                    channel.metadata.historical_processing.status === 'failed' 
+                      ? 'bg-red-500/10 text-red-400 border-red-500/30' :
+                      'bg-yellow-500/10 text-yellow-400 border-yellow-500/30'
+                  }`}
+                >
+                  {channel.metadata.historical_processing.status === 'completed' && <CheckCircle className="w-3 h-3 mr-1" />}
+                  {channel.metadata.historical_processing.status === 'processing' && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
+                  {channel.metadata.historical_processing.status === 'failed' && <XCircle className="w-3 h-3 mr-1" />}
+                  {channel.metadata.historical_processing.status === 'pending' && <Clock className="w-3 h-3 mr-1" />}
+                  Historical: {channel.metadata.historical_processing.status}
+                  {channel.metadata.historical_processing.processed_videos > 0 && 
+                    ` (${channel.metadata.historical_processing.processed_videos}/${channel.metadata.historical_processing.total_videos})`
+                  }
+                </Badge>
+              )}
             </div>
           </div>
           <Switch checked={channel.active_status} onCheckedChange={handleToggle} className="ml-2 text-gray-950" />

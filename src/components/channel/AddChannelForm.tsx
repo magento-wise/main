@@ -7,10 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, Plus, Youtube, CheckCircle, XCircle, HelpCircle } from 'lucide-react';
+import { Loader2, Plus, Youtube, CheckCircle, XCircle, HelpCircle, Clock, History } from 'lucide-react';
 import ChannelHelp from './ChannelHelp';
 import { validateChannelId } from './ChannelValidation';
 import { useChannelAvatarExtraction } from '@/hooks/useChannelAvatarExtraction';
+import { useAuth } from '@/hooks/useAuth';
+import { Checkbox } from '@/components/ui/checkbox';
 interface AddChannelFormProps {
   customerId: string;
   onChannelAdded: () => void;
@@ -37,13 +39,18 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
   onChannelAdded,
   hasExistingChannels = false
 }) => {
+  const { user } = useAuth();
   const [channelId, setChannelId] = useState('');
   const [loading, setLoading] = useState(false);
   const [lastValidationResult, setLastValidationResult] = useState<ChannelValidationResult | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [processHistoricalData, setProcessHistoricalData] = useState(false);
   const {
     extractChannelAvatar
   } = useChannelAvatarExtraction();
+
+  // Check if current user is debug user for historical processing feature
+  const isDebugUser = user?.email === 'yacov@ygl.co.il';
   const validateChannelWithBackend = async (channelId: string): Promise<ChannelValidationResult> => {
     console.log('🔍 Starting backend validation for channel:', channelId);
     try {
@@ -207,6 +214,20 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       // Step 3: Add channel to database
       const channelData = validationResult.channelData!;
       const channelUrl = `https://www.youtube.com/channel/${extractedChannelId}`;
+      
+      // Prepare channel metadata for historical processing
+      const channelMetadata = {
+        historical_processing: processHistoricalData ? {
+          requested: true,
+          requested_at: new Date().toISOString(),
+          requested_by: user?.email,
+          status: 'pending',
+          target_months: 3,
+          processed_videos: 0,
+          total_videos: 0
+        } : null
+      };
+
       const {
         error
       } = await supabase.from('youtube_channels').insert({
@@ -216,7 +237,8 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         channel_name: channelData.title,
         subscriber_count: channelData.subscriberCount,
         active_status: true,
-        articles_generated: 0
+        articles_generated: 0,
+        metadata: channelMetadata
       });
       if (error) throw error;
 
@@ -226,6 +248,34 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       } catch (avatarError) {
         console.error('Avatar extraction failed:', avatarError);
         // Don't fail the entire operation if avatar extraction fails
+      }
+
+      // Step 4.5: Trigger historical processing if requested (background operation)
+      if (processHistoricalData && isDebugUser) {
+        try {
+          console.log('🔍 DEBUG USER - Triggering historical processing for channel:', extractedChannelId);
+          
+          // Trigger historical processing in background
+          const { error: historicalError } = await supabase.functions.invoke('process-historical-videos', {
+            body: {
+              channelId: extractedChannelId,
+              userId: user?.id,
+              customerId: customerId,
+              months: 3,
+              debugMode: true
+            }
+          });
+
+          if (historicalError) {
+            console.error('Historical processing trigger failed:', historicalError);
+            // Don't fail the channel addition if historical processing fails
+          } else {
+            console.log('✅ Historical processing triggered successfully');
+          }
+        } catch (historicalError) {
+          console.error('Historical processing error:', historicalError);
+          // Don't fail the channel addition if historical processing fails
+        }
       }
 
       // Step 5: Success!
@@ -338,6 +388,50 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
               </div>
             )}
           </div>
+          
+          {/* Historical Processing Toggle - Only for debug user */}
+          {isDebugUser && lastValidationResult?.valid && (
+            <div className="flex items-center space-x-3 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+              <Checkbox
+                id="historical-processing"
+                checked={processHistoricalData}
+                onCheckedChange={(checked) => setProcessHistoricalData(checked as boolean)}
+                className="border-blue-400 data-[state=checked]:bg-blue-500"
+              />
+              <div className="flex items-center gap-2">
+                <History className="w-4 h-4 text-blue-400" />
+                <Label htmlFor="historical-processing" className="text-sm text-blue-300 cursor-pointer">
+                  Process last 3 months of content?
+                </Label>
+              </div>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="sm" className="h-auto p-1 text-blue-400 hover:text-blue-300">
+                      <HelpCircle className="w-4 h-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent className="w-80 bg-white border border-gray-200 shadow-lg">
+                    <div className="space-y-3">
+                      <h4 className="font-medium text-gray-900">Historical Content Processing</h4>
+                      <div className="space-y-2 text-sm text-gray-600">
+                        <p>When enabled, the system will:</p>
+                        <ul className="list-disc list-inside space-y-1 pl-2">
+                          <li>Scan videos uploaded in the past 3 months</li>
+                          <li>Create article suggestions for historical content</li>
+                          <li>Respect your monthly article credit limits</li>
+                          <li>Process content in the background</li>
+                        </ul>
+                        <p className="text-xs text-gray-500 mt-2">
+                          This feature is currently in development and only available to debug users.
+                        </p>
+                      </div>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          )}
           
           <Button 
             type="submit" 
