@@ -74,6 +74,7 @@ import ChannelRecommendationsNew from "./pages/ChannelRecommendationsNew";
 
 import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
+import ApprovalSystemMonitor from "./pages/ApprovalSystemMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
 import ArticlePipelineDebug from "./pages/ArticlePipelineDebug";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
@@ -174,6 +175,11 @@ const AppContent = () => {
               <Route path="/admin/users/:userId/workflow" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <UserWorkflowMonitor />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/approval-system-monitor" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <ApprovalSystemMonitor />
                 </SecurityGuard>
               } />
                <Route path="/dashboard/owner/billing-plans" element={
