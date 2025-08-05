@@ -32,10 +32,20 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
         .from('customers')
         .select('id, user_id')
         .eq('id', customerId)
-        .single();
+        .maybeSingle();
 
       if (customerError) {
         throw customerError;
+      }
+
+      if (!customer) {
+        console.log('⚠️ No customer found for ID:', customerId);
+        setStats({
+          totalVideos: 0,
+          unprocessedVideos: 0,
+          pendingProcessing: 0
+        });
+        return;
       }
 
       // Get all processed video IDs for this customer

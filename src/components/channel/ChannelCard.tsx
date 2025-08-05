@@ -265,7 +265,7 @@ const ChannelCard = ({
         .select('historical_processing_time_range')
         .eq('customer_id', user.id)
         .eq('channel_id', channel.channel_id)
-        .single();
+        .maybeSingle();
 
       if (data && !error) {
         setSelectedTimeRange(data.historical_processing_time_range);
