@@ -159,7 +159,7 @@ const DeveloperModeToggle: React.FC = () => {
         padding: 3px 6px !important;
         border-radius: 4px !important;
         z-index: 9998 !important;
-        pointer-events: none !important;
+        pointer-events: auto !important;
         white-space: nowrap !important;
         max-width: 200px !important;
         overflow: visible !important;
@@ -167,6 +167,14 @@ const DeveloperModeToggle: React.FC = () => {
         border: 1px solid rgba(0, 255, 65, 0.5) !important;
         line-height: 1.3 !important;
         font-weight: 500 !important;
+        cursor: pointer !important;
+        transition: all 0.2s ease !important;
+      }
+      
+      .dev-label:hover {
+        background: rgba(0, 0, 0, 0.95) !important;
+        border-color: rgba(0, 255, 65, 0.8) !important;
+        transform: scale(1.05) !important;
       }
       
       .dev-debug-panel {
@@ -379,7 +387,45 @@ const DeveloperModeToggle: React.FC = () => {
     const label = document.createElement('div');
     label.className = 'dev-label';
     label.textContent = debugInfo.name;
-    label.title = `Component: ${debugInfo.name}\nClick debug panel for details`;
+    label.title = `Click to copy: ${debugInfo.name}`;
+    
+    // Add click functionality to copy the full name
+    label.style.cursor = 'pointer';
+    
+    label.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(debugInfo.name);
+        
+        // Visual feedback - temporarily change text
+        const originalText = label.textContent;
+        label.textContent = '✓ Copied!';
+        label.style.background = 'rgba(0, 255, 0, 0.9)';
+        label.style.color = '#000';
+        
+        // Reset after 1.5 seconds
+        setTimeout(() => {
+          label.textContent = originalText;
+          label.style.background = 'rgba(0, 0, 0, 0.85)';
+          label.style.color = '#00ff41';
+        }, 1500);
+        
+        console.log(`✅ Copied component name: ${debugInfo.name}`);
+      } catch (error) {
+        console.error('Failed to copy component name:', error);
+        
+        // Fallback feedback
+        const originalText = label.textContent;
+        label.textContent = 'Copy failed';
+        label.style.background = 'rgba(255, 0, 0, 0.9)';
+        label.style.color = '#fff';
+        
+        setTimeout(() => {
+          label.textContent = originalText;
+          label.style.background = 'rgba(0, 0, 0, 0.85)';
+          label.style.color = '#00ff41';
+        }, 1500);
+      }
+    });
     
     element.appendChild(label);
   };
