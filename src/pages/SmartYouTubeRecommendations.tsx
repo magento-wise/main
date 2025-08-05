@@ -333,7 +333,7 @@ const SmartYouTubeRecommendations = () => {
       const { data: existingChannel } = await supabase
         .from('youtube_channels')
         .select('id')
-        .eq('user_id', customer.user_id)
+        .eq('customer_id', customer.id)
         .eq('channel_url', channel.channel_url)
         .maybeSingle();
 
@@ -350,7 +350,7 @@ const SmartYouTubeRecommendations = () => {
       const { error } = await supabase
         .from('youtube_channels')
         .insert({
-          user_id: customer.user_id,
+          customer_id: customer.id,
           channel_id: channel.channelId || extractChannelIdFromUrl(channel.channel_url),
           channel_name: channel.channel_name,
           channel_url: channel.channel_url,

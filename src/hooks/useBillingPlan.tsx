@@ -110,7 +110,7 @@ export const useBillingPlan = () => {
       const { count, error } = await supabase
         .from('youtube_channels')
         .select('*', { count: 'exact' })
-        .eq('user_id', customerData.user_id);
+        .eq('customer_id', customerData.id);
 
       if (error) {
         console.error('Error counting channels:', error);
@@ -149,7 +149,7 @@ export const useBillingPlan = () => {
       const { count, error } = await supabase
         .from('articles')
         .select('*', { count: 'exact' })
-        .eq('user_id', customerData.user_id)
+        .eq('customer_id', customerData.id)
         .gte('created_at', startOfMonth.toISOString());
 
       if (error) {

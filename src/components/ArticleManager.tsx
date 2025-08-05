@@ -42,7 +42,7 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
       const { data, error } = await supabase
         .from('youtube_channels')
         .select('channel_name')
-        .eq('user_id', customerId);
+        .eq('customer_id', customerId);
       
       if (error) {
         console.error('Error loading channels:', error);

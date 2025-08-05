@@ -47,7 +47,7 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
           .from('user_prompt_overrides')
           .select('custom_prompt_content, updated_at')
           .eq('user_id', userId)
-          .eq('user_id', customerId)
+          .eq('customer_id', customerId)
           .eq('prompt_type', 'content_generation')
           .eq('is_active', true)
           .eq('metadata->>article_id', articleId)
@@ -83,7 +83,7 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
           .from('user_prompt_overrides')
           .select('id, custom_prompt_content, updated_at, created_at')
           .eq('user_id', userId)
-          .eq('user_id', customerId)
+          .eq('customer_id', customerId)
           .eq('prompt_type', 'content_generation')
           .eq('metadata->>article_id', articleId)
           .order('created_at', { ascending: false })
@@ -114,7 +114,7 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
         .from('user_prompt_overrides')
         .update({ is_active: false })
         .eq('user_id', userId)
-        .eq('user_id', customerId)
+        .eq('customer_id', customerId)
         .eq('prompt_type', 'content_generation')
         .eq('is_active', true)
         .eq('metadata->>article_id', articleId);
@@ -128,8 +128,9 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
       // Always insert a new record for this specific article
       const { error: insertError } = await supabase
         .from('user_prompt_overrides')
-                  .insert({
-            user_id: userId,
+        .insert({
+          user_id: userId,
+          customer_id: customerId,
           prompt_type: 'content_generation',
           prompt_name: uniquePromptName,
           custom_prompt_content: customInstructions,
@@ -151,7 +152,7 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
         .from('user_prompt_overrides')
         .select('id, custom_prompt_content, updated_at, created_at')
         .eq('user_id', userId)
-        .eq('user_id', customerId)
+        .eq('customer_id', customerId)
         .eq('prompt_type', 'content_generation')
         .eq('metadata->>article_id', articleId)
         .order('created_at', { ascending: false })

@@ -151,19 +151,12 @@ const Users = () => {
           // Get billing plan data for this user
           const userBillingPlan = billingPlans.find(p => p.id === user.plan_id);
           
-          console.log('User plan data:', { 
-            userId, 
-            customerPlan: user.plan, 
-            planId: user.plan_id,
-            billingPlanName: userBillingPlan?.name 
-          });
-          
           return {
             id: userId, // Use the resolved user ID
             email: user.email || 'Unknown',
             full_name: user.full_name || 'Unknown',
             created_at: user.created_at || new Date().toISOString(),
-            plan: userBillingPlan?.name || user.plan || 'Free', // Use billing plan name instead of enum
+            plan: user.plan || 'free',
             plan_id: user.plan_id || null,
             articles_per_month: userBillingPlan?.max_articles_per_month || 50,
             youtube_channels_limit: userBillingPlan?.max_channels || 5,
@@ -196,32 +189,23 @@ const Users = () => {
         const planMap: { [key: string]: { name: string; plan: string } } = {
           'free': { name: 'Free', plan: 'free' },
           'premium': { name: 'Premium', plan: 'premium' },
-          'ltd': { name: 'Limited', plan: 'ltd' }
+          'unlimited': { name: 'Unlimited', plan: 'unlimited' },
+          'enterprise': { name: 'Enterprise', plan: 'enterprise' },
+          'agency': { name: 'Agency', plan: 'agency' },
+          'professional': { name: 'Professional', plan: 'professional' }
         };
 
         plan = planMap[planId];
         if (!plan) throw new Error('Plan not found');
       }
 
-      // Map billing plan names to valid enum values
-      const mapPlanNameToEnum = (planName: string): string => {
-        const name = planName.toLowerCase();
-        if (name.includes('free') || name.includes('basic') || name.includes('starter')) return 'free';
-        if (name.includes('premium') || name.includes('pro')) return 'premium';
-        if (name.includes('ltd') || name.includes('limited')) return 'ltd';
-        if (name.includes('unlimited') || name.includes('enterprise') || name.includes('agency') || name.includes('professional')) return 'premium';
-        return 'free'; // Default fallback
-      };
-
-      const enumPlanValue = mapPlanNameToEnum(plan.name || plan.plan);
-
-      console.log('Updating user plan:', { userId, planId, planName: plan.name || plan.plan, enumValue: enumPlanValue });
+      console.log('Updating user plan:', { userId, planId, planName: plan.name || plan.plan });
 
       const { error } = await supabase
         .from('customers')
         .update({
           plan_id: planId,
-          plan: enumPlanValue
+          plan: plan.name?.toLowerCase() || plan.plan
         })
         .eq('user_id', userId); // Use user_id for updates
 
@@ -234,11 +218,8 @@ const Users = () => {
       setEditingUser(null);
       setSelectedPlan('');
       
-      // Add a small delay to ensure database update is complete
-      setTimeout(async () => {
-        console.log('🔄 Reloading users data after plan update...');
-        await loadUsersAndPlans();
-      }, 500);
+      // Force reload data to reflect changes
+      await loadUsersAndPlans();
     } catch (error) {
       console.error('Error updating user plan:', error);
       toast.error(`Failed to update user plan: ${error.message}`);
@@ -282,13 +263,11 @@ const Users = () => {
   });
 
   const getPlanBadgeColor = (plan: string) => {
-    console.log('Getting badge color for plan:', plan);
     switch (plan.toLowerCase()) {
       case 'unlimited':
       case 'unlimited admin':
         return 'destructive';
       case 'premium':
-      case 'pro':
         return 'default';
       case 'enterprise':
         return 'outline';
@@ -297,14 +276,8 @@ const Users = () => {
       case 'professional':
         return 'default';
       case 'free':
-      case 'starter':
-      case 'basic':
         return 'secondary';
-      case 'ltd':
-      case 'limited':
-        return 'outline';
       default:
-        console.log('Unknown plan type:', plan);
         return 'secondary';
     }
   };
@@ -421,23 +394,13 @@ const Users = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Plans</SelectItem>
-                {billingPlans.length > 0 ? (
-                  billingPlans.map((plan) => (
-                    <SelectItem key={plan.id} value={plan.name}>
-                      {plan.name}
-                    </SelectItem>
-                  ))
-                ) : (
-                  <>
-                    <SelectItem value="Free">Free</SelectItem>
-                    <SelectItem value="Starter">Starter</SelectItem>
-                    <SelectItem value="Pro">Pro</SelectItem>
-                    <SelectItem value="Premium">Premium</SelectItem>
-                    <SelectItem value="Agency">Agency</SelectItem>
-                    <SelectItem value="Enterprise">Enterprise</SelectItem>
-                    <SelectItem value="Unlimited">Unlimited</SelectItem>
-                  </>
-                )}
+                <SelectItem value="free">Free</SelectItem>
+                <SelectItem value="premium">Premium</SelectItem>
+                <SelectItem value="professional">Professional</SelectItem>
+                <SelectItem value="agency">Agency</SelectItem>
+                <SelectItem value="enterprise">Enterprise</SelectItem>
+                <SelectItem value="unlimited">Unlimited</SelectItem>
+                <SelectItem value="unlimited admin">Unlimited Admin</SelectItem>
               </SelectContent>
             </Select>
             
@@ -555,7 +518,10 @@ const Users = () => {
                                     <>
                                       <SelectItem value="free">Free</SelectItem>
                                       <SelectItem value="premium">Premium</SelectItem>
-                                      <SelectItem value="ltd">Limited</SelectItem>
+                                      <SelectItem value="unlimited">Unlimited</SelectItem>
+                                      <SelectItem value="enterprise">Enterprise</SelectItem>
+                                      <SelectItem value="agency">Agency</SelectItem>
+                                      <SelectItem value="professional">Professional</SelectItem>
                                     </>
                                   )}
                                 </SelectContent>

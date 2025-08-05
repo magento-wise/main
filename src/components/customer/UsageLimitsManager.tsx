@@ -112,14 +112,14 @@ const UsageLimitsManager: React.FC = () => {
       const { count: articlesCount } = await supabase
         .from('articles')
         .select('*', { count: 'exact', head: true })
-        .eq('user_id', customerData.user_id)
+        .eq('customer_id', customerData.id)
         .gte('created_at', `${currentMonth}-01`)
         .lt('created_at', `${currentMonth}-32`);
 
       const { count: channelsCount } = await supabase
         .from('youtube_channels')
         .select('*', { count: 'exact', head: true })
-        .eq('user_id', customerData.user_id)
+        .eq('customer_id', customerData.id)
         .eq('active_status', true);
 
       setUsage({

@@ -58,7 +58,7 @@ interface YouTubeChannel {
   avatar_extracted_at?: string;
   processed_videos_count?: number;
   last_processed_at?: string;
-  user_id: string;
+  customer_id: string;
   processing_status?: ProcessingStatus;
 }
 interface ChannelCardProps {
@@ -636,26 +636,26 @@ const ChannelCard = ({
   };
 
   const processSingleBatch = async (days: number, timeRangeLabel: string) => {
-          console.log('🔄 Starting single batch processing:', {
-        channel_id: channel.channel_id,
-        user_id: channel.user_id,
-        time_range_days: days,
-        channel_name: channel.channel_name,
-        estimatedVideos: estimatedVideos,
-        current_user_id: user?.id
-      });
+    console.log('🔄 Starting single batch processing:', {
+      channel_id: channel.channel_id,
+      customer_id: channel.customer_id,
+      time_range_days: days,
+      channel_name: channel.channel_name,
+      estimatedVideos: estimatedVideos,
+      user_id: user?.id
+    });
 
     try {
       const { data, error } = await supabase.functions.invoke('process-historical-videos', {
-                  body: {
-            channel_id: channel.channel_id,
-            user_id: channel.user_id,
-            time_range_days: days,
-            channel_name: channel.channel_name,
-            batch_mode: true,
-            max_videos_per_batch: 10,
-            current_user_id: user?.id // Add user_id parameter
-          }
+        body: {
+          channel_id: channel.channel_id,
+          customer_id: channel.customer_id,
+          time_range_days: days,
+          channel_name: channel.channel_name,
+          batch_mode: true,
+          max_videos_per_batch: 10,
+          user_id: user?.id // Add user_id parameter
+        }
       });
 
       console.log('📊 Process response:', { data, error });
@@ -743,16 +743,16 @@ const ChannelCard = ({
         console.log(`Processing batch ${batchNumber} for channel ${channel.channel_name}`);
         
         const { data, error } = await supabase.functions.invoke('process-historical-videos', {
-                      body: {
-              channel_id: channel.channel_id,
-              user_id: channel.user_id,
-              time_range_days: days,
-              channel_name: channel.channel_name,
-              batch_mode: true,
-              max_videos_per_batch: batchSize,
-              batch_number: batchNumber,
-              current_user_id: user?.id // Add user_id parameter
-            }
+          body: {
+            channel_id: channel.channel_id,
+            customer_id: channel.customer_id,
+            time_range_days: days,
+            channel_name: channel.channel_name,
+            batch_mode: true,
+            max_videos_per_batch: batchSize,
+            batch_number: batchNumber,
+            user_id: user?.id // Add user_id parameter
+          }
         });
 
         if (error) {
@@ -1212,7 +1212,7 @@ const ChannelCard = ({
       <UnprocessedVideosTracker
         channelId={channel.id}
         channelName={channel.channel_name}
-        customerId={channel.user_id}
+        customerId={channel.customer_id}
         onRefresh={() => {
           // Refresh the channel data when a video is processed
           loadProcessedVideosCount();

@@ -14,7 +14,7 @@ interface Article {
   status: string;
   workflow_stage: string;
   created_at: string;
-  user_id: string;
+  customer_id: string;
 }
 
 const ArticlePipelineContent = () => {
@@ -42,8 +42,8 @@ const ArticlePipelineContent = () => {
       // Fetch articles that are currently being processed
       const { data: articlesData, error: articlesError } = await supabase
         .from('articles')
-        .select('id, title, status, workflow_stage, created_at, user_id')
-        .eq('user_id', customer.user_id)
+        .select('id, title, status, workflow_stage, created_at, customer_id')
+        .eq('customer_id', customer.id)
         .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'awaiting_final_approval'])
         .order('created_at', { ascending: false });
 
