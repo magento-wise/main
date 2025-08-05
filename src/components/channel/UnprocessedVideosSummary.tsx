@@ -42,7 +42,7 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
       const { data: processedVideos, error: processedError } = await supabase
         .from('article_previews')
         .select('video_id')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .not('video_id', 'is', null);
 
       if (processedError) {
@@ -55,7 +55,7 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
       const { data: userChannels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('channel_id, channel_name, video_count')
-        .eq('customer_id', customerId);
+        .eq('user_id', customerId);
 
       if (channelsError) {
         throw channelsError;
@@ -76,7 +76,7 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
         const { data: processedPreviews, error: processedError } = await supabase
           .from('article_previews')
           .select('video_id')
-          .eq('customer_id', customerId)
+          .eq('user_id', customerId)
           .not('video_id', 'is', null);
 
         if (processedError) {
@@ -92,7 +92,7 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
         const { data: pendingPreviews, error: previewsError } = await supabase
           .from('article_previews')
           .select('id, status')
-          .eq('customer_id', customerId)
+          .eq('user_id', customerId)
           .eq('status', 'pending');
 
         if (!previewsError && pendingPreviews) {
@@ -111,7 +111,12 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
         totalVideos,
         unprocessedVideos,
         pendingProcessing,
-        userChannelsCount: userChannels?.length || 0
+        userChannelsCount: userChannels?.length || 0,
+        channelDetails: userChannels?.map(ch => ({
+          channel_name: ch.channel_name,
+          video_count: ch.video_count
+        })),
+        processedVideosCount: processedVideoIds.size
       });
 
     } catch (error: any) {

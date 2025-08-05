@@ -55,7 +55,7 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
       const { data: processedVideos, error } = await supabase
         .from('article_previews')
         .select('video_id')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .not('video_id', 'is', null);
 
       if (error) {
@@ -69,7 +69,7 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
         .from('article_previews')
         .select('video_id, video_title, video_duration, youtube_upload_date, channel_name')
         .eq('channel_name', channelName)
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .not('video_id', 'is', null)
         .order('youtube_upload_date', { ascending: false })
         .limit(10);
@@ -78,7 +78,7 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
       const { data: allCustomerVideos, error: allVideosError } = await supabase
         .from('article_previews')
         .select('video_id, channel_name')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .not('video_id', 'is', null)
         .limit(5);
 
