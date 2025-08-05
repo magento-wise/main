@@ -65,24 +65,9 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   };
 
   const batchExtractAvatarsSilent = async (channels: YouTubeChannel[]) => {
-    for (const channel of channels) {
-      try {
-        const { data, error } = await supabase.functions.invoke('extract-channel-avatar', {
-          body: { channelId: channel.channel_id, customerId: channel.user_id }
-        });
-
-        if (error) {
-          console.error(`Background avatar extraction failed for ${channel.channel_name}:`, error);
-        } else {
-          console.log(`✅ Background: Avatar extracted for ${channel.channel_name}`);
-        }
-        
-        // Add delay to respect rate limits
-        await new Promise(resolve => setTimeout(resolve, 1500));
-      } catch (error) {
-        console.error(`Background avatar extraction error for ${channel.channel_name}:`, error);
-      }
-    }
+    // TEMPORARILY DISABLED - Avatar extraction disabled
+    console.log('🔄 Avatar extraction disabled for debugging');
+    return;
   };
 
   const loadChannels = async () => {
