@@ -151,15 +151,21 @@ const Users = () => {
       const plan = billingPlans.find(p => p.id === planId);
       if (!plan) throw new Error('Plan not found');
 
+      console.log('Updating user plan:', { userId, planId, planName: plan.name });
+
       const { error } = await supabase
         .from('customers')
         .update({
           plan_id: planId,
-          plan: plan.name.toLowerCase() as 'free' | 'premium' | 'ltd'
+          plan: plan.name.toLowerCase().includes('unlimited') ? 'unlimited' : 
+                plan.name.toLowerCase().includes('premium') ? 'premium' : 'free'
         })
-        .eq('id', userId);
+        .eq('user_id', userId); // Fixed: use user_id instead of id
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
+      }
 
       toast.success('User plan updated successfully');
       setEditingUser(null);
@@ -167,7 +173,7 @@ const Users = () => {
       loadUsersAndPlans(); // Reload data
     } catch (error) {
       console.error('Error updating user plan:', error);
-      toast.error('Failed to update user plan');
+      toast.error(`Failed to update user plan: ${error.message}`);
     }
   };
 
