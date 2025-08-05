@@ -212,11 +212,12 @@ const UsageProgressBar: React.FC = () => {
 
   const getDefaultLimits = (plan: string) => {
     const planLimits = {
-      free: { max_articles_per_month: 10, max_channels: 2 },
-      professional: { max_articles_per_month: 50, max_channels: 10 },
-      premium: { max_articles_per_month: 50, max_channels: 10 },
-      agency: { max_articles_per_month: 200, max_channels: 50 },
-      enterprise: { max_articles_per_month: 500, max_channels: 200 }
+      free: { max_articles_per_month: 2, max_channels: 5221 },
+      starter: { max_articles_per_month: 30, max_channels: 10 },
+      pro: { max_articles_per_month: 40, max_channels: 15 },
+      agency: { max_articles_per_month: 100, max_channels: 50 },
+      premium: { max_articles_per_month: 40, max_channels: 5 },
+      unlimited: { max_articles_per_month: 999999, max_channels: 999999 }
     };
     return planLimits[plan as keyof typeof planLimits] || planLimits.free;
   };
