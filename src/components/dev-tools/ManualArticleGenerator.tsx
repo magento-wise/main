@@ -58,7 +58,7 @@ export const ManualArticleGenerator = () => {
       const { data: article, error: articleError } = await supabase
         .from('articles')
         .insert({
-          customer_id: customer.id,
+          user_id: customer.user_id,
           preview_id: previewId,
           title: articleTitle,
           content: articleContent,
