@@ -56,7 +56,7 @@ export const CustomerArticleSummary: React.FC = () => {
         const { data: articles, error: articlesError } = await supabase
           .from('articles')
           .select('id, workflow_stage, created_at, published_at')
-          .eq('user_id', customer.user_id)
+          .eq('customer_id', customerId)
           .order('created_at', { ascending: false });
 
         if (articlesError) {

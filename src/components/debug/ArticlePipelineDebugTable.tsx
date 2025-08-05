@@ -287,10 +287,22 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       }
 
       // Check articles relationships
+      if (!user?.id) {
+        errors.push({
+          type: 'data_integrity',
+          table: 'articles',
+          field: 'user_id',
+          value: 'null',
+          description: 'User ID is null or undefined',
+          severity: 'error'
+        });
+        return;
+      }
+
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('id, user_id, title, workflow_stage, status, preview_id, content')
-        .eq('user_id', user?.id);
+        .eq('user_id', user.id);
 
       if (articlesError) {
         errors.push({
