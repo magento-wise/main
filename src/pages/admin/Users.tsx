@@ -104,17 +104,27 @@ const Users = () => {
         `)
         .order('created_at', { ascending: false });
 
-      if (usersError) throw usersError;
+      if (usersError) {
+        console.error('Error loading users:', usersError);
+        throw usersError;
+      }
+      
+      console.log('Loaded users data:', usersData);
 
       // Get usage data for each user
       const usersWithUsage = await Promise.all(
         (usersData || []).map(async (user) => {
+          console.log('Processing user:', { id: user.id, user_id: user.user_id, email: user.email });
+          
+          // Use customer.id as the primary identifier since user_id might be null
+          const userId = user.user_id || user.id;
+          
           // Get articles count for current month using user_id
           const currentMonth = new Date().toISOString().slice(0, 7);
           const { count: articlesCount } = await supabase
             .from('articles')
             .select('*', { count: 'exact', head: true })
-            .eq('user_id', user.user_id)
+            .eq('user_id', userId)
             .gte('created_at', `${currentMonth}-01`)
             .lt('created_at', `${currentMonth}-32`);
 
@@ -122,14 +132,14 @@ const Users = () => {
           const { count: channelsCount } = await supabase
             .from('youtube_channels')
             .select('*', { count: 'exact', head: true })
-            .eq('user_id', user.user_id)
+            .eq('user_id', userId)
             .eq('active_status', true);
 
           // Get billing plan data
           const billingPlan = (user as any).billing_plans;
           
           return {
-            id: user.user_id || 'unknown', // Use user_id as the main ID
+            id: userId, // Use the resolved user ID
             email: user.email || 'Unknown',
             full_name: user.full_name || 'Unknown',
             created_at: user.created_at || new Date().toISOString(),
@@ -170,7 +180,7 @@ const Users = () => {
           plan: plan.name.toLowerCase().includes('unlimited') ? 'unlimited' : 
                 plan.name.toLowerCase().includes('premium') ? 'premium' : 'free'
         })
-        .eq('user_id', userId); // Fixed: use user_id instead of id
+        .eq('id', userId); // Use customer.id for updates
 
       if (error) {
         console.error('Supabase error:', error);
