@@ -37,7 +37,7 @@ const ArticleGenerationStatus: React.FC<ArticleGenerationStatusProps> = ({
       const { data: channelsData, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .order('created_at', { ascending: false });
 
       if (channelsError) throw channelsError;
@@ -46,7 +46,7 @@ const ArticleGenerationStatus: React.FC<ArticleGenerationStatusProps> = ({
       const { count: articlesCount, error: articlesError } = await supabase
         .from('articles')
         .select('*', { count: 'exact', head: true })
-        .eq('customer_id', customerId);
+        .eq('user_id', customerId);
 
       if (articlesError) throw articlesError;
 
