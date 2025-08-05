@@ -40,9 +40,10 @@ export class ApprovalService {
     try {
       console.log(`🎯 ApprovalService: Starting approval for preview ${previewId}`);
       
-      // Single atomic database call - using user_id only
+      // Single atomic database call - using both user_id and customer_id
       console.log('🔧 ApprovalService: Calling approve_preview_unified with params:', {
         p_preview_id: previewId,
+        p_customer_id: customerId,
         p_user_id: userId,
         p_force_regenerate: request.forceRegenerate || false,
         p_priority: request.priority || 'normal'
@@ -50,6 +51,7 @@ export class ApprovalService {
       
       const { data, error } = await supabase.rpc('approve_preview_unified', {
         p_preview_id: previewId,
+        p_customer_id: customerId,
         p_user_id: userId,
         p_force_regenerate: request.forceRegenerate || false,
         p_priority: request.priority || 'normal'
