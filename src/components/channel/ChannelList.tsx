@@ -54,7 +54,7 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove, onChannelsUpd
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
           action: 'sync_channels',
-          customerId: channels[0].user_id 
+          customerId: channels[0].customer_id 
         }
       });
 

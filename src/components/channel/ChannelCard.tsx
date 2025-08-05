@@ -263,7 +263,7 @@ const ChannelCard = ({
       const { data, error } = await supabase
         .from('channel_preferences')
         .select('historical_processing_time_range')
-        .eq('user_id', user.id)
+        .eq('customer_id', user.id)
         .eq('channel_id', channel.channel_id)
         .single();
 
@@ -282,7 +282,7 @@ const ChannelCard = ({
       const { data, error } = await supabase
         .from('historical_processing_log')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('customer_id', user.id)
         .eq('channel_id', channel.channel_id)
         .order('created_at', { ascending: false });
 
@@ -387,11 +387,11 @@ const ChannelCard = ({
       const { error } = await supabase
         .from('channel_preferences')
         .upsert({
-          user_id: user.id,
+          customer_id: user.id,
           channel_id: channel.channel_id,
           historical_processing_time_range: timeRange
         }, {
-          onConflict: 'user_id,channel_id'
+          onConflict: 'customer_id,channel_id'
         });
 
       if (error) {
@@ -543,7 +543,7 @@ const ChannelCard = ({
       const { data, error } = await supabase
         .from('historical_processing_log')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('customer_id', user.id)
         .eq('channel_id', channel.channel_id)
         .eq('time_range', timeRange)
         .eq('status', 'completed')
