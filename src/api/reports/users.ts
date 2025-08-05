@@ -217,17 +217,11 @@ export const fetchUserReportsAlternative = async (
     // Get user IDs for additional queries
     const userIds = customers.map(customer => customer.user_id);
 
-    // Fetch YouTube channels for these users (using customer_id)
+    // Fetch YouTube channels for these users (using user_id directly)
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
-      .select(`
-        customer_id,
-        channel_name, 
-        subscriber_count, 
-        active_status,
-        customers!inner(user_id)
-      `)
-      .in('customers.user_id', userIds);
+      .select('user_id, channel_name, subscriber_count, active_status')
+      .in('user_id', userIds);
 
     if (channelsError) {
       console.error('Error fetching channels:', channelsError);
@@ -242,33 +236,22 @@ export const fetchUserReportsAlternative = async (
     // Fetch article counts for these users
     const { data: articleCounts } = await supabase
       .from('articles')
-      .select('customer_id, customers!inner(user_id)')
-      .in('customers.user_id', userIds);
+      .select('user_id')
+      .in('user_id', userIds);
 
     // Create lookup maps
     const channelMap = new Map();
     channels?.forEach((channel: any) => {
-      const userId = channel.customers?.user_id;
-      if (userId) {
-        if (!channelMap.has(userId)) {
-          channelMap.set(userId, []);
-        }
-        channelMap.get(userId).push({
-          user_id: userId,
-          channel_name: channel.channel_name,
-          subscriber_count: channel.subscriber_count,
-          active_status: channel.active_status
-        });
+      if (!channelMap.has(channel.user_id)) {
+        channelMap.set(channel.user_id, []);
       }
+      channelMap.get(channel.user_id).push(channel);
     });
 
     const articleCountMap = new Map();
     articleCounts?.forEach((article: any) => {
-      const userId = article.customers?.user_id;
-      if (userId) {
-        const count = articleCountMap.get(userId) || 0;
-        articleCountMap.set(userId, count + 1);
-      }
+      const count = articleCountMap.get(article.user_id) || 0;
+      articleCountMap.set(article.user_id, count + 1);
     });
 
     // Transform the data - now includes all channels
