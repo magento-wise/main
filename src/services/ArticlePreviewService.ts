@@ -4,7 +4,6 @@ import { supabase } from '@/integrations/supabase/client';
 export interface ArticlePreview {
   id?: string;
   user_id: string;
-  customer_id: string;
   video_id: string;
   video_uuid?: string;
   video_duration?: string;
@@ -96,21 +95,10 @@ export class ArticlePreviewService {
           throw new Error('User not authenticated');
         }
         
-        // Get customer_id from preview
-        const { data: previewData } = await supabase
-          .from('article_previews')
-          .select('customer_id')
-          .eq('id', previewId)
-          .single();
-        
-        if (!previewData) {
-          throw new Error('Preview not found');
-        }
-        
+        // Approve preview using user_id only
         const result = await ApprovalService.approvePreview({
           previewId,
           userId: user.id,
-          customerId: previewData.customer_id,
           autoGenerate: true
         });
         
@@ -160,7 +148,6 @@ export class ArticlePreviewService {
         strategic_fit: previewData.strategic_fit,
         status: previewData.status,
         user_id: previewData.user_id,
-        customer_id: previewData.customer_id,
         video_uuid: previewData.video_uuid || null,
         video_duration: previewData.video_duration || null,
         client_feedback: previewData.client_feedback || null,
