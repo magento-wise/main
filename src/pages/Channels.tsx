@@ -174,7 +174,7 @@ const Channels = () => {
         </div>
         
         <ChannelManager 
-          customerId={customer.id} 
+          customerId={customer.user_id} 
           onStatsUpdate={handleUpdate}
           isExternalSync={isSyncing}
         />
