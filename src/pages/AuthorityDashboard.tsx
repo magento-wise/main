@@ -684,10 +684,10 @@ const AuthorityDashboard = () => {
           throw new Error('User not authenticated');
         }
         
-        // Get customer_id from article
+        // Get user_id from article
         const { data: articleData } = await supabase
           .from('articles')
-          .select('customer_id')
+          .select('user_id')
           .eq('id', articleId)
           .single();
         
@@ -698,7 +698,7 @@ const AuthorityDashboard = () => {
         const result = await ApprovalService.approvePreview({
           previewId: articleId,
           userId: user.id,
-          customerId: articleData.customer_id,
+          customerId: articleData.user_id,
           autoGenerate: true
         });
         
@@ -1046,7 +1046,7 @@ const AuthorityDashboard = () => {
       // Get customer's WordPress credentials
       const {
         data: customer
-      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('id', article.customer_id).single();
+      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('user_id', article.user_id).single();
       if (!customer?.wordpress_url) {
         toast({
           title: "WordPress not configured",
@@ -1197,10 +1197,10 @@ const AuthorityDashboard = () => {
         throw new Error('User not authenticated');
       }
       
-      // Get customer_id from item
+      // Get user_id from item
       const { data: previewData } = await supabase
         .from('article_previews')
-        .select('customer_id')
+        .select('user_id')
         .eq('id', itemId)
         .single();
       
@@ -1211,7 +1211,7 @@ const AuthorityDashboard = () => {
       const result = await ApprovalService.approvePreview({
         previewId: itemId,
         userId: user.id,
-        customerId: previewData.customer_id,
+        customerId: previewData.user_id,
         autoGenerate: true
       });
       

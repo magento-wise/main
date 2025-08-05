@@ -24,7 +24,7 @@ interface YouTubeChannel {
   avatar_extracted_at?: string;
   processed_videos_count?: number;
   last_processed_at?: string;
-  customer_id: string;
+  user_id: string;
 }
 
 interface ChannelListProps {
@@ -54,7 +54,7 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove, onChannelsUpd
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
           action: 'sync_channels',
-          customerId: channels[0].customer_id 
+          customerId: channels[0].user_id 
         }
       });
 
@@ -102,7 +102,7 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove, onChannelsUpd
       {/* Unprocessed Videos Summary */}
       {channels.length > 0 && (
         <UnprocessedVideosSummary
-          customerId={channels[0].customer_id}
+          customerId={channels[0].user_id}
           onRefresh={() => {
             // Trigger a refresh of the channels
             if (onChannelsUpdated) {

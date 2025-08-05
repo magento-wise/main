@@ -148,7 +148,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       const {
         data: existingChannel,
         error: checkError
-      } = await supabase.from('youtube_channels').select('id, channel_name').eq('customer_id', customerId).eq('channel_id', extractedChannelId).single();
+              } = await supabase.from('youtube_channels').select('id, channel_name').eq('user_id', customerId).eq('channel_id', extractedChannelId).single();
       if (checkError && checkError.code !== 'PGRST116') {
         throw checkError;
       }
@@ -168,7 +168,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       const {
         error
       } = await supabase.from('youtube_channels').insert({
-        customer_id: customerId,
+        user_id: customerId,
         channel_url: channelUrl,
         channel_id: extractedChannelId,
         channel_name: channelData.title,
