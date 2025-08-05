@@ -215,6 +215,26 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       const channelData = validationResult.channelData!;
       const channelUrl = `https://www.youtube.com/channel/${extractedChannelId}`;
       
+      // Get customer data and plan scan frequency
+      const { data: customerData } = await supabase
+        .from('customers')
+        .select('plan_id')
+        .eq('user_id', customerId)
+        .single();
+
+      let scanFrequencyMinutes = 720; // Default: 12 hours
+      if (customerData?.plan_id) {
+        const { data: billingPlan } = await supabase
+          .from('billing_plans')
+          .select('scan_frequency_minutes')
+          .eq('id', customerData.plan_id)
+          .single();
+        
+        if (billingPlan) {
+          scanFrequencyMinutes = billingPlan.scan_frequency_minutes;
+        }
+      }
+
       // Prepare channel metadata for historical processing
       const channelMetadata = {
         historical_processing: processHistoricalData ? {
@@ -228,6 +248,9 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         } : null
       };
 
+      // Calculate next scan time based on user's plan frequency
+      const nextScanAt = new Date(Date.now() + (scanFrequencyMinutes * 60 * 1000));
+
       const {
         error
       } = await supabase.from('youtube_channels').insert({
@@ -238,6 +261,9 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         subscriber_count: channelData.subscriberCount,
         active_status: true,
         articles_generated: 0,
+        next_scan_at: nextScanAt.toISOString(),
+        scan_frequency_minutes: scanFrequencyMinutes,
+        is_scanning: false,
         metadata: channelMetadata
       });
       if (error) throw error;

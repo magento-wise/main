@@ -91,7 +91,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
     return () => clearInterval(interval);
   }, []);
 
-  // Update countdown every second
+  // Update countdown every second (real-time, not reset on refresh)
   useEffect(() => {
     if (!data) return;
 
@@ -105,6 +105,14 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
         // Log countdown updates every 10 seconds to avoid spam (only for debug user)
         if (isDebugUser && Math.floor(timeRemaining / 1000) % 10 === 0) {
           console.log('🔍 DEBUG USER - Countdown update:', formatTime(timeRemaining));
+        }
+        
+        // If countdown reaches zero, trigger a refresh to get updated backend data
+        if (timeRemaining === 0 && prevData.timeRemaining > 0) {
+          console.log('🔍 Countdown reached zero, refreshing data...');
+          setTimeout(() => {
+            loadBannerData();
+          }, 1000); // Wait 1 second then refresh
         }
         
         return {
@@ -190,27 +198,28 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
 
       const totalChannels = youtubeChannels?.length || 0;
 
-      // Calculate scan info based on actual last scan time
-      const lastScanTime = youtubeChannels?.[0]?.last_checked_at;
+      // Get scan info from backend data (real next_scan_at)
+      const nextScanAt = youtubeChannels?.[0]?.next_scan_at;
       let nextScanTime: Date | null = null;
       let timeRemaining = 0;
 
-      if (lastScanTime) {
-        const lastScan = new Date(lastScanTime);
-        // Calculate next scan based on last scan + frequency
-        nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
-        
-        // If next scan time is in the past, it means we're overdue for a scan
-        if (nextScanTime <= currentTime) {
-          // Set next scan to now + frequency (immediate scan opportunity)
-          nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
-        }
-        
+      if (nextScanAt) {
+        nextScanTime = new Date(nextScanAt);
         timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
       } else {
-        // No previous scan, set next scan to now + frequency
-        nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
-        timeRemaining = scanFrequencyMinutes * 60 * 1000;
+        // Fallback: calculate based on last scan + frequency
+        const lastScanTime = youtubeChannels?.[0]?.last_checked_at;
+        if (lastScanTime) {
+          const lastScan = new Date(lastScanTime);
+          nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
+          
+          if (nextScanTime <= currentTime) {
+            nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
+          }
+        } else {
+          nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
+        }
+        timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
       }
 
       // Calculate usage stats
@@ -386,6 +395,36 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
               >
                 <RefreshCw className="w-3 h-3 text-gray-400 hover:text-white" />
               </button>
+              
+              {/* Manual Scan Trigger - Only for debug user */}
+              {isDebugUser && (
+                <button 
+                  onClick={async () => {
+                    try {
+                      console.log('🔍 DEBUG USER - Triggering manual scan...');
+                      const { error } = await supabase.functions.invoke('cron-youtube-scan', {
+                        body: { manual: true, userId: user?.id }
+                      });
+                      
+                      if (error) {
+                        console.error('Manual scan error:', error);
+                      } else {
+                        console.log('✅ Manual scan triggered successfully');
+                        // Refresh data after a short delay
+                        setTimeout(() => {
+                          loadBannerData();
+                        }, 2000);
+                      }
+                    } catch (error) {
+                      console.error('Manual scan error:', error);
+                    }
+                  }}
+                  className="ml-2 p-1 hover:bg-blue-700/50 rounded transition-colors"
+                  title="Trigger scan now (Debug)"
+                >
+                  <Zap className="w-3 h-3 text-blue-400 hover:text-blue-300" />
+                </button>
+              )}
             </div>
           )}
         </div>
