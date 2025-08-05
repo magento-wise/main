@@ -96,7 +96,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
           retry_attempts,
           last_error_alert_sent_at
         `)
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .order('created_at', { ascending: false });
 
       console.log('📊 Channel query result:', { data, error, customerId });
