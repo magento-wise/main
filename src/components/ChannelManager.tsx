@@ -28,8 +28,10 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   const [channels, setChannels] = useState<YouTubeChannel[]>([]);
   const [loading, setLoading] = useState(true);
   
+  console.log('🔍 ChannelManager mounted with customerId:', customerId);
 
   useEffect(() => {
+    console.log('🔍 useEffect triggered with customerId:', customerId);
     loadChannels();
   }, [customerId]);
 
