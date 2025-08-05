@@ -189,23 +189,32 @@ const Users = () => {
         const planMap: { [key: string]: { name: string; plan: string } } = {
           'free': { name: 'Free', plan: 'free' },
           'premium': { name: 'Premium', plan: 'premium' },
-          'unlimited': { name: 'Unlimited', plan: 'unlimited' },
-          'enterprise': { name: 'Enterprise', plan: 'enterprise' },
-          'agency': { name: 'Agency', plan: 'agency' },
-          'professional': { name: 'Professional', plan: 'professional' }
+          'ltd': { name: 'Limited', plan: 'ltd' }
         };
 
         plan = planMap[planId];
         if (!plan) throw new Error('Plan not found');
       }
 
-      console.log('Updating user plan:', { userId, planId, planName: plan.name || plan.plan });
+      // Map billing plan names to valid enum values
+      const mapPlanNameToEnum = (planName: string): string => {
+        const name = planName.toLowerCase();
+        if (name.includes('free') || name.includes('basic')) return 'free';
+        if (name.includes('premium') || name.includes('pro')) return 'premium';
+        if (name.includes('ltd') || name.includes('limited')) return 'ltd';
+        if (name.includes('unlimited') || name.includes('enterprise') || name.includes('agency') || name.includes('professional')) return 'premium';
+        return 'free'; // Default fallback
+      };
+
+      const enumPlanValue = mapPlanNameToEnum(plan.name || plan.plan);
+
+      console.log('Updating user plan:', { userId, planId, planName: plan.name || plan.plan, enumValue: enumPlanValue });
 
       const { error } = await supabase
         .from('customers')
         .update({
           plan_id: planId,
-          plan: plan.name?.toLowerCase() || plan.plan
+          plan: enumPlanValue
         })
         .eq('user_id', userId); // Use user_id for updates
 
@@ -518,10 +527,7 @@ const Users = () => {
                                     <>
                                       <SelectItem value="free">Free</SelectItem>
                                       <SelectItem value="premium">Premium</SelectItem>
-                                      <SelectItem value="unlimited">Unlimited</SelectItem>
-                                      <SelectItem value="enterprise">Enterprise</SelectItem>
-                                      <SelectItem value="agency">Agency</SelectItem>
-                                      <SelectItem value="professional">Professional</SelectItem>
+                                      <SelectItem value="ltd">Limited</SelectItem>
                                     </>
                                   )}
                                 </SelectContent>
