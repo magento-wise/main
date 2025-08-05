@@ -7,7 +7,7 @@ import { toast } from '@/hooks/use-toast';
 export interface ArticleBanner {
   id?: string;
   article_id: string;
-  customer_id: string;
+  user_id: string;
   banner_url?: string;
   banner_prompt?: string;
   ai_service_used?: string;
@@ -57,7 +57,7 @@ export const useArticleBanners = () => {
       const bannerRecord = {
         ...bannerData,
         article_id: articleId,
-        customer_id: articleData.customer_id
+        user_id: articleData.user_id
       };
 
       // Check if banner already exists for this article
@@ -65,7 +65,7 @@ export const useArticleBanners = () => {
         .from('article_banners')
         .select('id')
         .eq('article_id', articleId)
-        .eq('customer_id', articleData.customer_id)
+        .eq('user_id', articleData.user_id)
         .maybeSingle();
 
       let result;
@@ -155,7 +155,7 @@ export const useArticleBanners = () => {
           )
         `)
         .eq('article_id', articleId)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .maybeSingle();
 
       if (error) throw error;
@@ -190,7 +190,7 @@ export const useArticleBanners = () => {
             status
           )
         `)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -219,7 +219,7 @@ export const useArticleBanners = () => {
         .from('article_banners')
         .select('id')
         .eq('article_id', articleId)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .eq('generation_status', 'completed')
         .maybeSingle();
 

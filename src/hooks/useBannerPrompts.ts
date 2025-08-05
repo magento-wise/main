@@ -77,7 +77,7 @@ export const useBannerPrompts = () => {
 
       const bannerPromptData = {
         user_id: user.id,
-        customer_id: customer.id,
+        user_id: customer.user_id,
         ...promptData,
         is_active: true
       };

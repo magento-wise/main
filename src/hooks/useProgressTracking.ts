@@ -83,7 +83,7 @@ export const useProgressTracking = (articleId?: string, customerId?: string) => 
         .from('processing_events')
         .insert({
           article_id: articleId,
-          customer_id: customerId,
+          user_id: customerId,
           event_type: eventType,
           progress_percentage: progressPercentage,
           estimated_completion: estimatedCompletion,
