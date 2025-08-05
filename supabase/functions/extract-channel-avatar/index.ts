@@ -211,7 +211,7 @@ serve(async (req) => {
         avatar_extracted_at: new Date().toISOString()
       })
       .eq('channel_id', channelId)
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
 
     if (updateError) {
       console.error('Database update error:', updateError)

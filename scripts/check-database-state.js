@@ -5,15 +5,18 @@
  * This script checks the current state of the database
  */
 
-const { createClient } = require('@supabase/supabase-js');
-require('dotenv').config();
+import { createClient } from '@supabase/supabase-js';
 
+// Get environment variables
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl || !supabaseServiceKey) {
   console.error('❌ Missing required environment variables');
-  console.error('VITE_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');
+  console.error('Please set VITE_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
+  console.error('You can set them temporarily:');
+  console.error('export VITE_SUPABASE_URL="your-url"');
+  console.error('export SUPABASE_SERVICE_ROLE_KEY="your-key"');
   process.exit(1);
 }
 
@@ -99,31 +102,6 @@ async function checkDatabaseState() {
         console.log('📋 Sample previews:');
         previews.forEach(preview => {
           console.log(`  - ID: ${preview.id}, Title: ${preview.suggested_title}, Customer ID: ${preview.customer_id}, User ID: ${preview.user_id}`);
-        });
-      }
-    }
-
-    // Check table structure
-    console.log('\n🔍 Checking table structure...');
-    const tables = ['customers', 'youtube_channels', 'articles', 'article_previews'];
-    
-    for (const table of tables) {
-      const { data: columns, error: columnsError } = await supabase.rpc('exec_sql', {
-        sql: `
-          SELECT column_name, data_type, is_nullable 
-          FROM information_schema.columns 
-          WHERE table_name = '${table}' 
-          AND table_schema = 'public'
-          ORDER BY ordinal_position;
-        `
-      });
-      
-      if (columnsError) {
-        console.error(`❌ Error checking ${table} structure:`, columnsError);
-      } else {
-        console.log(`📋 ${table} table structure:`);
-        columns?.forEach(col => {
-          console.log(`  - ${col.column_name}: ${col.data_type} (${col.is_nullable === 'YES' ? 'nullable' : 'not null'})`);
         });
       }
     }
