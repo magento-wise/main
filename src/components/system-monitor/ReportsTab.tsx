@@ -253,23 +253,23 @@ const ReportsTab: React.FC<ReportsTabProps> = () => {
               />
             </div>
             
-            <Select value={filters.plan_type || ''} onValueChange={(value) => handleFilterChange('plan_type', value || undefined)}>
+            <Select value={filters.plan_type || 'all'} onValueChange={(value) => handleFilterChange('plan_type', value === 'all' ? undefined : value)}>
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue placeholder="All Plans" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Plans</SelectItem>
+                <SelectItem value="all">All Plans</SelectItem>
                 <SelectItem value="free">Free</SelectItem>
                 <SelectItem value="premium">Premium</SelectItem>
               </SelectContent>
             </Select>
 
-            <Select value={filters.status || ''} onValueChange={(value) => handleFilterChange('status', value || undefined)}>
+            <Select value={filters.status || 'all'} onValueChange={(value) => handleFilterChange('status', value === 'all' ? undefined : value)}>
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue placeholder="All Statuses" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Statuses</SelectItem>
+                <SelectItem value="all">All Statuses</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
                 <SelectItem value="inactive">Inactive</SelectItem>
                 <SelectItem value="setup">Setup</SelectItem>
