@@ -24,7 +24,7 @@ export const PipelineStageIndicator: React.FC<{ stage: string }> = ({ stage }) =
       // Get customer ID
       const { data: customer } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, user_id')
         .eq('user_id', user.id)
         .single();
 
@@ -34,7 +34,7 @@ export const PipelineStageIndicator: React.FC<{ stage: string }> = ({ stage }) =
       const { data: articles, error } = await supabase
         .from('articles')
         .select('id, workflow_stage, status, content')
-        .eq('user_id', user.id)
+        .eq('user_id', customer.user_id)
         .eq('workflow_stage', stage);
 
       if (!error && articles) {

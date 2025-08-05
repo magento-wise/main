@@ -35,7 +35,6 @@ interface ManualArticleData {
   strategic_fit: string;
   strategic_value: string;
   suggested_title: string;
-  customer_id: string;
   user_id: string;
 }
 
@@ -51,7 +50,6 @@ interface ArticlePreview {
   suggested_title: string;
   status: string;
   created_at: string;
-  customer_id: string;
   user_id: string;
 }
 
@@ -71,7 +69,6 @@ export const ManualArticleGenerator: React.FC = () => {
     strategic_fit: '',
     strategic_value: '',
     suggested_title: '',
-    customer_id: '',
     user_id: user?.id || ''
   });
 
@@ -117,7 +114,7 @@ export const ManualArticleGenerator: React.FC = () => {
         excerpt: dataToUse.summary.substring(0, 150) + '...',
         status: 'draft' as const,
         workflow_stage: 'awaiting_final_approval',
-        customer_id: dataToUse.customer_id,
+        customer_id: dataToUse.user_id,
         preview_id: previewId,
         created_at: new Date().toISOString(),
         full_article_generated_at: new Date().toISOString()

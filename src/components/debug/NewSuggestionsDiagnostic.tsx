@@ -64,7 +64,7 @@ export const NewSuggestionsDiagnostic = () => {
       const { data: youtubeChannels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id);
+        .eq('user_id', customer.user_id);
 
       if (channelsError) {
         setIssues(['❌ Error fetching YouTube channels']);
@@ -97,7 +97,7 @@ export const NewSuggestionsDiagnostic = () => {
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customer.id);
+        .eq('user_id', customer.user_id);
 
       if (articlesError) {
         setIssues(['❌ Error fetching articles']);

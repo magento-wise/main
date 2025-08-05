@@ -29,7 +29,7 @@ export const LiveProcessingIndicator: React.FC = () => {
       // Get customer ID
       const { data: customer } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, user_id')
         .eq('user_id', user.id)
         .single();
 
@@ -41,7 +41,7 @@ export const LiveProcessingIndicator: React.FC = () => {
       const { data: articles, error } = await supabase
         .from('articles')
         .select('id, title, workflow_stage, status, created_at')
-        .eq('user_id', user.id)
+        .eq('user_id', customer.user_id)
         .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'generating_banner'])
         .gte('created_at', thirtyMinutesAgo.toISOString())
         .order('created_at', { ascending: false });

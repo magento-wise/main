@@ -31,7 +31,7 @@ export const PipelineDebug: React.FC<PipelineDebugProps> = ({ className = '' }) 
       // Get customer ID
       const { data: customer } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, user_id')
         .eq('user_id', user.id)
         .single();
 
@@ -41,7 +41,7 @@ export const PipelineDebug: React.FC<PipelineDebugProps> = ({ className = '' }) 
       const { data: articles } = await supabase
         .from('articles')
         .select('id, title, workflow_stage, status, created_at, content, final_approval_at')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .order('created_at', { ascending: false });
 
       // Fetch article previews

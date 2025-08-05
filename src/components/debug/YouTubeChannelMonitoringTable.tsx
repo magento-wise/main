@@ -53,7 +53,7 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
       // Get customer_id for the current user
       const { data: customer, error: customerError } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, user_id')
         .eq('user_id', user.id)
         .single();
 
@@ -66,7 +66,7 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
       const { data: channelsData, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .order('created_at', { ascending: false });
 
       if (channelsError) {
@@ -81,7 +81,7 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
           const { data: previews, error: previewsError } = await supabase
             .from('article_previews')
             .select('status')
-            .eq('customer_id', customer.id)
+            .eq('user_id', customer.user_id)
             .eq('channel_name', channel.channel_name);
 
           if (previewsError) {
