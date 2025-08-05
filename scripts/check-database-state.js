@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 /**
  * Database State Diagnostic Script
  * This script checks the current state of the database

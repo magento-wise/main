@@ -33,12 +33,12 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
     loadChannels();
   }, [customerId]);
 
-  // Background avatar extraction check
-  useEffect(() => {
-    if (channels.length > 0) {
-      performBackgroundAvatarCheck();
-    }
-  }, [channels]);
+  // Background avatar extraction check - TEMPORARILY DISABLED
+  // useEffect(() => {
+  //   if (channels.length > 0) {
+  //     performBackgroundAvatarCheck();
+  //   }
+  // }, [channels]);
 
   const performBackgroundAvatarCheck = async () => {
     const channelsWithoutAvatars = channels.filter(ch => !ch.avatar_url);
