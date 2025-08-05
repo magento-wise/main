@@ -176,7 +176,17 @@ const Users = () => {
 
   const updateUserPlan = async (userId: string, planId: string) => {
     try {
-      const plan = billingPlans.find(p => p.id === planId);
+      // Simple plan mapping since billing_plans table is disabled
+      const planMap: { [key: string]: { name: string; plan: string } } = {
+        'free': { name: 'Free', plan: 'free' },
+        'premium': { name: 'Premium', plan: 'premium' },
+        'unlimited': { name: 'Unlimited', plan: 'unlimited' },
+        'enterprise': { name: 'Enterprise', plan: 'enterprise' },
+        'agency': { name: 'Agency', plan: 'agency' },
+        'professional': { name: 'Professional', plan: 'professional' }
+      };
+
+      const plan = planMap[planId];
       if (!plan) throw new Error('Plan not found');
 
       console.log('Updating user plan:', { userId, planId, planName: plan.name });
@@ -185,8 +195,7 @@ const Users = () => {
         .from('customers')
         .update({
           plan_id: planId,
-          plan: plan.name.toLowerCase().includes('unlimited') ? 'unlimited' : 
-                plan.name.toLowerCase().includes('premium') ? 'premium' : 'free'
+          plan: plan.plan
         })
         .eq('id', userId); // Use customer.id for updates
 
@@ -195,7 +204,7 @@ const Users = () => {
         throw error;
       }
 
-      toast.success('User plan updated successfully');
+      toast.success(`User plan updated to ${plan.name} successfully`);
       setEditingUser(null);
       setSelectedPlan('');
       
@@ -489,11 +498,12 @@ const Users = () => {
                                   <SelectValue placeholder="Plan" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  {billingPlans.map((plan) => (
-                                    <SelectItem key={plan.id} value={plan.id}>
-                                      {plan.name}
-                                    </SelectItem>
-                                  ))}
+                                  <SelectItem value="free">Free</SelectItem>
+                                  <SelectItem value="premium">Premium</SelectItem>
+                                  <SelectItem value="unlimited">Unlimited</SelectItem>
+                                  <SelectItem value="enterprise">Enterprise</SelectItem>
+                                  <SelectItem value="agency">Agency</SelectItem>
+                                  <SelectItem value="professional">Professional</SelectItem>
                                 </SelectContent>
                               </Select>
                               <Button 
