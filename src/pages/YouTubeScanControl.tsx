@@ -23,7 +23,6 @@ interface ChannelScanInfo {
   monitoring_status: string;
   videos_processed: number;
   user_id: string;
-  user_id: string;
 }
 
 interface UserPlanOverride {
@@ -91,8 +90,7 @@ const YouTubeScanControl = () => {
         next_scan_at: channel.next_scan_at,
         monitoring_status: channel.monitoring_status || 'inactive',
         videos_processed: 0,
-        user_id: (channel.customers as any)?.user_id || '',
-        user_id: channel.user_id || '',
+        user_id: channel.user_id || (channel.customers as any)?.user_id || '',
       })) || [];
 
       setChannels(processedData);

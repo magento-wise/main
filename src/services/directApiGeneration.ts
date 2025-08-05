@@ -324,7 +324,6 @@ Return the response as JSON in this format:
             strategic_fit: 'Manual generation',
             status: 'approved',
             user_id: userId,
-            user_id: article.user_id,
             generation_article_id: articleId
           })
           .select('id')
@@ -342,7 +341,6 @@ Return the response as JSON in this format:
       const { data: result, error: generationError } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           user_id: userId,
-          user_id: customer.user_id,
           preview_ids: [previewIdToUse],
           isFullArticle: true,
           language: (customer?.strategy_settings as any)?.language || 'auto-detect'

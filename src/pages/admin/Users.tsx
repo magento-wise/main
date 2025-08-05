@@ -413,7 +413,6 @@ const Users = () => {
                 )}
               </Button>
             </div>
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
