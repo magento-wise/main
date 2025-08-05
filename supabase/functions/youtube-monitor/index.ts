@@ -571,7 +571,7 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
       .select('*')
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .eq('active_status', true)
 
     if (channelsError) {
@@ -652,7 +652,6 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
           const { data: preview, error: previewError } = await supabase
             .from('article_previews')
             .insert({
-              customer_id: customerId,
               user_id: userId,
               video_id: video.video_id,
               channel_name: channel.channel_name,
