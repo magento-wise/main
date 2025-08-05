@@ -58,7 +58,7 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
         .from('article_banners')
         .select('*')
         .eq('article_id', articleId)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .eq('generation_status', 'completed')
         .order('created_at', { ascending: false })
         .limit(1)

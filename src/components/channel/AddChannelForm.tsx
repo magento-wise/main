@@ -216,18 +216,18 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       const channelUrl = `https://www.youtube.com/channel/${extractedChannelId}`;
       
       // Get customer data and plan scan frequency
-      const { data: customerData } = await supabase
+      const { data: customerPlanData } = await supabase
         .from('customers')
         .select('plan_id')
         .eq('user_id', customerId)
         .single();
 
       let scanFrequencyMinutes = 720; // Default: 12 hours
-      if (customerData?.plan_id) {
+      if (customerPlanData?.plan_id) {
         const { data: billingPlan } = await supabase
           .from('billing_plans')
           .select('scan_frequency_minutes')
-          .eq('id', customerData.plan_id)
+          .eq('id', customerPlanData.plan_id)
           .single();
         
         if (billingPlan) {

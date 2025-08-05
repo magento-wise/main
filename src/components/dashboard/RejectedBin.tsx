@@ -63,7 +63,7 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
             created_at,
             video_title
           `)
-          .eq('customer_id', customer.id)
+          .eq('user_id', customer.user_id)
           .eq('status', 'rejected')
           .order('rejected_at', { ascending: false }),
         
