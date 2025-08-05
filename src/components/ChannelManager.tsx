@@ -20,7 +20,7 @@ interface YouTubeChannel {
   avatar_extracted_at?: string;
   processed_videos_count?: number;
   last_processed_at?: string;
-  customer_id: string;
+  user_id: string;
   // New retry policy fields
   monitoring_status?: 'active' | 'error' | 'disabled';
   last_monitoring_error?: string;
@@ -77,7 +77,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
     for (const channel of channels) {
       try {
         const { data, error } = await supabase.functions.invoke('extract-channel-avatar', {
-          body: { channelId: channel.channel_id, customerId: channel.customer_id }
+          body: { channelId: channel.channel_id, customerId: channel.user_id }
         });
 
         if (error) {
@@ -107,7 +107,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
           retry_attempts,
           last_error_alert_sent_at
         `)
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .order('created_at', { ascending: false });
 
       console.log('📊 Channel query result:', { data, error, customerId });
