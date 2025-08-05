@@ -75,14 +75,16 @@ const Users = () => {
     try {
       setLoading(true);
       
-      // Load billing plans
-      const { data: plansData, error: plansError } = await supabase
-        .from('billing_plans')
-        .select('*')
-        .order('price_usd', { ascending: true });
+      // Load billing plans - temporarily disabled due to schema issues
+      // const { data: plansData, error: plansError } = await supabase
+      //   .from('billing_plans')
+      //   .select('*')
+      //   .order('price_usd', { ascending: true });
 
-      if (plansError) throw plansError;
-      setBillingPlans(plansData || []);
+      // if (plansError) throw plansError;
+      // setBillingPlans(plansData || []);
+      
+      setBillingPlans([]); // Set empty array for now
 
       // Load users with their billing plan data
       const { data: usersData, error: usersError } = await supabase
@@ -207,25 +209,27 @@ const Users = () => {
 
   const createUnlimitedFreePlan = async () => {
     try {
-      const { data, error } = await supabase
-        .from('billing_plans')
-        .insert({
-          name: 'Unlimited Free',
-          price_usd: 0.00,
-          description: 'Unlimited free plan for testing purposes',
-          max_articles_per_month: 999999,
-          max_channels: 999999,
-          scan_frequency_minutes: 60,
-          max_users: 1,
-          active: true
-        })
-        .select()
-        .single();
+      // Temporarily disabled due to schema issues
+      toast.info('Billing plans feature temporarily disabled');
+      // const { data, error } = await supabase
+      //   .from('billing_plans')
+      //   .insert({
+      //     name: 'Unlimited Free',
+      //     price_usd: 0.00,
+      //     description: 'Unlimited free plan for testing purposes',
+      //     max_articles_per_month: 999999,
+      //     max_channels: 999999,
+      //     scan_frequency_minutes: 60,
+      //     max_users: 1,
+      //     active: true
+      //   })
+      //   .select()
+      //   .single();
 
-      if (error) throw error;
+      // if (error) throw error;
 
-      toast.success('Unlimited Free plan created successfully');
-      loadUsersAndPlans(); // Reload plans
+      // toast.success('Unlimited Free plan created successfully');
+      // loadUsersAndPlans(); // Reload plans
     } catch (error) {
       console.error('Error creating unlimited plan:', error);
       toast.error('Failed to create unlimited plan');
