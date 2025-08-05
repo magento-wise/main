@@ -88,6 +88,32 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
     return () => clearInterval(interval);
   }, []);
 
+  // Update countdown every second
+  useEffect(() => {
+    if (!data) return;
+
+    const interval = setInterval(() => {
+      setData(prevData => {
+        if (!prevData || !prevData.nextScanTime) return prevData;
+        
+        const now = new Date();
+        const timeRemaining = Math.max(0, prevData.nextScanTime.getTime() - now.getTime());
+        
+        // Log countdown updates every 10 seconds to avoid spam
+        if (Math.floor(timeRemaining / 1000) % 10 === 0) {
+          console.log('🔍 Countdown update:', formatTime(timeRemaining));
+        }
+        
+        return {
+          ...prevData,
+          timeRemaining
+        };
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [data]);
+
   const loadBannerData = async () => {
     try {
       setLoading(true);
@@ -325,7 +351,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
           {showScanCountdown && data.nextScanTime && (
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-purple-400" />
-              <span className="text-sm text-white">
+              <span className="text-sm text-white font-mono">
                 Next Scan: {formatTime(data.timeRemaining)}
               </span>
               <span className="text-xs text-gray-400">
