@@ -218,19 +218,26 @@ export const fetchUserReportsAlternative = async (
     const userIds = customers.map(customer => customer.user_id);
 
     // Fetch YouTube channels for these users (using user_id directly)
+    console.log('🔍 Fetching channels for user IDs:', userIds);
+    
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
       .select('user_id, channel_name, subscriber_count, active_status')
       .in('user_id', userIds);
 
     if (channelsError) {
-      console.error('Error fetching channels:', channelsError);
+      console.error('❌ Error fetching channels:', channelsError);
     }
 
-    console.log('Fetched channels data:', {
+    console.log('📺 Fetched channels data:', {
       total_channels: channels?.length || 0,
       user_ids_requested: userIds.length,
-      channels_sample: channels?.slice(0, 3)
+      user_ids_list: userIds,
+      channels_by_user: channels?.reduce((acc, ch) => {
+        acc[ch.user_id] = (acc[ch.user_id] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>),
+      sample_channels: channels?.slice(0, 5)
     });
 
     // Fetch article counts for these users
@@ -260,10 +267,11 @@ export const fetchUserReportsAlternative = async (
       const totalSubscribers = userChannels.reduce((sum, channel) => sum + (channel.subscriber_count || 0), 0);
       
       // Debug logging
-      console.log(`User ${customer.full_name} (${customer.email}):`, {
+      console.log(`👤 User ${customer.full_name} (${customer.email}):`, {
         user_id: customer.user_id,
         channels_found: userChannels.length,
-        channel_names: userChannels.map(ch => ch.channel_name)
+        channel_names: userChannels.map(ch => ch.channel_name),
+        channels_data: userChannels
       });
       
       return {
