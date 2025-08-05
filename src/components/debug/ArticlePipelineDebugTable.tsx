@@ -229,7 +229,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     const errors: RelationshipError[] = [];
 
     try {
-      // Get customer_id for the current user
+      // Get user_id for the current user
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id, user_id')
@@ -444,7 +444,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
     setIsLoading(true);
     try {
-      // Get customer_id for the current user
+      // Get user_id for the current user
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id')
@@ -498,7 +498,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         .in('status', ['pending', 'approved', 'generating']);
       
       if (errorWithUserId) {
-        console.log('⚠️ user_id query failed, trying customer_id...');
+        console.log('⚠️ user_id query failed, trying user_id...');
         // Try with user_id (new structure)
         const { data: previewsWithUserId, error: errorWithUserId } = await supabase
           .from('article_previews')
@@ -552,7 +552,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.log('📊 Total articles in table:', totalArticlesCount);
       }
       
-      // Try both customer_id and user_id to see which one works
+              // Try both user_id to see which one works
       let articles: any[] | null = null;
       let articlesError: any = null;
       

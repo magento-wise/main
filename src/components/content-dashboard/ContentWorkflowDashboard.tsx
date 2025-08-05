@@ -384,7 +384,7 @@ const ContentWorkflowDashboard = () => {
       // Check if the user has permission to reject this preview
       const { data: previewData, error: previewError } = await supabase
         .from('article_previews')
-        .select('id, customer_id, user_id, suggested_title')
+        .select('id, user_id, suggested_title')
         .eq('id', previewId)
         .single();
       
@@ -411,7 +411,7 @@ const ContentWorkflowDashboard = () => {
         throw customerError;
       }
       
-      if (previewData.customer_id !== customerData.id) {
+              if (previewData.user_id !== customerData.user_id) {
         throw new Error('Permission denied: Preview does not belong to user');
       }
       
