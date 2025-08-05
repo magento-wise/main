@@ -28,7 +28,6 @@ import {
   Edit,
   Trash2,
   Youtube,
-  RefreshCw,
   Loader2
 } from 'lucide-react';
 
