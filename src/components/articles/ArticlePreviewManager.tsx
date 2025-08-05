@@ -96,11 +96,22 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
       console.log('Authenticated user:', user.email);
 
-      // Get user's YouTube channels using user_id directly
-      const channelsResult = await (supabase as any)
+      // Get customer_id first, then query youtube_channels
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (customerError || !customer) {
+        throw new Error('Customer not found for user');
+      }
+
+      // Get user's YouTube channels using customer_id
+      const channelsResult = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('customer_id', customer.id)
         .order('created_at', { ascending: false });
       
       const { data: channels, error: channelsError } = channelsResult;
