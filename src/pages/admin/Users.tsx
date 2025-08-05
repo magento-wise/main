@@ -66,6 +66,7 @@ const Users = () => {
   const [filterPlan, setFilterPlan] = useState('all');
   const [editingUser, setEditingUser] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>('');
+  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
 
   useEffect(() => {
     loadUsersAndPlans();
@@ -74,6 +75,7 @@ const Users = () => {
   const loadUsersAndPlans = async () => {
     try {
       setLoading(true);
+      setLastRefresh(new Date());
       
       // Load billing plans first
       const { data: plansData, error: plansError } = await supabase
@@ -128,24 +130,24 @@ const Users = () => {
           // Use customer.id as the primary identifier since user_id might be null
           const userId = user.user_id || user.id;
           
-          // Get articles count for current month using user_id
+          // Get articles count for current month using the correct user_id from customer record
           const currentMonth = new Date().toISOString().slice(0, 7);
           const { count: articlesCount, error: articlesError } = await supabase
             .from('articles')
             .select('*', { count: 'exact', head: true })
-            .eq('user_id', userId)
+            .eq('user_id', user.user_id) // Use the customer's user_id
             .gte('created_at', `${currentMonth}-01`)
             .lt('created_at', `${currentMonth}-32`);
 
           if (articlesError) {
-            console.error('Error getting articles count for user:', userId, articlesError);
+            console.error('Error getting articles count for user:', user.user_id, articlesError);
           }
 
-          // Get YouTube channels count using user_id (all channels, not just active)
+          // Get YouTube channels count using the correct user_id from customer record
           const { count: channelsCount, error: channelsError } = await supabase
             .from('youtube_channels')
             .select('*', { count: 'exact', head: true })
-            .eq('user_id', userId);
+            .eq('user_id', user.user_id); // Use the customer's user_id
 
           if (channelsError) {
             console.error('Error getting channels count for user:', userId, channelsError);
@@ -315,13 +317,34 @@ const Users = () => {
       <div className="w-full">
         {/* Header */}
         <div className="mb-8 lg:mb-10">
-          <h1 className="text-2xl lg:text-3xl font-bold text-white flex items-center gap-2">
-            <UsersIcon className="h-8 w-8" />
-            User Management
-          </h1>
-          <p className="text-base lg:text-lg text-gray-300">
-            Manage all users and assign billing plans
-          </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl lg:text-3xl font-bold text-white flex items-center gap-2">
+                <UsersIcon className="h-8 w-8" />
+                User Management
+              </h1>
+              <p className="text-base lg:text-lg text-gray-300">
+                Manage all users and assign billing plans
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-400">
+                Last updated: {lastRefresh.toLocaleTimeString('en-US', { 
+                  hour: '2-digit', 
+                  minute: '2-digit' 
+                })}
+              </span>
+              <Button
+                onClick={loadUsersAndPlans}
+                variant="outline"
+                size="sm"
+                className="border-blue-500/30 text-blue-300 hover:bg-blue-500/20"
+              >
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Refresh Data
+              </Button>
+            </div>
+          </div>
         </div>
 
         {/* Stats Cards */}
