@@ -162,6 +162,38 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         return;
       }
 
+      // Step 2.5: Check plan limits before adding channel
+      const { data: customerData } = await supabase
+        .from('customers')
+        .select('plan_id')
+        .eq('user_id', customerId)
+        .single();
+
+      if (customerData?.plan_id) {
+        // Get current channel count
+        const { count: currentChannels } = await supabase
+          .from('youtube_channels')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', customerId);
+
+        // Get plan limits
+        const { data: planData } = await supabase
+          .from('billing_plans')
+          .select('max_channels')
+          .eq('id', customerData.plan_id)
+          .single();
+
+        if (planData && currentChannels && currentChannels >= planData.max_channels) {
+          toast({
+            title: "Channel Limit Exceeded",
+            description: `You have reached your plan limit of ${planData.max_channels} channels. Please upgrade your plan to add more channels.`,
+            variant: "destructive"
+          });
+          setLoading(false);
+          return;
+        }
+      }
+
       // Step 3: Add channel to database
       const channelData = validationResult.channelData!;
       const channelUrl = `https://www.youtube.com/channel/${extractedChannelId}`;
