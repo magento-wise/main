@@ -114,12 +114,8 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         console.log('📊 Total channels in table:', totalChannelsCount);
       }
       
-      // Try both customer_id and user_id to see which one works
-      let channels: any[] | null = null;
-      let channelsError: any = null;
-      
-      // First try with customer_id
-      const { data: channelsWithCustomerId, error: errorWithCustomerId } = await supabase
+      // Use user_id since customer_id column no longer exists
+      const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select(`
           *,
@@ -129,33 +125,10 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
           retry_attempts,
           last_error_alert_sent_at
         `)
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .order('created_at', { ascending: false });
       
-      if (errorWithCustomerId) {
-        console.log('⚠️ customer_id query failed, trying user_id...');
-        // Try with user_id
-        const { data: channelsWithUserId, error: errorWithUserId } = await supabase
-          .from('youtube_channels')
-          .select(`
-            *,
-            monitoring_status,
-            last_monitoring_error,
-            next_retry_at,
-            retry_attempts,
-            last_error_alert_sent_at
-          `)
-          .eq('user_id', customerId)
-          .order('created_at', { ascending: false });
-        
-        channels = channelsWithUserId;
-        channelsError = errorWithUserId;
-        console.log('🔍 Using user_id query');
-      } else {
-        channels = channelsWithCustomerId;
-        channelsError = errorWithCustomerId;
-        console.log('🔍 Using customer_id query');
-      }
+      console.log('🔍 Using user_id query');
 
       console.log('📊 Channel query result:', { channels: channels?.length || 0, error: channelsError, customerId });
 
