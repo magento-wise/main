@@ -86,7 +86,40 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   const loadChannels = async () => {
     try {
       console.log('🔍 Loading channels for customer:', customerId);
-      const { data, error } = await supabase
+      console.log('🔍 Customer ID type:', typeof customerId);
+      console.log('🔍 Customer ID value:', customerId);
+      
+      // First, let's check if the table exists and what columns it has
+      const { data: tableInfo, error: tableError } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .limit(1);
+      
+      if (tableError) {
+        console.error('❌ Error accessing youtube_channels table:', tableError);
+        return;
+      }
+      
+      console.log('✅ youtube_channels table accessible');
+      console.log('📋 Table structure sample:', tableInfo?.[0]);
+      
+      // Check total count of channels
+      const { count: totalChannelsCount, error: channelsCountError } = await supabase
+        .from('youtube_channels')
+        .select('*', { count: 'exact', head: true });
+      
+      if (channelsCountError) {
+        console.error('❌ Error counting channels:', channelsCountError);
+      } else {
+        console.log('📊 Total channels in table:', totalChannelsCount);
+      }
+      
+      // Try both customer_id and user_id to see which one works
+      let channels: any[] | null = null;
+      let channelsError: any = null;
+      
+      // First try with customer_id
+      const { data: channelsWithCustomerId, error: errorWithCustomerId } = await supabase
         .from('youtube_channels')
         .select(`
           *,
@@ -96,19 +129,48 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
           retry_attempts,
           last_error_alert_sent_at
         `)
-        .eq('user_id', customerId)
+        .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
-
-      console.log('📊 Channel query result:', { data, error, customerId });
-
-      if (error) {
-        console.error('❌ Error loading channels:', error);
-        throw error;
+      
+      if (errorWithCustomerId) {
+        console.log('⚠️ customer_id query failed, trying user_id...');
+        // Try with user_id
+        const { data: channelsWithUserId, error: errorWithUserId } = await supabase
+          .from('youtube_channels')
+          .select(`
+            *,
+            monitoring_status,
+            last_monitoring_error,
+            next_retry_at,
+            retry_attempts,
+            last_error_alert_sent_at
+          `)
+          .eq('user_id', customerId)
+          .order('created_at', { ascending: false });
+        
+        channels = channelsWithUserId;
+        channelsError = errorWithUserId;
+        console.log('🔍 Using user_id query');
+      } else {
+        channels = channelsWithCustomerId;
+        channelsError = errorWithCustomerId;
+        console.log('🔍 Using customer_id query');
       }
 
-      console.log('✅ Channels loaded:', data?.length || 0, 'channels');
+      console.log('📊 Channel query result:', { channels: channels?.length || 0, error: channelsError, customerId });
+
+      if (channelsError) {
+        console.error('❌ Error loading channels:', channelsError);
+        throw channelsError;
+      }
+
+      console.log('✅ Channels loaded:', channels?.length || 0, 'channels');
+      if (channels && channels.length > 0) {
+        console.log('📋 Sample channel:', channels[0]);
+      }
+      
       // Type assertion to ensure proper typing for monitoring_status
-      const typedChannels = (data || []).map(channel => ({
+      const typedChannels = (channels || []).map(channel => ({
         ...channel,
         monitoring_status: channel.monitoring_status as 'active' | 'error' | 'disabled' | undefined
       }));
