@@ -183,7 +183,15 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
           .eq('id', customerData.plan_id)
           .single();
 
+        console.log('🔍 Limit Check Debug:', {
+          currentChannels,
+          maxChannels: planData?.max_channels,
+          planId: customerData.plan_id,
+          customerId
+        });
+
         if (planData && currentChannels && currentChannels >= planData.max_channels) {
+          console.log('🚨 LIMIT EXCEEDED - Blocking channel addition');
           toast({
             title: "Channel Limit Exceeded",
             description: `You have reached your plan limit of ${planData.max_channels} channels. Please upgrade your plan to add more channels.`,
@@ -191,6 +199,8 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
           });
           setLoading(false);
           return;
+        } else {
+          console.log('✅ Limit check passed - allowing channel addition');
         }
       }
 
