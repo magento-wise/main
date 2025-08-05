@@ -7,7 +7,7 @@ import { toast } from '@/hooks/use-toast';
 export interface ArticleBanner {
   id?: string;
   article_id: string;
-  user_id: string;
+  customer_id: string;
   banner_url?: string;
   banner_prompt?: string;
   ai_service_used?: string;
@@ -46,7 +46,7 @@ export const useArticleBanners = () => {
       // Verify the article belongs to this user before creating banner
       const { data: articleData, error: articleError } = await supabase
         .from('articles')
-        .select('id, user_id, title')
+        .select('id, customer_id, title')
         .eq('id', articleId)
         .single();
 
@@ -57,7 +57,7 @@ export const useArticleBanners = () => {
       const bannerRecord = {
         ...bannerData,
         article_id: articleId,
-        user_id: articleData.user_id
+        customer_id: articleData.customer_id
       };
 
       // Check if banner already exists for this article
@@ -65,7 +65,7 @@ export const useArticleBanners = () => {
         .from('article_banners')
         .select('id')
         .eq('article_id', articleId)
-        .eq('user_id', articleData.user_id)
+        .eq('customer_id', articleData.customer_id)
         .maybeSingle();
 
       let result;
@@ -112,7 +112,7 @@ export const useArticleBanners = () => {
         .from('article_banners')
         .update(updates)
         .eq('id', bannerId)
-        .eq('user_id', user?.id)
+        .eq('customer_id', (await supabase.from('customers').select('id').eq('user_id', user?.id).single()).data?.id)
         .select()
         .single();
 

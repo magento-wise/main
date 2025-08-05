@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 interface ProcessingEvent {
   id: string;
   article_id: string;
-  user_id: string;
+  customer_id: string;
   event_type: string;
   progress_percentage: number;
   estimated_completion: string | null;
@@ -83,7 +83,7 @@ export const useProgressTracking = (articleId?: string, customerId?: string) => 
         .from('processing_events')
         .insert({
           article_id: articleId,
-          user_id: customerId,
+          customer_id: customerId,
           event_type: eventType,
           progress_percentage: progressPercentage,
           estimated_completion: estimatedCompletion,

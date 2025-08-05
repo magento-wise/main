@@ -31,7 +31,7 @@ export const useRejectedCountRefresh = () => {
             count: 'exact',
             head: true
           })
-          .eq('user_id', customer.user_id)
+          .eq('customer_id', customer.id)
           .eq('status', 'rejected'),
         supabase
           .from('article_previews')
