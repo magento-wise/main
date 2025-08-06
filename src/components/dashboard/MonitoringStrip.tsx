@@ -436,7 +436,7 @@ const MonitoringStrip: React.FC = () => {
             {channels.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-sm font-medium text-white">YouTube Channels</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
                   {channels.map((channel) => (
                     <div key={channel.id} className="flex items-center justify-between p-2 bg-gray-700/50 rounded">
                       <div className="flex items-center gap-2">
