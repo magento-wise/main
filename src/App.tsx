@@ -234,7 +234,11 @@ const AppContent = () => {
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/dev-tools/*" element={<DeveloperTools />} />
               <Route path="/dev-debug-dashboard" element={<DevDebugDashboard />} />
-              <Route path="/article-pipeline-debug" element={<ArticlePipelineDebug />} />
+              <Route path="/article-pipeline-debug" element={
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
+                  <ArticlePipelineDebug />
+                </SecurityGuard>
+              } />
               <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
               <Route path="/dev-tools/youtube-diagnostics" element={<YouTubeDiagnostics />} />
               <Route path="/dev-tools/youtube-rotation-fix-test" element={<YouTubeRotationFixTest />} />

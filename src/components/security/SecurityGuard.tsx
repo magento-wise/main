@@ -122,7 +122,33 @@ const SecurityGuard = ({
 
   // Check customer access
   if (requireCustomer && !customerData) {
+    console.log('❌ SecurityGuard: REDIRECTING - Customer access required but no customer data found');
+    console.log('❌ SecurityGuard: User:', user?.email, user?.id);
+    console.log('❌ SecurityGuard: customerData:', customerData);
+    console.log('❌ SecurityGuard: Redirecting to:', redirectTo);
+    
+    // Log unauthorized access attempt
+    logAuditAction(
+      'UNAUTHORIZED_CUSTOMER_ACCESS_ATTEMPT',
+      undefined,
+      user.id,
+      undefined,
+      { 
+        timestamp: new Date().toISOString(),
+        attemptedUrl: window.location.href,
+        userEmail: user.email
+      }
+    );
     return <Navigate to={redirectTo} replace />;
+  }
+
+  // Log successful access
+  if (user && (requireOwner || requireCustomer)) {
+    console.log('✅ SecurityGuard: ACCESS GRANTED');
+    console.log('✅ SecurityGuard: User:', user.email, user.id);
+    console.log('✅ SecurityGuard: requireOwner:', requireOwner, 'requireCustomer:', requireCustomer);
+    console.log('✅ SecurityGuard: ownerConfig:', ownerConfig);
+    console.log('✅ SecurityGuard: customerData:', customerData);
   }
 
   return <>{children}</>;
