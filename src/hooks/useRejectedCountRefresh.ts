@@ -23,7 +23,7 @@ export const useRejectedCountRefresh = () => {
 
       if (!customer) return;
 
-      // Count rejected articles and previews for the current user's customer
+      // Count rejected articles and previews for the current user
       const [articlesResponse, previewsResponse] = await Promise.all([
         supabase
           .from('articles')
@@ -31,7 +31,7 @@ export const useRejectedCountRefresh = () => {
             count: 'exact',
             head: true
           })
-          .eq('customer_id', customer.id)
+          .eq('user_id', user.id)
           .eq('status', 'rejected'),
         supabase
           .from('article_previews')
@@ -51,7 +51,6 @@ export const useRejectedCountRefresh = () => {
         articlesCount,
         previewsCount,
         totalCount,
-        customerId: customer.id,
         userId: user.id,
         debug: 'Count hook executing'
       });

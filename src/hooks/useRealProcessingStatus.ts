@@ -214,8 +214,8 @@ export const useJobQueue = (stage: string) => {
           case 'new_suggestions':
             query = supabase
               .from('article_previews')
-              .select('id, video_title, status, created_at, customer_id')
-              .eq('customer_id', customer.id) // Filter by current user's customer
+              .select('id, video_title, status, created_at')
+              .eq('user_id', user.id) // Filter by current user
               .order('created_at', { ascending: false })
               .limit(20);
             break;

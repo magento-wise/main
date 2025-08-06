@@ -5,7 +5,7 @@ import { toast } from '@/hooks/use-toast';
 import { Article, ContentStatus } from '@/types/article';
 
 interface UseArticleDataProps {
-  customerId: string;
+  userId: string;
   publishingMode: string;
   searchValue: string;
   statusFilter: string;
@@ -17,7 +17,7 @@ interface UseArticleDataProps {
 }
 
 export const useArticleData = ({
-  customerId,
+  userId,
   publishingMode,
   searchValue,
   statusFilter,
@@ -41,7 +41,7 @@ export const useArticleData = ({
       const { count: totalCount } = await supabase
         .from('articles')
         .select('*', { count: 'exact', head: true })
-        .eq('customer_id', customerId);
+        .eq('user_id', userId);
 
       if (totalCount === 0) {
         setArticles([]);
@@ -54,7 +54,7 @@ export const useArticleData = ({
       let query = supabase
         .from('articles')
         .select('*', { count: 'exact' })
-        .eq('customer_id', customerId)
+        .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
       // Search functionality has been completely removed from the system
@@ -75,7 +75,7 @@ export const useArticleData = ({
         if (workflowStageFilters.includes(statusFilter)) {
           // Direct mapping for workflow stages
           console.log('🔍 DEBUG: Filtering by workflow_stage:', statusFilter);
-          console.warn('🚨 ARTICLE FILTER DEBUG:', { statusFilter, customerId });
+          console.warn('🚨 ARTICLE FILTER DEBUG:', { statusFilter, userId });
           query = query.eq('workflow_stage', statusFilter);
         } else {
           // For other filters like 'pending', 'approved', filter by status
@@ -113,7 +113,7 @@ export const useArticleData = ({
       const { data, error, count } = await query;
 
       console.log('🔍 DEBUG: Query results - count:', count, 'data length:', data?.length);
-      console.warn('🚨 QUERY RESULTS DEBUG:', { count, dataLength: data?.length, customerId });
+      console.warn('🚨 QUERY RESULTS DEBUG:', { count, dataLength: data?.length, userId });
       console.log('🔍 DEBUG: First few articles workflow_stage:', data?.slice(0, 3).map(a => ({ id: a.id, title: a.title?.substring(0, 50), workflow_stage: a.workflow_stage })));
 
       if (error) {
@@ -152,7 +152,7 @@ export const useArticleData = ({
       const { data, error } = await supabase
         .from('customers')
         .select('wordpress_url')
-        .eq('id', customerId)
+        .eq('user_id', userId)
         .single();
 
       if (error) throw error;
@@ -164,11 +164,11 @@ export const useArticleData = ({
   };
 
   useEffect(() => {
-    if (customerId) {
+    if (userId) {
       loadArticles();
       loadCustomerWordPressUrl();
     }
-  }, [customerId, publishingMode, searchValue, statusFilter, channelFilter, dateRangeFilter, refreshTrigger]);
+  }, [userId, publishingMode, searchValue, statusFilter, channelFilter, dateRangeFilter, refreshTrigger]);
 
   return {
     articles,

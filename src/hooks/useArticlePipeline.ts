@@ -11,7 +11,7 @@ interface ArticlePipelineActions {
   isProcessing: (id: string) => boolean;
 }
 
-export const useArticlePipeline = (refreshCallback?: () => void, onProcessingStart?: (id: string, title: string, previewId: string, customerId: string) => void): ArticlePipelineActions => {
+export const useArticlePipeline = (refreshCallback?: () => void, onProcessingStart?: (id: string, title: string, previewId: string) => void): ArticlePipelineActions => {
   const [processingItems, setProcessingItems] = useState<Set<string>>(new Set());
 
   const setProcessing = useCallback((id: string, processing: boolean) => {
@@ -34,7 +34,7 @@ export const useArticlePipeline = (refreshCallback?: () => void, onProcessingSta
       // First, get the preview data to create the processing article
       const { data: previewData, error: previewError } = await supabase
         .from('article_previews')
-        .select('id, suggested_title, customer_id')
+        .select('id, suggested_title')
         .eq('id', previewId)
         .single();
 
@@ -56,7 +56,6 @@ export const useArticlePipeline = (refreshCallback?: () => void, onProcessingSta
       const result = await ApprovalService.approvePreview({
         previewId,
         userId: user.id,
-        customerId: previewData.customer_id,
         autoGenerate: true
       });
 
@@ -74,8 +73,7 @@ export const useArticlePipeline = (refreshCallback?: () => void, onProcessingSta
         onProcessingStart(
           result.articleId,
           articleTitle,
-          previewId,
-          previewData.customer_id
+          previewId
         );
       }
       
