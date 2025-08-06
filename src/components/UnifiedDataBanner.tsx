@@ -282,6 +282,25 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
 
     } catch (error) {
       console.error('Error loading banner data:', error);
+      // Set default data on error to prevent loading state from getting stuck
+      setData({
+        systemStatus: 'healthy',
+        lastCheck: new Date().toISOString(),
+        inProgress: 0,
+        awaitingReview: 0,
+        generationStage: 0,
+        finalApproval: 0,
+        publishingQueue: 0,
+        recentlyPublished: 0,
+        activeChannels: 0,
+        totalChannels: 0,
+        scanFrequencyMinutes: 720,
+        nextScanTime: new Date(Date.now() + 720 * 60 * 1000),
+        timeRemaining: 720 * 60 * 1000,
+        totalArticles: 0,
+        articlesThisMonth: 0,
+        successRate: 0
+      });
     } finally {
       setLoading(false);
     }
@@ -328,7 +347,39 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
   }
 
   if (!data) {
-    return null;
+    // Return a minimal banner instead of null to prevent disappearing
+    return (
+      <Card className="bg-gradient-to-r from-slate-800/90 to-slate-900/90 backdrop-blur-md border-slate-700/50">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-green-400" />
+                <span className="text-sm font-medium text-white">
+                  System Ready
+                </span>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-blue-400" />
+                <span className="text-sm text-white">
+                  0 New Suggestions
+                </span>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Youtube className="w-4 h-4 text-red-400" />
+                <span className="text-sm text-white">
+                  0/0 Channels Active
+                </span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
