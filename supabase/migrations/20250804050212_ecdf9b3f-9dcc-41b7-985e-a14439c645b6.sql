@@ -1,7 +1,7 @@
 -- Fix approval functions that reference non-existent priority column
 
 -- Update approve_preview_unified function to use only user_id and remove user_id references
-CREATE OR REPLACE FUNCTION public.approve_preview_unified(p_preview_id uuid, p_user_id uuid, p_force_regenerate boolean DEFAULT false, p_priority text DEFAULT 'normal'::text)
+CREATE OR REPLACE FUNCTION public.approve_preview_unified(p_preview_id uuid, p_user_id uuid, p_source text DEFAULT 'approval_service'::text, p_session_id text DEFAULT NULL::text)
 RETURNS json
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -13,19 +13,21 @@ DECLARE
   result_data JSONB;
   audit_id UUID;
 BEGIN
-  -- Create audit log entry
+  -- Create audit log entry (removed user_id)
   INSERT INTO approval_audit_log (
     preview_id,
     user_id,
     approval_method,
     processing_started_at,
-    priority
+    source,
+    session_id
   ) VALUES (
     p_preview_id,
     p_user_id,
     'unified',
     NOW(),
-    p_priority
+    p_source,
+    p_session_id
   ) RETURNING id INTO audit_id;
 
   -- Get the preview record with security check
