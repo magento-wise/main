@@ -839,28 +839,77 @@ const ChannelCard = ({
     const days = getTimeRangeDays(selectedTimeRange);
     const timeRangeLabel = getTimeRangeLabel(selectedTimeRange);
 
-    try {
-      // For large batches, process in smaller chunks
-      if (estimatedVideos > 10) {
-        await processInBatches(days, timeRangeLabel);
-      } else {
-        await processSingleBatch(days, timeRangeLabel);
+    // Retry mechanism with exponential backoff
+    const maxRetries = 3;
+    let retryCount = 0;
+    let lastError: any = null;
+
+    while (retryCount < maxRetries) {
+      try {
+        // For large batches, process in smaller chunks
+        if (estimatedVideos > 10) {
+          await processInBatches(days, timeRangeLabel);
+        } else {
+          await processSingleBatch(days, timeRangeLabel);
+        }
+
+        // Refresh the processed count
+        loadProcessedVideosCount();
+        
+        // Success - break out of retry loop
+        break;
+
+      } catch (error) {
+        lastError = error;
+        retryCount++;
+        
+        console.error(`Processing attempt ${retryCount} failed:`, error);
+        
+        // Don't retry for certain types of errors
+        const errorMessage = error.message || '';
+        if (errorMessage.includes('API key') || 
+            errorMessage.includes('Channel not found') || 
+            errorMessage.includes('quota') ||
+            errorMessage.includes('not authenticated')) {
+          // These errors won't be fixed by retrying
+          break;
+        }
+        
+        if (retryCount < maxRetries) {
+          // Show retry notification
+          toast({
+            title: "Retrying Processing",
+            description: `Attempt ${retryCount + 1} of ${maxRetries}. Retrying in ${retryCount * 2} seconds...`,
+            variant: "default",
+            duration: 3000
+          });
+          
+          // Wait before retrying (exponential backoff)
+          await new Promise(resolve => setTimeout(resolve, retryCount * 2000));
+        } else {
+          // Final failure
+          toast({
+            title: "Processing Failed",
+            description: `Failed after ${maxRetries} attempts. ${errorMessage}`,
+            variant: "destructive",
+            duration: 10000
+          });
+        }
       }
+    }
 
-      // Refresh the processed count
-      loadProcessedVideosCount();
-
-    } catch (error) {
-      console.error('Error processing historical videos:', error);
+    // If all retries failed, show the last error
+    if (retryCount >= maxRetries && lastError) {
+      console.error('All processing attempts failed:', lastError);
       toast({
         title: "Processing Error",
         description: "An error occurred while processing videos. Some videos may have been processed successfully.",
         variant: "destructive"
       });
-    } finally {
-      setIsProcessing(false);
-      setProcessingProgress(0);
     }
+    
+    setIsProcessing(false);
+    setProcessingProgress(0);
   };
 
   const handleCancelProcessing = () => {
@@ -879,6 +928,15 @@ const ChannelCard = ({
     });
 
     try {
+      // First, check if we have the necessary data
+      if (!user?.id) {
+        throw new Error('User not authenticated. Please log in again.');
+      }
+
+      if (!channel.channel_id) {
+        throw new Error('Channel ID is missing. Please refresh the channel data.');
+      }
+
       const { data, error } = await supabase.functions.invoke('process-historical-videos', {
         body: {
           channel_id: channel.channel_id,
@@ -918,26 +976,58 @@ const ChannelCard = ({
         
         // Show detailed error toast with more context
         const errorMessage = error.message || 'Unknown error';
-        const isApiKeyError = errorMessage.includes('API key') || errorMessage.includes('YouTube API');
-        const isChannelError = errorMessage.includes('Channel not found') || errorMessage.includes('channel');
-        
         let description = `Error: ${errorMessage}`;
-        if (isApiKeyError) {
-          description += '. Please check YouTube API keys in admin settings.';
-        } else if (isChannelError) {
-          description += '. Please verify channel ID and user permissions.';
+        let suggestion = '';
+        
+        // Provide specific guidance based on error type
+        if (errorMessage.includes('API key') || errorMessage.includes('YouTube API')) {
+          suggestion = 'Please check YouTube API keys in admin settings.';
+          description += '. This is likely a YouTube API configuration issue.';
+        } else if (errorMessage.includes('Channel not found') || errorMessage.includes('channel')) {
+          suggestion = 'Please verify channel ID and user permissions.';
+          description += '. The channel may not be accessible or may have been removed.';
+        } else if (errorMessage.includes('quota') || errorMessage.includes('limit')) {
+          suggestion = 'YouTube API quota exceeded. Please try again later or contact support.';
+          description += '. YouTube API limits have been reached.';
+        } else if (errorMessage.includes('network') || errorMessage.includes('timeout')) {
+          suggestion = 'Network connection issue. Please check your internet connection and try again.';
+          description += '. This appears to be a network connectivity problem.';
         } else {
-          description += '. Please check the console for details.';
+          suggestion = 'Please check the console for details and contact support if the issue persists.';
+          description += '. An unexpected error occurred during processing.';
         }
         
         toast({
           title: "Processing Error",
-          description: description,
+          description: `${description} ${suggestion}`,
           variant: "destructive",
           duration: 15000
         });
         
         throw new Error(errorMessage);
+      }
+
+      // Check if the response indicates success
+      if (!data || !data.success) {
+        const errorMsg = data?.error || 'Processing failed without specific error';
+        console.error('Processing failed:', data);
+        
+        setProcessingStatus({
+          lastRange: timeRangeLabel,
+          lastProcessedAt: new Date().toISOString(),
+          videosProcessed: 0,
+          status: 'failed',
+          errorMessage: errorMsg
+        });
+        
+        toast({
+          title: "Processing Failed",
+          description: `Processing failed: ${errorMsg}. Please try again or contact support.`,
+          variant: "destructive",
+          duration: 10000
+        });
+        
+        throw new Error(errorMsg);
       }
 
       // Update processing status with success
@@ -954,7 +1044,7 @@ const ChannelCard = ({
       if (data.processed_count === 0) {
         toast({
           title: "No Videos Processed",
-          description: data.message || "No videos met the processing criteria.",
+          description: data.message || "No videos met the processing criteria. This could be due to duration filters or the time range selected.",
           variant: "default"
         });
       } else {
@@ -967,9 +1057,19 @@ const ChannelCard = ({
 
     } catch (error: any) {
       console.error('❌ Processing failed with exception:', error);
+      
+      // Update processing status
+      setProcessingStatus({
+        lastRange: timeRangeLabel,
+        lastProcessedAt: new Date().toISOString(),
+        videosProcessed: 0,
+        status: 'failed',
+        errorMessage: error.message || 'Unknown error occurred'
+      });
+      
       toast({
         title: "Processing Failed",
-        description: `Exception: ${error.message || 'Unknown error occurred'}`,
+        description: `Exception: ${error.message || 'Unknown error occurred'}. Please try again or contact support.`,
         variant: "destructive",
         duration: 10000
       });
