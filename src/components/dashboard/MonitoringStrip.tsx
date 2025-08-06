@@ -1,29 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
-  Activity, 
+  Clock, 
+  Youtube, 
+  FileText, 
   ChevronDown, 
   ChevronUp, 
-  AlertCircle, 
-  CheckCircle, 
-  Clock, 
-  TrendingUp, 
-  Users, 
-  FileText, 
-  Eye, 
-  Zap,
-  Youtube,
   RefreshCw,
-  AlertTriangle
+  AlertTriangle,
+  CheckCircle,
+  XCircle
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useBillingPlan } from '@/hooks/useBillingPlan';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-
 
 interface SystemStatus {
   overall: 'healthy' | 'warning' | 'error';
@@ -56,6 +50,14 @@ interface SmartAlert {
   };
 }
 
+interface RealCountdownData {
+  nextScanTime: Date | null;
+  timeRemaining: number;
+  scanFrequencyMinutes: number;
+  isScanning: boolean;
+  lastScanTime: string | null;
+}
+
 const MonitoringStrip: React.FC = () => {
   const { user } = useAuth();
   const { userLimits } = useBillingPlan();
@@ -78,6 +80,13 @@ const MonitoringStrip: React.FC = () => {
   const [smartAlerts, setSmartAlerts] = useState<SmartAlert[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [countdownData, setCountdownData] = useState<RealCountdownData>({
+    nextScanTime: null,
+    timeRemaining: 0,
+    scanFrequencyMinutes: 720, // Default 12 hours
+    isScanning: false,
+    lastScanTime: null
+  });
 
   useEffect(() => {
     if (user) {
@@ -95,47 +104,76 @@ const MonitoringStrip: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  // Real-time countdown update
+  useEffect(() => {
+    if (!countdownData.nextScanTime) return;
+
+    const interval = setInterval(() => {
+      const now = new Date();
+      const timeRemaining = Math.max(0, countdownData.nextScanTime!.getTime() - now.getTime());
+      
+      setCountdownData(prev => ({
+        ...prev,
+        timeRemaining
+      }));
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [countdownData.nextScanTime]);
+
   const triggerYouTubeSync = async () => {
-    if (syncing) return;
-    
-    setSyncing(true);
+    if (!user) return;
     
     try {
-      toast({
-        title: "YouTube Sync Started",
-        description: "Scanning your YouTube channels for new content...",
-      });
+      setSyncing(true);
+      
+      // Get customer data
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
 
-      // Call the YouTube monitor edge function
-      const response = await fetch('https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/youtube-monitor', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5MzM4NDgsImV4cCI6MjA2NDUwOTg0OH0.fa0KL3tXe8wfkXa0scHYbKAF6o2JS25f8t3KInSqZ5k`,
-        },
-        body: JSON.stringify({
-          userId: user?.id,
-          trigger: 'manual_sync'
-        })
-      });
-
-      if (response.ok) {
+      if (!customer) {
         toast({
-          title: "Sync Completed",
-          description: "YouTube channels have been synchronized successfully.",
+          title: "Error",
+          description: "Customer data not found",
+          variant: "destructive"
         });
-        
-        // Refresh the system data after sync
-        fetchSystemData();
+        return;
+      }
+
+      // Trigger YouTube monitoring
+      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+        body: {
+          customerId: customer.id,
+          userId: user.id,
+          trigger: 'manual',
+          manual: true
+        }
+      });
+
+      if (error) {
+        console.error('YouTube sync error:', error);
+        toast({
+          title: "Sync Failed",
+          description: error.message,
+          variant: "destructive"
+        });
       } else {
-        throw new Error('Sync failed');
+        toast({
+          title: "Sync Started",
+          description: "YouTube channel monitoring initiated",
+        });
+        // Refresh data after sync
+        setTimeout(fetchSystemData, 2000);
       }
     } catch (error) {
-      console.error('YouTube sync error:', error);
+      console.error('Error triggering YouTube sync:', error);
       toast({
-        title: "Sync Error",
-        description: "Failed to synchronize YouTube channels. Please try again.",
-        variant: "destructive",
+        title: "Error",
+        description: "Failed to trigger YouTube sync",
+        variant: "destructive"
       });
     } finally {
       setSyncing(false);
@@ -143,133 +181,136 @@ const MonitoringStrip: React.FC = () => {
   };
 
   const fetchSystemData = async () => {
+    if (!user) return;
+
     try {
-      // Get customer ID
+      setLoading(true);
+
+      // Get customer data
       const { data: customer } = await supabase
         .from('customers')
-        .select('id, created_at')
-        .eq('user_id', user?.id)
+        .select('id, plan_id')
+        .eq('user_id', user.id)
         .single();
 
       if (!customer) return;
 
-      // Fetch system config
-      const { data: systemConfig } = await supabase
-        .from('system_config')
-        .select('*')
-        .order('id', { ascending: false })
-        .limit(1)
-        .single();
+      // Get billing plan for scan frequency
+      let scanFrequencyMinutes = 720; // Default 12 hours
+      if (customer.plan_id) {
+        const { data: billingPlan } = await supabase
+          .from('billing_plans')
+          .select('scan_frequency_minutes')
+          .eq('id', customer.plan_id)
+          .single();
+        
+        if (billingPlan) {
+          scanFrequencyMinutes = billingPlan.scan_frequency_minutes;
+        }
+      }
 
-      // Fetch articles for pipeline stats
+      // Get real countdown data from YouTube channels
+      const { data: youtubeChannels } = await supabase
+        .from('youtube_channels')
+        .select(`
+          id,
+          channel_name,
+          active_status,
+          last_checked_at,
+          next_scan_at,
+          is_scanning,
+          scan_frequency_minutes
+        `)
+        .eq('user_id', user.id)
+        .eq('active_status', true)
+        .order('next_scan_at', { ascending: true });
+
+      // Calculate real countdown data
+      let nextScanTime: Date | null = null;
+      let timeRemaining = 0;
+      let isScanning = false;
+      let lastScanTime: string | null = null;
+
+      if (youtubeChannels && youtubeChannels.length > 0) {
+        // Find the next scan time from channels
+        const nextScanChannel = youtubeChannels.find(channel => 
+          channel.next_scan_at && new Date(channel.next_scan_at) > new Date()
+        );
+
+        if (nextScanChannel) {
+          nextScanTime = new Date(nextScanChannel.next_scan_at);
+          timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
+        } else {
+          // If no next scan scheduled, calculate based on last scan + frequency
+          const lastScannedChannel = youtubeChannels
+            .filter(channel => channel.last_checked_at)
+            .sort((a, b) => new Date(b.last_checked_at!).getTime() - new Date(a.last_checked_at!).getTime())[0];
+
+          if (lastScannedChannel) {
+            lastScanTime = lastScannedChannel.last_checked_at;
+            const lastScan = new Date(lastScannedChannel.last_checked_at!);
+            nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
+            
+            // If next scan time is in the past, set it to now + frequency
+            if (nextScanTime <= currentTime) {
+              nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
+            }
+            timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
+          } else {
+            // No previous scan, set next scan to now + frequency
+            nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
+            timeRemaining = scanFrequencyMinutes * 60 * 1000;
+          }
+        }
+
+        // Check if any channel is currently scanning
+        isScanning = youtubeChannels.some(channel => channel.is_scanning);
+      }
+
+      setCountdownData({
+        nextScanTime,
+        timeRemaining,
+        scanFrequencyMinutes,
+        isScanning,
+        lastScanTime
+      });
+
+      // Get pipeline stats
       const { data: articles } = await supabase
         .from('articles')
         .select('workflow_stage, status, created_at')
-        .eq('user_id', user?.id);
+        .eq('user_id', user.id);
 
-      // Fetch article previews
-      const { data: previews } = await supabase
-        .from('article_previews')
-        .select('status, created_at')
-        .eq('user_id', user?.id);
-
-      // Fetch YouTube channels
-      const { data: youtubeChannels } = await supabase
-        .from('youtube_channels')
-        .select('*')
-        .eq('user_id', user?.id);
-
-      // Process system status - Use user-specific timestamp for new users
-      const currentDate = new Date();
-      
-      // For new users, use their account creation time or current time
-      // For existing users with data, use the global system check time
-      let lastCheck: Date;
-      
-      if (!articles || articles.length === 0) {
-        // New user - use account creation time or current time
-        lastCheck = customer.created_at ? new Date(customer.created_at) : currentDate;
-      } else {
-        // Existing user - use global system check time
-        lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : currentDate;
-      }
-      
-      const timeSinceLastCheck = currentDate.getTime() - lastCheck.getTime();
-      const isStale = timeSinceLastCheck > 10 * 60 * 1000; // 10 minutes
-
-      setSystemStatus({
-        overall: isStale ? 'warning' : 'healthy',
-        lastCheck: lastCheck.toISOString(),
-        monitoringActive: systemConfig?.enable_auto_monitoring || false
-      });
-
-      // Process pipeline stats
-      const stats: PipelineStats = {
-        awaitingReview: previews?.filter(p => p.status === 'pending').length || 0, // New Suggestions
-        generationStage: articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'generating').length || 0,
+      const pipelineStats = {
+        awaitingReview: articles?.filter(a => a.workflow_stage === 'new_suggestions').length || 0,
+        generationStage: articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'generating_full_article').length || 0,
         finalApproval: articles?.filter(a => a.workflow_stage === 'awaiting_final_approval').length || 0,
-        publishingQueue: articles?.filter(a => a.workflow_stage === 'publishing' || a.workflow_stage === 'queued_for_publishing').length || 0,
+        publishingQueue: articles?.filter(a => a.workflow_stage === 'queued_for_publishing').length || 0,
         recentlyPublished: articles?.filter(a => a.status === 'published' && new Date(a.created_at) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length || 0
       };
-      setPipelineStats(stats);
 
-      // Process channel status - improved logic for determining active channels
-      const channelStatus: ChannelStatus[] = youtubeChannels?.map(channel => {
-        const isActive = (
-          channel.monitoring_status === 'active' || // Has active monitoring
-          (channel.updated_at && new Date(channel.updated_at) > new Date(currentDate.getTime() - 24 * 60 * 60 * 1000)) || // Updated in last 24h
-          channel.last_video_processed // Has processed videos
-        );
-        
-        return {
-          id: channel.id,
-          name: channel.channel_name || 'Unknown Channel',
-          status: isActive ? 'active' : 'inactive',
-          lastSync: channel.last_video_processed || channel.updated_at || channel.created_at,
-          videosProcessed: channel.video_count || 0
-        };
-      }) || [];
+      setPipelineStats(pipelineStats);
+
+      // Get channel status
+      const channelStatus: ChannelStatus[] = youtubeChannels?.map(channel => ({
+        id: channel.id,
+        name: channel.channel_name,
+        status: channel.active_status ? 'active' : 'inactive',
+        lastSync: channel.last_checked_at || 'Never',
+        videosProcessed: 0 // This would need to be calculated from videos table
+      })) || [];
+
       setChannels(channelStatus);
 
-      // Generate smart alerts
-      const alerts: SmartAlert[] = [];
+      // Update system status
+      setSystemStatus({
+        overall: 'healthy',
+        lastCheck: new Date().toISOString(),
+        monitoringActive: true
+      });
 
-      // Alert for no articles in review
-      if (stats.awaitingReview === 0 && stats.generationStage === 0) {
-        alerts.push({
-          type: 'info',
-          message: 'No articles currently in review. The system is monitoring your YouTube channels for new content.',
-          action: {
-            label: 'Check Channels',
-            onClick: () => navigate('/channels')
-          }
-        });
-      }
-
-      // Alert for inactive channels
-      const inactiveChannels = channelStatus.filter(c => c.status === 'inactive');
-      if (inactiveChannels.length > 0) {
-        alerts.push({
-          type: 'warning',
-          message: `${inactiveChannels.length} YouTube channels haven't synced recently. This may affect new content discovery.`,
-          action: {
-            label: syncing ? 'Syncing...' : 'Sync Channels',
-            onClick: () => {
-              // Trigger YouTube sync directly
-              triggerYouTubeSync();
-            }
-          }
-        });
-      }
-
-      setSmartAlerts(alerts);
     } catch (error) {
       console.error('Error fetching system data:', error);
-      setSystemStatus({
-        overall: 'error',
-        lastCheck: new Date().toISOString(),
-        monitoringActive: false
-      });
     } finally {
       setLoading(false);
     }
@@ -282,37 +323,61 @@ const MonitoringStrip: React.FC = () => {
       case 'warning':
         return <AlertTriangle className="w-4 h-4 text-yellow-400" />;
       case 'error':
-        return <AlertCircle className="w-4 h-4 text-red-400" />;
+        return <XCircle className="w-4 h-4 text-red-400" />;
       default:
-        return <Activity className="w-4 h-4 text-gray-400" />;
+        return <CheckCircle className="w-4 h-4 text-green-400" />;
     }
   };
 
   const getStatusColor = (status: string) => {
-    // Always use dark gray background with white text
-    return 'border-gray-600 bg-gray-800';
+    switch (status) {
+      case 'healthy':
+        return 'border-green-500/30 bg-green-500/10';
+      case 'warning':
+        return 'border-yellow-500/30 bg-yellow-500/10';
+      case 'error':
+        return 'border-red-500/30 bg-red-500/10';
+      default:
+        return 'border-green-500/30 bg-green-500/10';
+    }
   };
 
   const formatTimeAgo = (timestamp: string) => {
+    const now = new Date();
     const time = new Date(timestamp);
-    const diffMs = currentTime.getTime() - time.getTime();
-    const diffMinutes = Math.floor(diffMs / 60000);
+    const diffInMinutes = Math.floor((now.getTime() - time.getTime()) / (1000 * 60));
     
-    if (diffMinutes < 1) return 'Just now';
-    if (diffMinutes < 60) return `${diffMinutes}m ago`;
-    const diffHours = Math.floor(diffMinutes / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays}d ago`;
+    if (diffInMinutes < 60) {
+      return `${diffInMinutes}m ago`;
+    } else if (diffInMinutes < 1440) {
+      const hours = Math.floor(diffInMinutes / 60);
+      return `${hours}h ago`;
+    } else {
+      const days = Math.floor(diffInMinutes / 1440);
+      return `${days}d ago`;
+    }
+  };
+
+  const formatCountdown = (ms: number) => {
+    if (ms <= 0) return '0h 0m';
+    
+    const hours = Math.floor(ms / (1000 * 60 * 60));
+    const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    } else {
+      return `${minutes}m`;
+    }
   };
 
   if (loading) {
     return (
-      <Card className="bg-gray-800 backdrop-blur-md border-gray-600 mb-6">
+      <Card className="backdrop-blur-md border-2 mb-6 border-blue-500/30 bg-blue-500/10">
         <CardContent className="p-4">
-          <div className="flex items-center gap-2">
-            <RefreshCw className="w-4 h-4 text-blue-400 animate-spin" />
-            <span className="text-white">Loading system status...</span>
+          <div className="flex items-center justify-center">
+            <RefreshCw className="w-4 h-4 animate-spin text-blue-400 mr-2" />
+            <span className="text-sm text-white">Loading system data...</span>
           </div>
         </CardContent>
       </Card>
@@ -326,12 +391,15 @@ const MonitoringStrip: React.FC = () => {
         <div className="flex items-center justify-between" data-dev-id="monitoring-strip-status-bar">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-6">
-              {/* Next YouTube Channel Monitor */}
+              {/* Real Next YouTube Channel Monitor Countdown */}
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-blue-400" />
                 <span className="text-sm text-white">
-                  Next Monitor: {userLimits?.scan_frequency_minutes ? 
-                    `${Math.round(userLimits.scan_frequency_minutes / 60)}h` : '12h'}
+                  Next Monitor: {countdownData.isScanning ? 
+                    'Scanning...' : 
+                    countdownData.nextScanTime ? 
+                      formatCountdown(countdownData.timeRemaining) : 
+                      'Unknown'}
                 </span>
               </div>
               
@@ -366,8 +434,6 @@ const MonitoringStrip: React.FC = () => {
                 {smartAlerts.length} Alert{smartAlerts.length > 1 ? 's' : ''}
               </Badge>
             )}
-            
-            
             
             <Button
               variant="ghost"
@@ -419,44 +485,74 @@ const MonitoringStrip: React.FC = () => {
                 <div className="text-xs text-white">Awaiting Review</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-purple-400">{pipelineStats.generationStage}</div>
-                <div className="text-xs text-white">Generation Stage</div>
+                <div className="text-2xl font-bold text-yellow-400">{pipelineStats.generationStage}</div>
+                <div className="text-xs text-white">In Generation</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-amber-400">{pipelineStats.finalApproval}</div>
+                <div className="text-2xl font-bold text-purple-400">{pipelineStats.finalApproval}</div>
                 <div className="text-xs text-white">Final Approval</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-indigo-400">{pipelineStats.publishingQueue}</div>
-                <div className="text-xs text-white">Publishing Queue</div>
+                <div className="text-2xl font-bold text-orange-400">{pipelineStats.publishingQueue}</div>
+                <div className="text-xs text-white">Publishing</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-emerald-400">{pipelineStats.recentlyPublished}</div>
+                <div className="text-2xl font-bold text-green-400">{pipelineStats.recentlyPublished}</div>
                 <div className="text-xs text-white">Recently Published</div>
               </div>
             </div>
 
             {/* Channel Status */}
             {channels.length > 0 && (
-              <div className="space-y-2">
-                <h4 className="text-sm font-medium text-white">YouTube Channels</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div>
+                <h4 className="text-sm font-medium text-white mb-2">Channel Status</h4>
+                <div className="space-y-2">
                   {channels.map((channel) => (
-                    <div key={channel.id} className="flex items-center justify-between p-2 bg-gray-700/50 rounded">
+                    <div key={channel.id} className="flex items-center justify-between p-2 bg-white/5 rounded">
+                      <span className="text-sm text-white">{channel.name}</span>
                       <div className="flex items-center gap-2">
-                        <div className={`w-2 h-2 rounded-full ${
-                          channel.status === 'active' ? 'bg-green-400' : 'bg-red-400'
-                        }`} />
-                        <span className="text-sm text-white">{channel.name}</span>
-                      </div>
-                      <div className="text-xs text-white">
-                        {channel.videosProcessed} videos • {formatTimeAgo(channel.lastSync)}
+                        <Badge 
+                          variant={channel.status === 'active' ? 'default' : 'secondary'}
+                          className={channel.status === 'active' ? 'bg-green-500' : 'bg-gray-500'}
+                        >
+                          {channel.status}
+                        </Badge>
+                        <span className="text-xs text-gray-400">
+                          {channel.lastSync === 'Never' ? 'Never' : formatTimeAgo(channel.lastSync)}
+                        </span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
             )}
+
+            {/* Manual Actions */}
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                onClick={triggerYouTubeSync}
+                disabled={syncing}
+                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
+              >
+                {syncing ? (
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Youtube className="w-4 h-4 mr-2" />
+                )}
+                {syncing ? 'Syncing...' : 'Sync Channels'}
+              </Button>
+              
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={fetchSystemData}
+                className="border-white/20 text-white hover:bg-white/10"
+              >
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Refresh
+              </Button>
+            </div>
           </div>
         )}
       </CardContent>
