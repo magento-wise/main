@@ -20,7 +20,7 @@ interface YouTubeChannel {
   avatar_extracted_at?: string;
   processed_videos_count?: number;
   last_processed_at?: string;
-  customer_id: string;
+  user_id: string;
   // New retry policy fields
   monitoring_status?: 'active' | 'error' | 'disabled';
   last_monitoring_error?: string;

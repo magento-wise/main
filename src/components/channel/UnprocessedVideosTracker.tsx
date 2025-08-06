@@ -51,11 +51,11 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
   const loadUnprocessedVideos = async () => {
     setLoading(true);
     try {
-      // Get all processed video IDs for this customer
+      // Get all processed video IDs for this user
       const { data: processedVideos, error } = await supabase
         .from('article_previews')
         .select('video_id')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .not('video_id', 'is', null);
 
       if (error) {
@@ -69,22 +69,22 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
         .from('article_previews')
         .select('video_id, video_title, video_duration, youtube_upload_date, channel_name')
         .eq('channel_name', channelName)
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .not('video_id', 'is', null)
         .order('youtube_upload_date', { ascending: false })
         .limit(10);
 
-      // Also check if there are any videos at all for this customer
-      const { data: allCustomerVideos, error: allVideosError } = await supabase
+      // Also check if there are any videos at all for this user
+      const { data: allUserVideos, error: allVideosError } = await supabase
         .from('article_previews')
         .select('video_id, channel_name')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .not('video_id', 'is', null)
         .limit(5);
 
-      console.log(`🔍 Checking videos for customer ${customerId}:`, {
-        allCustomerVideos: allCustomerVideos?.length || 0,
-        sampleVideos: allCustomerVideos?.slice(0, 3).map(v => ({ 
+      console.log(`🔍 Checking videos for user ${customerId}:`, {
+        allUserVideos: allUserVideos?.length || 0,
+        sampleVideos: allUserVideos?.slice(0, 3).map(v => ({ 
           video_id: v.video_id, 
           channel_name: v.channel_name 
         }))

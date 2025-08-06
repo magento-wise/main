@@ -151,129 +151,67 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         return;
       }
 
-      // Step 2: Check if channel already exists
-      const {
-        data: existingChannel,
-        error: checkError
-              } = await supabase.from('youtube_channels').select('id, channel_name').eq('user_id', customerId).eq('channel_id', extractedChannelId).single();
-      if (checkError && checkError.code !== 'PGRST116') {
-        throw checkError;
-      }
+      // Check if channel already exists for this user
+      const { data: existingChannel } = await supabase
+        .from('youtube_channels')
+        .select('id, channel_name')
+        .eq('user_id', customerId)
+        .eq('channel_id', extractedChannelId)
+        .single();
+
       if (existingChannel) {
-        toast({
-          title: "Channel Already Added",
-          description: `This channel (${existingChannel.channel_name}) has already been added to your account`,
-          variant: "destructive"
-        });
-        setLoading(false);
-        return;
+        throw new Error(`Channel "${existingChannel.channel_name}" is already added to your account.`);
       }
 
-      // Step 2.5: Check plan limits before adding channel
-      const { data: customerLimitData } = await supabase
+      // Check if user has reached their channel limit
+      const { data: userChannels, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('id')
+        .eq('user_id', customerId);
+
+      if (channelsError) {
+        throw new Error('Failed to check existing channels');
+      }
+
+      // Get user's channel limit from their plan
+      const { data: userPlan } = await supabase
         .from('customers')
-        .select('plan_id')
+        .select('strategy_settings')
         .eq('user_id', customerId)
         .single();
 
-      if (customerLimitData?.plan_id) {
-        // Get current channel count
-        const { count: currentChannels } = await supabase
-          .from('youtube_channels')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', customerId);
+      const channelLimit = userPlan?.strategy_settings?.youtube_channels_limit || 5;
 
-        // Get plan limits
-        const { data: planData } = await supabase
-          .from('billing_plans')
-          .select('max_channels')
-          .eq('id', customerLimitData.plan_id)
-          .single();
-
-        console.log('🔍 Limit Check Debug:', {
-          currentChannels,
-          maxChannels: planData?.max_channels,
-          planId: customerLimitData.plan_id,
-          customerId
-        });
-
-        if (planData && currentChannels && currentChannels >= planData.max_channels) {
-          console.log('🚨 LIMIT EXCEEDED - Blocking channel addition');
-          toast({
-            title: "Channel Limit Exceeded",
-            description: `You have reached your plan limit of ${planData.max_channels} channels. Please upgrade your plan to add more channels.`,
-            variant: "destructive"
-          });
-          setLoading(false);
-          return;
-        } else {
-          console.log('✅ Limit check passed - allowing channel addition');
-        }
+      if (userChannels && userChannels.length >= channelLimit) {
+        throw new Error(`You have reached your limit of ${channelLimit} YouTube channels. Please remove a channel before adding a new one.`);
       }
 
-      // Step 3: Add channel to database
-      const channelData = validationResult.channelData!;
-      const channelUrl = `https://www.youtube.com/channel/${extractedChannelId}`;
-      
-      // Get customer data and plan scan frequency
-      const { data: customerPlanData } = await supabase
-        .from('customers')
-        .select('plan_id')
-        .eq('user_id', customerId)
+      // Insert the new channel
+      const { data: newChannel, error: insertError } = await supabase
+        .from('youtube_channels')
+        .insert([{
+          channel_id: extractedChannelId,
+          channel_name: validationResult.channelData!.title,
+          channel_url: `https://www.youtube.com/channel/${extractedChannelId}`,
+          subscriber_count: validationResult.channelData!.subscriberCount,
+          video_count: validationResult.channelData!.videoCount,
+          avatar_url: validationResult.channelData!.thumbnailUrl,
+          active_status: true,
+          user_id: customerId,
+          created_at: new Date().toISOString()
+        }])
+        .select()
         .single();
 
-      let scanFrequencyMinutes = 720; // Default: 12 hours
-      if (customerPlanData?.plan_id) {
-        const { data: billingPlan } = await supabase
-          .from('billing_plans')
-          .select('scan_frequency_minutes')
-          .eq('id', customerPlanData.plan_id)
-          .single();
-        
-        if (billingPlan) {
-          scanFrequencyMinutes = billingPlan.scan_frequency_minutes;
-        }
+      if (insertError) {
+        throw new Error(`Failed to add channel: ${insertError.message}`);
       }
 
-      // Prepare channel metadata for historical processing
-      const channelMetadata = {
-        historical_processing: processHistoricalData ? {
-          requested: true,
-          requested_at: new Date().toISOString(),
-          requested_by: user?.email,
-          status: 'pending',
-          target_months: 3,
-          processed_videos: 0,
-          total_videos: 0
-        } : null
-      };
+      console.log('✅ Channel added successfully:', newChannel);
 
-      // Calculate next scan time based on user's plan frequency
-      const nextScanAt = new Date(Date.now() + (scanFrequencyMinutes * 60 * 1000));
-
-      const {
-        error
-      } = await supabase.from('youtube_channels').insert({
-        user_id: customerId,
-        channel_url: channelUrl,
-        channel_id: extractedChannelId,
-        channel_name: channelData.title,
-        subscriber_count: channelData.subscriberCount,
-        active_status: true,
-        articles_generated: 0,
-        next_scan_at: nextScanAt.toISOString(),
-        scan_frequency_minutes: scanFrequencyMinutes,
-        is_scanning: false,
-        metadata: channelMetadata
-      });
-      if (error) throw error;
-
-      // Step 4: Extract channel avatar (background operation)
-      try {
+      // Extract channel avatar if user has the feature enabled
+      if (processHistoricalData) {
         await extractChannelAvatar(extractedChannelId, customerId);
-      } catch (avatarError) {
-        console.error('Avatar extraction failed:', avatarError);
-        // Don't fail the entire operation if avatar extraction fails
       }
 
       // Step 4.5: Trigger historical processing if requested (background operation)
@@ -287,7 +225,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
               channel_id: extractedChannelId,
               user_id: user?.id,
               time_range_days: 90, // 3 months
-              channel_name: channelData?.title || 'Unknown Channel',
+              channel_name: validationResult.channelData?.title || 'Unknown Channel',
               debugMode: true
             }
           });
@@ -307,7 +245,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       // Step 5: Success!
       toast({
         title: "Channel Added Successfully!",
-        description: `${channelData.title} has been added to your content sources`
+        description: `${validationResult.channelData!.title} has been added to your content sources`
       });
 
       // Reset form
