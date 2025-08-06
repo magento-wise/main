@@ -1679,7 +1679,7 @@ const ChannelCard = ({
             </Select>
 
             {estimatedVideos > 0 && (
-              <div className="space-y-3 mt-3">
+              <div className="space-y-3 mt-4 pt-3 border-t border-white/10">
                 <div className="text-xs text-blue-300 flex items-start gap-2">
                   <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" />
                   <span className="leading-relaxed">
@@ -1700,14 +1700,14 @@ const ChannelCard = ({
             )}
 
             {estimatedVideos > 500 && (
-              <div className="text-xs text-yellow-300 flex items-start gap-2 mt-3">
+              <div className="text-xs text-yellow-300 flex items-start gap-2 mt-4 pt-3 border-t border-white/10">
                 <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" />
                 <span className="leading-relaxed">⚠️ Large batch ({estimatedVideos}+ videos). This may take several hours.</span>
               </div>
             )}
 
             {isProcessing && (
-              <div className="space-y-3 mt-3">
+              <div className="space-y-3 mt-4 pt-3 border-t border-white/10">
                 <Progress value={processingProgress} className="h-2" />
                 <div className="text-xs text-blue-300 flex items-start gap-2">
                   <Loader2 className="w-3 h-3 mt-0.5 animate-spin flex-shrink-0" />
@@ -1718,7 +1718,7 @@ const ChannelCard = ({
 
             {/* Processing Status Display (when completed/failed) */}
             {processingStatus && processingStatus.status !== 'processing' && !isProcessing && (
-              <div className="space-y-2">
+              <div className="space-y-2 mt-4 pt-3 border-t border-white/10">
                 {processingStatus.status === 'completed' ? (
                   <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 space-y-2">
                     <div className="flex items-center gap-2 text-sm text-green-400">
@@ -1770,12 +1770,13 @@ const ChannelCard = ({
 
             {/* Processing Button (when not completed or is actively processing) */}
             {(!processingStatus || processingStatus.status === 'processing' || isProcessing) && (
-              <Button
-                onClick={handleProcessHistoricalVideos}
-                disabled={isProcessing || estimatedVideos === 0}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-                size="sm"
-              >
+              <div className="mt-4 pt-3 border-t border-white/10">
+                <Button
+                  onClick={handleProcessHistoricalVideos}
+                  disabled={isProcessing || estimatedVideos === 0}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                  size="sm"
+                >
                 {isProcessing ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -1790,7 +1791,8 @@ const ChannelCard = ({
                     }
                   </>
                 )}
-              </Button>
+                </Button>
+              </div>
             )}
           </div>
         </div>
