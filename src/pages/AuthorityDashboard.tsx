@@ -1406,9 +1406,6 @@ const AuthorityDashboard = () => {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-white flex items-center gap-2">
               <span>{stages.find(s => s.id === activeStage)?.title}</span>
-              <span className="transition-all duration-300 ease-in-out transform" key={`${activeStage}-${articles?.length}-${articlePreviews?.length}`}>
-                ({getArticleCountByStage(activeStage)})
-              </span>
             </h2>
             <div className="flex gap-2">
               <Button onClick={async () => {
