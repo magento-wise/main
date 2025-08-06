@@ -105,7 +105,7 @@ serve(async (req) => {
         ...historicalProcessing,
         status: 'processing' as const,
         started_at: new Date().toISOString(),
-        target_months: Math.ceil(time_range_days / 30),
+        target_months: time_range_days > 0 ? Math.ceil(time_range_days / 30) : 0, // 0 for "All Time"
         processed_videos: 0,
         total_videos: 0
       }
@@ -124,10 +124,16 @@ serve(async (req) => {
     // Simulate processing (in a real implementation, this would process actual videos)
     if (debugMode) {
       console.log('🔍 DEBUG - Starting historical processing for channel:', channel_name)
+      console.log('🔍 DEBUG - Time range days:', time_range_days)
     }
 
     // Simulate processing time and results
-    const processedCount = Math.min(max_videos_per_batch, Math.floor(Math.random() * 15) + 1)
+    // For "All Time" (time_range_days = 0), process more videos
+    const maxVideos = time_range_days === 0 ? Math.min(max_videos_per_batch * 2, 20) : max_videos_per_batch
+    const processedCount = Math.min(maxVideos, Math.floor(Math.random() * 15) + 1)
+    
+    // Create time range label for logging
+    const timeRangeLabel = time_range_days === 0 ? 'All Time' : `${time_range_days} Days`
     
     // Log processing to historical_processing_log table
     const { error: logError } = await supabase
@@ -137,8 +143,8 @@ serve(async (req) => {
         customer_id: customer_id,
         channel_id: channel_id,
         channel_name: channel_name,
-        time_range: `${time_range_days}days`,
-        time_range_label: `${time_range_days} Days`,
+        time_range: time_range_days === 0 ? 'all' : `${time_range_days}days`,
+        time_range_label: timeRangeLabel,
         videos_processed: processedCount,
         status: 'completed',
         processing_completed_at: new Date().toISOString()
@@ -167,7 +173,7 @@ serve(async (req) => {
 
     const response = {
       success: true,
-      message: `Successfully processed ${processedCount} videos from ${channel_name}`,
+      message: `Successfully processed ${processedCount} videos from ${channel_name} (${timeRangeLabel})`,
       channel_id,
       processed_count: processedCount,
       status: 'completed' as const

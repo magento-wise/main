@@ -328,9 +328,15 @@ export class YouTubeApiManager {
         const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads
         console.log(`📋 Uploads playlist ID: ${uploadsPlaylistId}`)
 
-        // Calculate the date threshold
-        const thresholdDate = new Date()
-        thresholdDate.setDate(thresholdDate.getDate() - days)
+        // Calculate the date threshold (only if days > 0)
+        let thresholdDate: Date | null = null
+        if (days > 0) {
+          thresholdDate = new Date()
+          thresholdDate.setDate(thresholdDate.getDate() - days)
+          console.log(`📅 Filtering videos from: ${thresholdDate.toISOString()}`)
+        } else {
+          console.log(`📅 Getting all videos (no date filter)`)
+        }
 
         // Get videos from uploads playlist
         const videosResponse = await fetch(
@@ -352,8 +358,8 @@ export class YouTubeApiManager {
         for (const video of videos) {
           const publishedAt = new Date(video.snippet.publishedAt)
           
-          // Skip if video is older than the threshold
-          if (publishedAt < thresholdDate) {
+          // Skip if video is older than the threshold (only if threshold is set)
+          if (thresholdDate && publishedAt < thresholdDate) {
             continue
           }
 
