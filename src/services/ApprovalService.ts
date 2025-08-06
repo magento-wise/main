@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 export interface ApprovalRequest {
   previewId: string;
   userId: string;
+  customerId: string;
   forceRegenerate?: boolean;
   priority?: 'low' | 'normal' | 'high' | 'urgent';
   autoGenerate?: boolean;
@@ -23,7 +24,7 @@ export class ApprovalService {
    * Main approval method - replaces all existing approval paths
    */
   static async approvePreview(request: ApprovalRequest): Promise<ApprovalResult> {
-    const { previewId, userId } = request;
+    const { previewId, userId, customerId } = request;
     
     // Prevent duplicate processing
     if (this.processingSet.has(previewId)) {
@@ -39,9 +40,10 @@ export class ApprovalService {
     try {
       console.log(`🎯 ApprovalService: Starting approval for preview ${previewId}`);
       
-      // Single atomic database call - using user_id only
+      // Single atomic database call - using both user_id and customer_id
       console.log('🔧 ApprovalService: Calling approve_preview_unified with params:', {
         p_preview_id: previewId,
+        p_customer_id: customerId,
         p_user_id: userId,
         p_force_regenerate: request.forceRegenerate || false,
         p_priority: request.priority || 'normal'
@@ -49,6 +51,7 @@ export class ApprovalService {
       
       const { data, error } = await supabase.rpc('approve_preview_unified', {
         p_preview_id: previewId,
+        p_customer_id: customerId,
         p_user_id: userId,
         p_force_regenerate: request.forceRegenerate || false,
         p_priority: request.priority || 'normal'
@@ -129,7 +132,8 @@ export class ApprovalService {
    */
   static async approvePreviews(
     previewIds: string[],
-    userId: string
+    userId: string,
+    customerId: string
   ): Promise<ApprovalResult[]> {
     const results: ApprovalResult[] = [];
     
@@ -137,6 +141,7 @@ export class ApprovalService {
       const result = await this.approvePreview({
         previewId,
         userId,
+        customerId,
         priority: 'normal',
         autoGenerate: true
       });
@@ -154,11 +159,13 @@ export class ApprovalService {
 // Convenience wrapper functions for easy migration
 export const approvePreview = async (
   previewId: string, 
-  userId: string
+  userId: string, 
+  customerId: string
 ): Promise<boolean> => {
   const result = await ApprovalService.approvePreview({
     previewId,
     userId,
+    customerId,
     autoGenerate: true
   });
   

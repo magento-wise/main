@@ -54,7 +54,7 @@ export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: Enha
         .from('user_prompt_overrides')
         .select('custom_prompt_content, created_at')
         .eq('user_id', customer.user_id)
-        .eq('user_id', customer.user_id)
+        .eq('customer_id', customer.id)
         .eq('prompt_type', 'content_generation')
         .eq('is_active', true)
         .eq('metadata->>article_id', articleId)
@@ -124,7 +124,7 @@ export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: Enha
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('*')
-        .eq('id', article.user_id)
+        .eq('id', article.customer_id)
         .single();
 
       if (customerError || !customer) {

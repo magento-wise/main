@@ -75,11 +75,12 @@ export const useBannerPrompts = () => {
 
       if (customerError) throw customerError;
 
-              const bannerPromptData = {
-          user_id: user.id,
-          ...promptData,
-          is_active: true
-        };
+      const bannerPromptData = {
+        user_id: user.id,
+        customer_id: customer.id,
+        ...promptData,
+        is_active: true
+      };
 
       // Check if prompt with this name already exists
       const existingPrompt = bannerPrompts.find(p => p.prompt_name === promptData.prompt_name);

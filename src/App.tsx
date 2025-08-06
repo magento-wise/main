@@ -145,7 +145,7 @@ const AppContent = () => {
             <Routes>
               <Route path="/" element={<AuthorityDashboard />} />
               <Route path="/auth" element={<Auth />} />
-              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard" element={<AuthorityDashboard />} />
               <Route path="/enhanced-dashboard" element={<EnhancedDashboard />} />
               
               <Route path="/onboarding" element={<OnBoarding />} />

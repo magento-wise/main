@@ -128,10 +128,11 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
       // Always insert a new record for this specific article
       const { error: insertError } = await supabase
         .from('user_prompt_overrides')
-                  .insert({
-            user_id: userId,
-            prompt_type: 'content_generation',
-            prompt_name: uniquePromptName,
+        .insert({
+          user_id: userId,
+          user_id: customerId,
+          prompt_type: 'content_generation',
+          prompt_name: uniquePromptName,
           custom_prompt_content: customInstructions,
           is_active: true,
           metadata: {

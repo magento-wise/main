@@ -161,10 +161,11 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
       
       const { data, error } = await supabase
         .from('user_prompt_overrides')
-                  .insert({
-            user_id: userId,
-            prompt_type: 'content_generation',
-            prompt_name: uniquePromptName,
+        .insert({
+          user_id: userId,
+          user_id: customerId,
+          prompt_type: 'content_generation',
+          prompt_name: uniquePromptName,
           custom_prompt_content: newInstructionContent,
           is_active: true,
           metadata: { source: 'strategy' }

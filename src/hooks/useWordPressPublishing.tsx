@@ -33,7 +33,7 @@ export const useWordPressPublishing = () => {
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('wordpress_url, wordpress_username, wordpress_password, wordpress_default_category')
-        .eq('id', article.user_id)
+        .eq('id', article.customer_id)
         .single();
 
       if (customerError || !customer) {

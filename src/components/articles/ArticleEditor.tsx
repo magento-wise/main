@@ -49,7 +49,7 @@ interface Article {
   video_url?: string;
   // Banner info comes from banner relationship
   featured_image_url?: string;
-  user_id: string;
+  customer_id: string;
 }
 
 interface ArticleEditorProps {
@@ -129,7 +129,7 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
         const { data, error } = await supabase
           .from('articles')
           .insert({
-            user_id: customerId,
+            customer_id: customerId,
             title: formData.title,
             content: formData.content,
             excerpt: formData.excerpt,

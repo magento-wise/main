@@ -58,7 +58,7 @@ interface YouTubeChannel {
   avatar_extracted_at?: string;
   processed_videos_count?: number;
   last_processed_at?: string;
-  user_id: string;
+  customer_id: string;
   processing_status?: ProcessingStatus;
   metadata?: {
     historical_processing?: {
@@ -652,22 +652,23 @@ const ChannelCard = ({
   const processSingleBatch = async (days: number, timeRangeLabel: string) => {
     console.log('🔄 Starting single batch processing:', {
       channel_id: channel.channel_id,
-      user_id: channel.user_id,
+      customer_id: channel.customer_id,
       time_range_days: days,
       channel_name: channel.channel_name,
       estimatedVideos: estimatedVideos,
-      current_user_id: user?.id
+      user_id: user?.id
     });
 
     try {
       const { data, error } = await supabase.functions.invoke('process-historical-videos', {
         body: {
           channel_id: channel.channel_id,
-          user_id: channel.user_id,
+          customer_id: channel.customer_id,
           time_range_days: days,
           channel_name: channel.channel_name,
           batch_mode: true,
-          max_videos_per_batch: 10
+          max_videos_per_batch: 10,
+          user_id: user?.id // Add user_id parameter
         }
       });
 
@@ -758,12 +759,13 @@ const ChannelCard = ({
         const { data, error } = await supabase.functions.invoke('process-historical-videos', {
           body: {
             channel_id: channel.channel_id,
-            user_id: channel.user_id,
+            customer_id: channel.customer_id,
             time_range_days: days,
             channel_name: channel.channel_name,
             batch_mode: true,
             max_videos_per_batch: batchSize,
-            batch_number: batchNumber
+            batch_number: batchNumber,
+            user_id: user?.id // Add user_id parameter
           }
         });
 
@@ -1249,7 +1251,7 @@ const ChannelCard = ({
       <UnprocessedVideosTracker
         channelId={channel.id}
         channelName={channel.channel_name}
-        customerId={channel.user_id}
+        customerId={channel.customer_id}
         onRefresh={() => {
           // Refresh the channel data when a video is processed
           loadProcessedVideosCount();

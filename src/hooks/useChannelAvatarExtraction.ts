@@ -40,14 +40,14 @@ export const useChannelAvatarExtraction = () => {
     }
   };
 
-  const batchExtractAvatars = async (channels: Array<{ id: string; channel_id: string; user_id: string }>) => {
+  const batchExtractAvatars = async (channels: Array<{ id: string; channel_id: string; customer_id: string }>) => {
     setIsExtracting(true);
     let successCount = 0;
     let errorCount = 0;
 
     for (const channel of channels) {
       try {
-        const result = await extractChannelAvatar(channel.channel_id, channel.user_id);
+        const result = await extractChannelAvatar(channel.channel_id, channel.customer_id);
         if (result.success) {
           successCount++;
         } else {

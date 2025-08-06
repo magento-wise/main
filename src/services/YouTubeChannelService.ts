@@ -69,19 +69,19 @@ export class YouTubeChannelService {
   /**
    * Batch process existing channels to extract avatars
    */
-  static async batchExtractAvatars(userId: string): Promise<{
+  static async batchExtractAvatars(customerId: string): Promise<{
     success: boolean;
     processed: number;
     errors: string[];
   }> {
     try {
-      console.log('🔄 Starting batch avatar extraction for user:', userId);
+      console.log('🔄 Starting batch avatar extraction for customer:', customerId);
       
       // Get channels without avatars or with old avatar data
       const { data: channels, error } = await supabase
         .from('youtube_channels')
         .select('id, channel_url, channel_id, avatar_url, avatar_extracted_at')
-        .eq('user_id', userId)
+        .eq('user_id', customerId)
         .or('avatar_url.is.null,avatar_extracted_at.is.null');
 
       if (error) {

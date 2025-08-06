@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { generateUserPrompt } from '@/components/prompt-center/utils/promptGenerator';
 
 export interface EnhancementConfig {
-  userId: string;
+  customerId: string;
   articleId: string;
   originalContent: string;
   originalTitle: string;

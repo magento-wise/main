@@ -170,13 +170,13 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       }
 
       // Step 2.5: Check plan limits before adding channel
-      const { data: customerLimitData } = await supabase
+      const { data: customerData } = await supabase
         .from('customers')
         .select('plan_id')
         .eq('user_id', customerId)
         .single();
 
-      if (customerLimitData?.plan_id) {
+      if (customerData?.plan_id) {
         // Get current channel count
         const { count: currentChannels } = await supabase
           .from('youtube_channels')
@@ -187,13 +187,13 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         const { data: planData } = await supabase
           .from('billing_plans')
           .select('max_channels')
-          .eq('id', customerLimitData.plan_id)
+          .eq('id', customerData.plan_id)
           .single();
 
         console.log('🔍 Limit Check Debug:', {
           currentChannels,
           maxChannels: planData?.max_channels,
-          planId: customerLimitData.plan_id,
+          planId: customerData.plan_id,
           customerId
         });
 
@@ -216,18 +216,18 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       const channelUrl = `https://www.youtube.com/channel/${extractedChannelId}`;
       
       // Get customer data and plan scan frequency
-      const { data: customerPlanData } = await supabase
+      const { data: customerData } = await supabase
         .from('customers')
         .select('plan_id')
         .eq('user_id', customerId)
         .single();
 
       let scanFrequencyMinutes = 720; // Default: 12 hours
-      if (customerPlanData?.plan_id) {
+      if (customerData?.plan_id) {
         const { data: billingPlan } = await supabase
           .from('billing_plans')
           .select('scan_frequency_minutes')
-          .eq('id', customerPlanData.plan_id)
+          .eq('id', customerData.plan_id)
           .single();
         
         if (billingPlan) {
