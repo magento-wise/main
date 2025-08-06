@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search, Youtube } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search, Youtube, Users, Wifi, WifiOff, Zap, Activity } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -52,6 +54,21 @@ interface ValidationResult {
   missingFields: string[];
 }
 
+interface UserData {
+  user_id: string;
+  email: string;
+  full_name: string;
+  company: string | null;
+}
+
+interface RealTimeConfig {
+  enabled: boolean;
+  interval: number; // seconds
+  autoRefresh: boolean;
+  lastUpdate: Date | null;
+  connectionStatus: 'connected' | 'disconnected' | 'connecting';
+}
+
 export const ArticlePipelineDebugTable: React.FC = () => {
   console.log('🔧 ArticlePipelineDebugTable component loaded');
   const { user } = useAuth();
@@ -64,14 +81,32 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [recentChanges, setRecentChanges] = useState<Record<string, boolean>>({});
   const [validationErrors, setValidationErrors] = useState<Record<string, ValidationResult>>({});
   const [relationshipErrors, setRelationshipErrors] = useState<RelationshipError[]>([]);
-  const [debugMode, setDebugMode] = useState(true); // Enable debug mode by default
+  const [debugMode, setDebugMode] = useState(true);
   const [showDebugSummary, setShowDebugSummary] = useState(true);
   const [showValidationSummary, setShowValidationSummary] = useState(true);
   const [showTriggersTable, setShowTriggersTable] = useState(true);
-  const [showTriggersRow, setShowTriggersRow] = useState(true); // New state for fold/unfold - default to open
-  const [showDebugSummaryWindow, setShowDebugSummaryWindow] = useState(false); // New state for debug summary window
-  const [currentTime, setCurrentTime] = useState(new Date()); // For live timer updates
-  const [isTriggeringYouTube, setIsTriggeringYouTube] = useState(false); // For YouTube monitoring trigger
+  const [showTriggersRow, setShowTriggersRow] = useState(true);
+  const [showDebugSummaryWindow, setShowDebugSummaryWindow] = useState(false);
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const [isTriggeringYouTube, setIsTriggeringYouTube] = useState(false);
+  
+  // User selection state
+  const [users, setUsers] = useState<UserData[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState<string>('');
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+  
+  // Real-time configuration
+  const [realTimeConfig, setRealTimeConfig] = useState<RealTimeConfig>({
+    enabled: true,
+    interval: 30, // 30 seconds
+    autoRefresh: true,
+    lastUpdate: null,
+    connectionStatus: 'disconnected'
+  });
+  
+  // Real-time subscription references
+  const [subscriptions, setSubscriptions] = useState<any[]>([]);
+  const [autoRefreshInterval, setAutoRefreshInterval] = useState<NodeJS.Timeout | null>(null);
   
   // Check if there are any issues that require showing the triggers row
   const hasPipelineIssues = () => {
@@ -82,6 +117,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     });
   };
 
+  // Enhanced stages configuration based on actual data
   const stages: StageInfo[] = [
     {
       name: 'New Suggestions',
@@ -104,42 +140,59 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       table_name: 'articles',
       field_name: 'workflow_stage = generating_full_article',
       icon: Play,
-      color: 'text-purple-400',
-      bgColor: 'bg-purple-500/10'
+      color: 'text-orange-400',
+      bgColor: 'bg-orange-500/10'
     },
     {
       name: 'Awaiting Final Approval',
       table_name: 'articles',
       field_name: 'workflow_stage = awaiting_final_approval',
       icon: Edit,
-      color: 'text-orange-400',
-      bgColor: 'bg-orange-500/10'
-    },
-    {
-      name: 'Generating Banner',
-      table_name: 'articles',
-      field_name: 'workflow_stage = generating_banner',
-      icon: Eye,
-      color: 'text-pink-400',
-      bgColor: 'bg-pink-500/10'
+      color: 'text-indigo-400',
+      bgColor: 'bg-indigo-500/10'
     },
     {
       name: 'Queued for Publishing',
       table_name: 'articles',
       field_name: 'workflow_stage = queued_for_publishing',
       icon: Send,
-      color: 'text-indigo-400',
-      bgColor: 'bg-indigo-500/10'
+      color: 'text-purple-400',
+      bgColor: 'bg-purple-500/10'
     },
     {
       name: 'Published',
       table_name: 'articles',
-      field_name: 'status = published',
+      field_name: 'workflow_stage = published',
       icon: CheckCircle,
       color: 'text-green-400',
       bgColor: 'bg-green-500/10'
+    },
+    {
+      name: 'Rejected',
+      table_name: 'articles',
+      field_name: 'workflow_stage = rejected',
+      icon: XCircle,
+      color: 'text-red-400',
+      bgColor: 'bg-red-500/10'
     }
   ];
+
+  // Create a mapping from workflow_stage to stage name for consistent processing
+  const workflowStageToName: Record<string, string> = {
+    'queued_for_generation': 'Queued for Generation',
+    'generating_full_article': 'Generating Full Article',
+    'awaiting_final_approval': 'Awaiting Final Approval',
+    'queued_for_publishing': 'Queued for Publishing',
+    'published': 'Published',
+    'rejected': 'Rejected',
+    'generating': 'Generating Content',
+    'review': 'Under Review'
+  };
+
+  // Helper function to map workflow stages - now uses the same mapping
+  const getWorkflowStage = (workflowStage: string): string => {
+    return workflowStageToName[workflowStage] || 'Other';
+  };
 
   // Validation function to check for data integrity issues
   const validateArticleData = (article: any, stageName: string): ValidationResult => {
@@ -447,20 +500,93 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     }
   };
 
-  const fetchAllArticles = async () => {
-    if (!user?.id) {
-      console.log('❌ No user found');
+  // Real-time subscription setup
+  const setupRealTimeSubscriptions = useCallback(() => {
+    if (!realTimeConfig.enabled || !selectedUserId) return;
+
+    console.log('🔌 Setting up real-time subscriptions for user:', selectedUserId);
+    setRealTimeConfig(prev => ({ ...prev, connectionStatus: 'connecting' }));
+
+    // Subscribe to article_previews changes
+    const previewsSubscription = supabase
+      .channel('article_previews_changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'article_previews',
+        filter: `user_id=eq.${selectedUserId}`
+      }, (payload) => {
+        console.log('📊 Real-time previews update:', payload);
+        setRealTimeConfig(prev => ({ ...prev, lastUpdate: new Date() }));
+        fetchAllArticles(); // Refresh data immediately
+      })
+      .subscribe();
+
+    // Subscribe to articles changes
+    const articlesSubscription = supabase
+      .channel('articles_changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'articles',
+        filter: `user_id=eq.${selectedUserId}`
+      }, (payload) => {
+        console.log('📊 Real-time articles update:', payload);
+        setRealTimeConfig(prev => ({ ...prev, lastUpdate: new Date() }));
+        fetchAllArticles(); // Refresh data immediately
+      })
+      .subscribe();
+
+    setSubscriptions([previewsSubscription, articlesSubscription]);
+    setRealTimeConfig(prev => ({ ...prev, connectionStatus: 'connected' }));
+  }, [selectedUserId, realTimeConfig.enabled]);
+
+  // Cleanup real-time subscriptions
+  const cleanupRealTimeSubscriptions = useCallback(() => {
+    console.log('🔌 Cleaning up real-time subscriptions');
+    subscriptions.forEach(sub => {
+      supabase.removeChannel(sub);
+    });
+    setSubscriptions([]);
+    setRealTimeConfig(prev => ({ ...prev, connectionStatus: 'disconnected' }));
+  }, [subscriptions]);
+
+  // Setup auto-refresh interval
+  const setupAutoRefresh = useCallback(() => {
+    if (!realTimeConfig.autoRefresh || !realTimeConfig.enabled) {
+      if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+        setAutoRefreshInterval(null);
+      }
       return;
     }
-    console.log('✅ User found:', user.id);
+
+    console.log(`⏰ Setting up auto-refresh every ${realTimeConfig.interval} seconds`);
+    
+    const interval = setInterval(() => {
+      console.log('🔄 Auto-refresh triggered');
+      fetchAllArticles();
+      setRealTimeConfig(prev => ({ ...prev, lastUpdate: new Date() }));
+    }, realTimeConfig.interval * 1000);
+
+    setAutoRefreshInterval(interval);
+  }, [realTimeConfig.autoRefresh, realTimeConfig.enabled, realTimeConfig.interval]);
+
+  // Enhanced fetch function with real-time updates
+  const fetchAllArticles = useCallback(async () => {
+    if (!selectedUserId) {
+      console.log('❌ No user selected');
+      return;
+    }
+    console.log('✅ Selected user:', selectedUserId);
 
     setIsLoading(true);
     try {
-      // Get user_id for the current user
+      // Get user_id for the selected user
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id')
-        .eq('user_id', user.id)
+        .eq('user_id', selectedUserId)
         .single();
 
       if (customerError) {
@@ -470,10 +596,9 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.log('✅ Customer found:', customer);
       }
 
-      // Fetch from article_previews table
-      console.log('🔍 Fetching previews for user:', user.id);
+      // Fetch from article_previews table with real-time tracking
+      console.log('🔍 Fetching previews for user:', selectedUserId);
       
-      // First, let's check if the table exists and what columns it has
       const { data: tableInfo, error: tableError } = await supabase
         .from('article_previews')
         .select('*')
@@ -485,61 +610,24 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       }
       
       console.log('✅ article_previews table accessible');
-      console.log('📋 Table structure sample:', tableInfo?.[0]);
       
-      // Check total count of previews
-      const { count: totalPreviewsCount, error: previewsCountError } = await supabase
+      // Enhanced previews query with real-time data
+      const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
-        .select('*', { count: 'exact', head: true });
-      
-      if (previewsCountError) {
-        console.error('❌ Error counting previews:', previewsCountError);
-      } else {
-        console.log('📊 Total previews in table:', totalPreviewsCount);
-      }
-      
-      // Try both user_id and customer_id to see which one works
-      let previews: any[] | null = null;
-      let previewsError: any = null;
-      
-      // First try with user_id (new structure)
-      const { data: previewsWithUserId, error: errorWithUserId } = await supabase
-        .from('article_previews')
-        .select('id, suggested_title, status, created_at')
-        .eq('user_id', user.id)
-        .in('status', ['pending', 'approved', 'generating']);
-      
-      if (errorWithUserId) {
-        console.log('⚠️ user_id query failed, trying user_id...');
-        // Try with user_id (new structure)
-        const { data: previewsWithUserId, error: errorWithUserId } = await supabase
-          .from('article_previews')
-          .select('id, suggested_title, status, created_at')
-          .eq('user_id', user.id)
-          .in('status', ['pending', 'approved', 'generating']);
-        
-        previews = previewsWithUserId;
-        previewsError = errorWithUserId;
-        console.log('🔍 Using user_id query');
-      } else {
-        previews = previewsWithUserId;
-        previewsError = errorWithUserId;
-        console.log('🔍 Using user_id query');
-      }
+        .select('id, suggested_title, status, created_at, updated_at')
+        .eq('user_id', selectedUserId)
+        .in('status', ['pending', 'approved', 'generating'])
+        .order('updated_at', { ascending: false });
 
       if (previewsError) {
         console.error('Error fetching previews:', previewsError);
       } else {
         console.log('✅ Preview query successful, found:', previews?.length || 0, 'previews');
-        if (previews && previews.length > 0) {
-          console.log('📋 Sample preview:', previews[0]);
-        }
       }
 
-      // Fetch from articles table using user_id
-      console.log('🔍 Fetching articles for user:', user.id);
+      // Enhanced articles query with real-time data
+      console.log('🔍 Fetching articles for user:', selectedUserId);
       
-      // First, let's check if the table exists and what columns it has
       const { data: articlesTableInfo, error: articlesTableError } = await supabase
         .from('articles')
         .select('*')
@@ -551,90 +639,27 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       }
       
       console.log('✅ articles table accessible');
-      console.log('📋 Articles table structure sample:', articlesTableInfo?.[0]);
       
-      // Check total count of articles
-      const { count: totalArticlesCount, error: countError } = await supabase
+      // Enhanced articles query
+      const { data: articles, error: articlesError } = await supabase
         .from('articles')
-        .select('*', { count: 'exact', head: true });
-      
-      if (countError) {
-        console.error('❌ Error counting articles:', countError);
-      } else {
-        console.log('📊 Total articles in table:', totalArticlesCount);
-      }
-      
-              // Try both user_id to see which one works
-      let articles: any[] | null = null;
-      let articlesError: any = null;
-      
-      try {
-        // First try with user_id (new structure)
-        const { data: articlesWithUserId, error: errorWithUserId } = await supabase
-          .from('articles')
-          .select('id, title, workflow_stage, status, created_at, content')
-          .eq('user_id', user.id);
-        
-        if (errorWithUserId) {
-          console.log('⚠️ user_id query failed, trying fallback...');
-          // Try with fallback (old structure)
-          const { data: articlesWithFallback, error: errorWithFallback } = await supabase
-            .from('articles')
-            .select('id, title, workflow_stage, status, created_at, content')
-            .eq('user_id', user.id);
-          
-          articles = articlesWithFallback;
-          articlesError = errorWithFallback;
-          console.log('🔍 Using fallback query for articles');
-        } else {
-          articles = articlesWithUserId;
-          articlesError = errorWithUserId;
-          console.log('🔍 Using user_id query for articles');
-        }
-      } catch (error) {
-        console.error('❌ Error in articles query:', error);
-        articles = null;
-        articlesError = error;
-      }
+        .select('id, title, workflow_stage, status, created_at, content, updated_at')
+        .eq('user_id', selectedUserId)
+        .order('updated_at', { ascending: false });
 
-      // Also check specifically for queued_for_generation articles
-      let queuedArticles: any[] | null = null;
-      let queuedError: any = null;
-      
       if (articlesError) {
-        console.log('⚠️ Skipping queued articles query due to main articles query error');
-        queuedArticles = [];
-        queuedError = articlesError;
+        console.error('Error fetching articles:', articlesError);
       } else {
-        try {
-          const { data: queuedWithUserId, error: queuedWithUserIdError } = await supabase
-            .from('articles')
-            .select('id, title, workflow_stage, status, created_at, content')
-            .eq('user_id', user.id)
-            .eq('workflow_stage', 'queued_for_generation');
-          
-          if (queuedWithUserIdError) {
-            const { data: queuedWithFallback, error: queuedWithFallbackError } = await supabase
-              .from('articles')
-              .select('id, title, workflow_stage, status, created_at, content')
-              .eq('user_id', user.id)
-              .eq('workflow_stage', 'queued_for_generation');
-            
-            queuedArticles = queuedWithFallback;
-            queuedError = queuedWithFallbackError;
-          } else {
-            queuedArticles = queuedWithUserId;
-            queuedError = queuedWithUserIdError;
-          }
-        } catch (error) {
-          console.error('❌ Error in queued articles query:', error);
-          queuedArticles = null;
-          queuedError = error;
-        }
+        console.log('✅ Articles query successful, found:', articles?.length || 0, 'articles');
       }
 
-      console.log('🔍 Articles query result:', { articles: articles?.length || 0, error: articlesError });
-      console.log('🔍 Queued articles query result:', { queuedArticles: queuedArticles?.length || 0, error: queuedError });
+      // Enhanced queued articles query
+      const { data: queuedArticles, error: queuedError } = await supabase
+        .from('articles')
+        .select('id, title, workflow_stage, status, created_at, content, updated_at')
+        .eq('user_id', selectedUserId)
+        .eq('workflow_stage', 'queued_for_generation')
+        .order('updated_at', { ascending: false });
 
       if (queuedError) {
         console.error('Error fetching queued articles:', queuedError);
@@ -642,127 +667,133 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.log('🔍 Found queued_for_generation articles:', queuedArticles?.length || 0);
       }
 
-      if (articlesError) {
-        console.error('Error fetching articles:', articlesError);
-      } else {
-        console.log('✅ Articles query successful, found:', articles?.length || 0, 'articles');
-        if (articles && articles.length > 0) {
-          console.log('📋 Sample article:', articles[0]);
-        }
-      }
-
-      // Process and categorize articles with validation
-      const categorized: Record<string, ArticleData[]> = {};
-      const validationResults: Record<string, ValidationResult> = {};
-
-      // Add previews with validation
+      // Process and organize data with real-time timestamps
+      const processedData: Record<string, ArticleData[]> = {};
+      
+      // Process previews
       if (previews && previews.length > 0) {
-        console.log('🔍 Found previews:', previews.length);
-        previews.forEach(preview => {
-          console.log('📝 Preview details:', {
-            id: preview.id,
-            suggested_title: preview.suggested_title,
-            status: preview.status,
-            created_at: preview.created_at,
-            table_name: 'article_previews'
-          });
-          
-          const stage = preview.status === 'pending' ? 'New Suggestions' : 
-                       preview.status === 'approved' ? 'Queued for Generation' : 
-                       preview.status === 'generating' ? 'Generating Full Article' : 'New Suggestions';
-          
-          console.log('🎯 Categorized to stage:', stage);
-          
-          if (!categorized[stage]) categorized[stage] = [];
-          
-          const articleData: ArticleData = {
-            ...preview,
-            title: preview.suggested_title, // Use suggested_title as title
-            workflow_stage: preview.status, // Map status to workflow_stage
-            table_name: 'article_previews',
-            content_length: 0,
-            has_content: false
-          };
-
-          // Validate the data (skip validation in debug mode)
-          if (!debugMode) {
-            const validation = validateArticleData(articleData, stage);
-            if (!validation.isValid) {
-              articleData.has_errors = true;
-              articleData.error_messages = validation.errors;
-              articleData.missing_fields = validation.missingFields;
-            }
-          }
-
-          categorized[stage].push(articleData);
-        });
-      } else {
-        console.log('⚠️ No previews found');
+        processedData['New Suggestions'] = previews.map(preview => ({
+          id: preview.id,
+          title: preview.suggested_title || 'Untitled',
+          workflow_stage: 'preview',
+          status: preview.status,
+          created_at: preview.created_at,
+          table_name: 'article_previews',
+          suggested_title: preview.suggested_title,
+          content_length: 0,
+          has_content: false
+        }));
       }
 
-      // Add articles with validation
+      // Process articles
       if (articles && articles.length > 0) {
-        console.log('🔍 Found articles:', articles.length);
-        articles.forEach(article => {
-          console.log('📝 Article details:', {
+        const articlesByWorkflow: Record<string, ArticleData[]> = {};
+        
+                 articles.forEach(article => {
+           // Use the consistent stage mapping
+           const stage = getWorkflowStage(article.workflow_stage);
+          
+          if (!articlesByWorkflow[stage]) {
+            articlesByWorkflow[stage] = [];
+          }
+          
+          articlesByWorkflow[stage].push({
             id: article.id,
-            title: article.title,
+            title: article.title || 'Untitled',
             workflow_stage: article.workflow_stage,
             status: article.status,
             created_at: article.created_at,
+            table_name: 'articles',
+            content: article.content,
             content_length: article.content?.length || 0,
             has_content: !!article.content
           });
-          
-          let stage = 'Published';
-          if (article.workflow_stage === 'queued_for_generation') stage = 'Queued for Generation';
-          else if (article.workflow_stage === 'generating_full_article') stage = 'Generating Full Article';
-          else if (article.workflow_stage === 'awaiting_final_approval') stage = 'Awaiting Final Approval';
-          else if (article.workflow_stage === 'generating_banner') stage = 'Generating Banner';
-          else if (article.workflow_stage === 'queued_for_publishing') stage = 'Queued for Publishing';
-          else if (article.status === 'published') stage = 'Published';
-          else if (article.workflow_stage) stage = 'Unknown Stage'; // Add fallback for unknown stages
-
-          console.log('🎯 Article categorized to stage:', stage);
-          
-          if (!categorized[stage]) categorized[stage] = [];
-          
-          const articleData: ArticleData = {
-            ...article,
-            table_name: 'articles',
-            content_length: article.content?.length || 0,
-            has_content: !!article.content
-          };
-
-          // Validate the data (skip validation in debug mode)
-          if (!debugMode) {
-            const validation = validateArticleData(articleData, stage);
-            if (!validation.isValid) {
-              articleData.has_errors = true;
-              articleData.error_messages = validation.errors;
-              articleData.missing_fields = validation.missingFields;
-            }
-          }
-
-          categorized[stage].push(articleData);
         });
+
+        Object.assign(processedData, articlesByWorkflow);
       }
 
-      console.log('🎯 Final categorized data:', categorized);
-      console.log('🎯 Articles by stage count:', Object.entries(categorized).map(([stage, articles]) => `${stage}: ${articles.length}`));
-      setArticlesByStage(categorized);
-      setValidationErrors(validationResults);
-      
-      // Check for recent changes in each stage
-      Object.entries(categorized).forEach(([stageName, articles]) => {
-        checkForRecentChanges(stageName, articles);
-      });
-      
-      setLastChecked(new Date());
+             // Filter processed data to only include stages that are defined in the stages array
+       const filteredData: Record<string, ArticleData[]> = {};
+       const stageNames = stages.map(stage => stage.name);
+       
+       Object.entries(processedData).forEach(([stageName, articles]) => {
+         if (stageNames.includes(stageName)) {
+           filteredData[stageName] = articles;
+         } else {
+           console.log(`⚠️ Skipping undefined stage: ${stageName} with ${articles.length} articles`);
+         }
+       });
+
+       // Update state with filtered real-time data
+       setArticlesByStage(filteredData);
+       setLastChecked(new Date());
+       setRealTimeConfig(prev => ({ ...prev, lastUpdate: new Date() }));
+
+       // Check for recent changes only for defined stages
+       Object.keys(filteredData).forEach(stageName => {
+         const articles = filteredData[stageName];
+         const hasRecentActivity = checkForRecentChanges(stageName, articles);
+         setRecentChanges(prev => ({ ...prev, [stageName]: hasRecentActivity }));
+       });
+
+      console.log('✅ Real-time data update completed');
+
     } catch (error) {
-      console.error('Error fetching articles:', error);
+      console.error('❌ Error in fetchAllArticles:', error);
     } finally {
       setIsLoading(false);
+    }
+  }, [selectedUserId]);
+
+  // Get workflow statistics matching the data structure
+  const getWorkflowStatistics = async (): Promise<any[]> => {
+    if (!selectedUserId) return [];
+
+    try {
+      const { data: articles, error } = await supabase
+        .from('articles')
+        .select('workflow_stage, status')
+        .eq('user_id', selectedUserId);
+
+      if (error) {
+        console.error('Error fetching workflow statistics:', error);
+        return [];
+      }
+
+      // Group by workflow_stage and status
+      const stats: Record<string, Record<string, number>> = {};
+      
+      articles?.forEach(article => {
+        const stage = article.workflow_stage || 'unknown';
+        const status = article.status || 'unknown';
+        
+        if (!stats[stage]) {
+          stats[stage] = {};
+        }
+        if (!stats[stage][status]) {
+          stats[stage][status] = 0;
+        }
+        stats[stage][status]++;
+      });
+
+      // Convert to the format shown in the data
+      const result = [];
+      for (const [workflow_stage, statusCounts] of Object.entries(stats)) {
+        for (const [status, count] of Object.entries(statusCounts)) {
+          result.push({
+            info: "AFTER ERROR FIX:",
+            workflow_stage,
+            status,
+            count
+          });
+        }
+      }
+
+      return result;
+    } catch (error) {
+      console.error('Error getting workflow statistics:', error);
+      return [];
     }
   };
 
@@ -1418,16 +1449,135 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  // Fetch all users for selection
+  const fetchUsers = async () => {
+    setIsLoadingUsers(true);
+    try {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('user_id, email, full_name, company')
+        .order('full_name', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching users:', error);
+        return;
+      }
+
+      setUsers(data || []);
+      
+      // Set current user as default if no user is selected
+      if (!selectedUserId && user?.id) {
+        setSelectedUserId(user.id);
+      }
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    } finally {
+      setIsLoadingUsers(false);
+    }
+  };
+
+  // Load users on component mount
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  // Fetch data when user selection changes
+  useEffect(() => {
+    if (selectedUserId) {
+      fetchAllArticles();
+    }
+  }, [selectedUserId]);
+
+  // Setup real-time subscriptions when user changes
+  useEffect(() => {
+    cleanupRealTimeSubscriptions();
+    if (selectedUserId && realTimeConfig.enabled) {
+      setupRealTimeSubscriptions();
+    }
+  }, [selectedUserId, realTimeConfig.enabled, setupRealTimeSubscriptions, cleanupRealTimeSubscriptions]);
+
+  // Setup auto-refresh when config changes
+  useEffect(() => {
+    setupAutoRefresh();
+    return () => {
+      if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+      }
+    };
+  }, [setupAutoRefresh, autoRefreshInterval]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      cleanupRealTimeSubscriptions();
+      if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+      }
+    };
+  }, [cleanupRealTimeSubscriptions, autoRefreshInterval]);
+
+  // Live timer update
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <Card className="bg-slate-800 border-slate-700">
       <CardHeader>
         <CardTitle className="text-white flex items-center justify-between">
-          <span>Article Pipeline Debug Table</span>
+          <div className="flex items-center gap-4">
+            <span>Article Pipeline Debug Table</span>
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-slate-400" />
+              <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+                <SelectTrigger className="w-48 h-8 bg-slate-700 border-slate-600 text-white">
+                  <SelectValue placeholder="Select User" />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-700 border-slate-600">
+                  {isLoadingUsers ? (
+                    <SelectItem value="" disabled>
+                      <div className="flex items-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Loading users...
+                      </div>
+                    </SelectItem>
+                  ) : (
+                    users.map((user) => (
+                      <SelectItem key={user.user_id} value={user.user_id}>
+                        <div className="flex flex-col">
+                          <span className="font-medium">{user.full_name}</span>
+                          <span className="text-xs text-slate-400">{user.email}</span>
+                          {user.company && (
+                            <span className="text-xs text-slate-500">{user.company}</span>
+                          )}
+                        </div>
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           <div className="flex items-center gap-2">
             {isLoading && <Loader2 className="w-4 h-4 animate-spin text-blue-400" />}
-            <Button onClick={fetchAllArticles} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
-              <RefreshCw className="w-4 h-4" />
-              <span className="ml-1 text-xs">Refresh Data</span>
+            <Button 
+              onClick={fetchAllArticles} 
+              variant="outline" 
+              size="sm" 
+              className={`border-white/30 text-white hover:bg-white/10 ${realTimeConfig.lastUpdate ? 'border-green-500/50' : ''}`}
+              title={`Last update: ${realTimeConfig.lastUpdate?.toLocaleTimeString() || 'Never'}`}
+            >
+              <RefreshCw className={`w-4 h-4 ${realTimeConfig.lastUpdate ? 'text-green-400' : ''}`} />
+              <span className="ml-1 text-xs">
+                {realTimeConfig.lastUpdate ? 'Live Data' : 'Refresh Data'}
+              </span>
+              {realTimeConfig.lastUpdate && (
+                <Activity className="w-3 h-3 ml-1 text-green-400 animate-pulse" />
+              )}
             </Button>
             <Button 
               onClick={exportTableData} 
@@ -1497,8 +1647,71 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               <FileText className="w-4 h-4" />
               <span className="ml-1 text-xs">Open Window</span>
             </Button>
+            
+            <Button 
+              onClick={async () => {
+                const stats = await getWorkflowStatistics();
+                const statsText = stats.map(stat => 
+                  `${stat.workflow_stage} (${stat.status}): ${stat.count}`
+                ).join('\n');
+                alert(`WORKFLOW STATISTICS:\n\n${statsText || 'No data available'}`);
+              }} 
+              variant="outline" 
+              size="sm" 
+              className="border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+              title="Show workflow statistics"
+            >
+              <Database className="w-4 h-4" />
+              <span className="ml-1 text-xs">Workflow Stats</span>
+            </Button>
+            
+            {/* Real-time Controls */}
+            <div className="flex items-center gap-2 border-l border-slate-600 pl-2">
+              <div className="flex items-center gap-1">
+                {realTimeConfig.connectionStatus === 'connected' ? (
+                  <Wifi className="w-4 h-4 text-green-400" />
+                ) : realTimeConfig.connectionStatus === 'connecting' ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-yellow-400" />
+                ) : (
+                  <WifiOff className="w-4 h-4 text-red-400" />
+                )}
+                <Switch
+                  checked={realTimeConfig.enabled}
+                  onCheckedChange={(checked) => setRealTimeConfig(prev => ({ ...prev, enabled: checked }))}
+                  className="scale-75"
+                />
+              </div>
+              
+              <div className="flex items-center gap-1">
+                <Zap className="w-4 h-4 text-blue-400" />
+                <Switch
+                  checked={realTimeConfig.autoRefresh}
+                  onCheckedChange={(checked) => setRealTimeConfig(prev => ({ ...prev, autoRefresh: checked }))}
+                  className="scale-75"
+                />
+              </div>
+              
+              <Select 
+                value={realTimeConfig.interval.toString()} 
+                onValueChange={(value) => setRealTimeConfig(prev => ({ ...prev, interval: parseInt(value) }))}
+              >
+                <SelectTrigger className="w-20 h-8 bg-slate-700 border-slate-600 text-white text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-700 border-slate-600">
+                  <SelectItem value="15">15s</SelectItem>
+                  <SelectItem value="30">30s</SelectItem>
+                  <SelectItem value="60">1m</SelectItem>
+                  <SelectItem value="300">5m</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
             <span className="text-xs text-slate-400">
-              {lastChecked.toLocaleTimeString()}
+              {realTimeConfig.lastUpdate ? 
+                `${realTimeConfig.lastUpdate.toLocaleTimeString()} (${realTimeConfig.connectionStatus})` : 
+                lastChecked.toLocaleTimeString()
+              }
             </span>
           </div>
         </CardTitle>
