@@ -276,6 +276,10 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     return new Date(dateString).toLocaleDateString();
   };
 
+  const formatDateWithTime = (dateString: string) => {
+    return new Date(dateString).toLocaleString();
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -465,7 +469,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                               </div>
                               <div className="flex items-center space-x-1">
                                 <Calendar className="h-3 w-3" />
-                                <span>Preview: {formatDate(preview.created_at)}</span>
+                                <span>Preview: {formatDateWithTime(preview.created_at)}</span>
                               </div>
                             </div>
                         </div>
