@@ -1519,10 +1519,10 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                         <Badge className={`${stage.bgColor} ${stage.color} border-0`}>
                           {articles.length}
                         </Badge>
-                        <div className="text-slate-400 font-mono text-xs">
+                        <div className="text-white font-mono text-xs">
                           {stage.table_name} Table
                         </div>
-                        <div className="text-slate-500 font-mono text-xs text-center">
+                        <div className="text-white font-mono text-xs text-center">
                           {stage.field_name.split(' = ').map((part, index) => (
                             <div key={index} className="leading-tight">
                               {part}
@@ -1602,7 +1602,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                           <div className="text-slate-400 font-medium mb-1">
                             Display Condition
                           </div>
-                          <div className="text-slate-300 font-medium">
+                          <div className="text-white font-medium">
                             {processInfo.displayCondition.description}
                           </div>
                           <div className="text-purple-400 font-mono text-xs mt-1">
