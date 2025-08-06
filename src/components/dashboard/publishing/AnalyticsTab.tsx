@@ -46,7 +46,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ customerId }) => {
       const { data: publishedArticles, error } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customerData.id)
+        .eq('user_id', user.id)
         .eq('workflow_stage', 'published')
         .gte('published_at', thirtyDaysAgo.toISOString())
         .order('published_at', { ascending: true });
