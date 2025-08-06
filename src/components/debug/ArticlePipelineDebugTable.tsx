@@ -1520,7 +1520,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                           {articles.length}
                         </Badge>
                         <div className="text-slate-400 font-mono text-xs">
-                          {stage.table_name}
+                          {stage.table_name} Table
                         </div>
                         <div className="text-slate-500 font-mono text-xs text-center">
                           {stage.field_name.split(' = ').map((part, index) => (
