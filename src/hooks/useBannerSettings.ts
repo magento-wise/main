@@ -1,125 +1,83 @@
 
-import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
-export interface UserBannerSettings {
-  id?: string;
+interface BannerSettings {
+  id: string;
   user_id: string;
-  primary_brand_color?: string;
-  secondary_brand_color?: string;
-  accent_color?: string;
-  design_style?: string;
-  visual_mood?: string;
-  business_industry?: string;
-  banner_style?: string;
-  color_intensity?: string;
-  complexity_level?: string;
-  preferred_elements?: string[];
-  avoid_elements?: string[];
-  inspiration_keywords?: string[];
-  brand_color_usage?: string;
-  visual_elements?: string[];
-  default_ai_service?: string;
-  ai_service_settings?: any;
-  // Customization tracking fields
-  primary_color_custom?: boolean;
-  secondary_color_custom?: boolean;
-  accent_color_custom?: boolean;
-  design_style_custom?: boolean;
-  visual_mood_custom?: boolean;
-  business_industry_custom?: boolean;
+  color_intensity: number;
+  style_preference: string;
+  brand_colors: string[];
+  logo_placement: string;
+  text_style: string;
+  created_at: string;
+  updated_at: string;
 }
 
-export const useBannerSettings = () => {
-  const { user } = useAuth();
-  const [bannerSettings, setBannerSettings] = useState<UserBannerSettings | null>(null);
-  const [loading, setLoading] = useState(false);
+export const useBannerSettings = (userId: string) => {
+  const queryClient = useQueryClient();
 
-  // Load banner settings for the current user
-  const loadBannerSettings = async () => {
-    if (!user) return;
-
-    try {
-      setLoading(true);
+  const { data: settings, isLoading, error } = useQuery({
+    queryKey: ['banner-settings', userId],
+    queryFn: async () => {
       const { data, error } = await supabase
-        .from('user_banner_settings')
+        .from('banner_settings')
         .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
+        .eq('user_id', userId)
+        .single();
 
-      if (error) throw error;
-      setBannerSettings(data);
-    } catch (error) {
-      console.error('Error loading banner settings:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load banner settings",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+      if (error && error.code !== 'PGRST116') throw error; // PGRST116 = no rows returned
+      return data;
+    },
+    enabled: !!userId
+  });
 
-  // Save banner settings
-  const saveBannerSettings = async (settings: Partial<UserBannerSettings>) => {
-    if (!user) return;
-
-    try {
-      setLoading(true);
-
-      const settingsData = {
-        ...settings,
-        user_id: user.id
-      };
-
-      let result;
-      if (bannerSettings?.id) {
+  const updateSettings = useMutation({
+    mutationFn: async (newSettings: Partial<BannerSettings>) => {
+      if (settings) {
         // Update existing settings
-        result = await supabase
-          .from('user_banner_settings')
-          .update(settingsData)
-          .eq('id', bannerSettings.id)
+        const { data, error } = await supabase
+          .from('banner_settings')
+          .update({
+            ...newSettings,
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', userId)
           .select()
           .single();
+
+        if (error) throw error;
+        return data;
       } else {
         // Create new settings
-        result = await supabase
-          .from('user_banner_settings')
-          .insert([settingsData])
+        const { data, error } = await supabase
+          .from('banner_settings')
+          .insert([{
+            user_id: userId,
+            ...newSettings
+          }])
           .select()
           .single();
+
+        if (error) throw error;
+        return data;
       }
-
-      if (result.error) throw result.error;
-      setBannerSettings(result.data);
-
-      toast({
-        title: "Success",
-        description: "Banner settings saved successfully"
-      });
-    } catch (error) {
-      console.error('Error saving banner settings:', error);
-      toast({
-        title: "Error",
-        description: "Failed to save banner settings",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['banner-settings', userId] });
+      toast.success('Banner settings updated successfully');
+    },
+    onError: (error) => {
+      console.error('Error updating banner settings:', error);
+      toast.error('Failed to update banner settings');
     }
-  };
-
-  useEffect(() => {
-    loadBannerSettings();
-  }, [user]);
+  });
 
   return {
-    bannerSettings,
-    loading,
-    saveBannerSettings,
-    loadBannerSettings
+    settings,
+    isLoading,
+    error,
+    updateSettings
   };
 };

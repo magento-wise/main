@@ -14,15 +14,6 @@ export const useRejectedCountRefresh = () => {
     if (!user) return;
 
     try {
-      // Get customer ID
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!customer) return;
-
       // Count rejected articles and previews for the current user
       const [articlesResponse, previewsResponse] = await Promise.all([
         supabase

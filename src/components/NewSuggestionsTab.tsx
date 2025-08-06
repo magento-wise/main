@@ -188,21 +188,17 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const approveMutation = useMutation({
     mutationFn: async (previewId: string) => {
       setApprovingId(previewId);
-      const { data: preview } = await supabase
-        .from('article_previews')
-        .select('suggested_title, user_id')
-        .eq('id', previewId)
-        .single();
-
+      
+      const preview = previews.find(p => p.id === previewId);
       if (!preview) throw new Error('Preview not found');
 
-      // Use enhanced approval service with Claude AI enhancement
-      const { EnhancedApprovalService } = await import('@/services/EnhancedApprovalService');
+      // Use unified approval service with only user_id
+      const { ApprovalService } = await import('@/services/ApprovalService');
       
-      const result = await EnhancedApprovalService.approveAndEnhance({
+      const result = await ApprovalService.approvePreview({
         previewId,
         userId: preview.user_id,
-        enableClaudeEnhancement: true
+        autoGenerate: true
       });
 
       if (!result.success) {

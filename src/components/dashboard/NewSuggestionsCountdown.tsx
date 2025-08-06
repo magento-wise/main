@@ -76,7 +76,7 @@ const NewSuggestionsCountdown: React.FC<CountdownTimerProps> = ({ className = ''
       const { data: channels } = await supabase
         .from('youtube_channels')
         .select('id, monitoring_status, last_checked_at')
-        .eq('user_id', user.id);
+        .eq('user_id', user?.id);
 
       // If no system config exists, create a default one
       if (configError && configError.code === 'PGRST116') {

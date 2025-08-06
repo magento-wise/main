@@ -48,7 +48,6 @@ export const useArticleBanners = () => {
         .from('articles')
         .select('id, user_id, title')
         .eq('id', articleId)
-        .eq('user_id', user.id)
         .single();
 
       if (articleError || !articleData) {
@@ -58,7 +57,7 @@ export const useArticleBanners = () => {
       const bannerRecord = {
         ...bannerData,
         article_id: articleId,
-        user_id: user.id
+        user_id: articleData.user_id
       };
 
       // Check if banner already exists for this article
@@ -66,7 +65,7 @@ export const useArticleBanners = () => {
         .from('article_banners')
         .select('id')
         .eq('article_id', articleId)
-        .eq('user_id', user.id)
+        .eq('user_id', articleData.user_id)
         .maybeSingle();
 
       let result;

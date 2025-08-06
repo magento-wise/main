@@ -39,17 +39,19 @@ export class ApprovalService {
     try {
       console.log(`🎯 ApprovalService: Starting approval for preview ${previewId}`);
       
-      // Single atomic database call - using new unified approval system
+      // Single atomic database call - using only user_id
       console.log('🔧 ApprovalService: Calling approve_preview_unified with params:', {
         p_preview_id: previewId,
-        p_source: 'approval_service',
-        p_session_id: `session_${userId}_${Date.now()}`
+        p_user_id: userId,
+        p_force_regenerate: request.forceRegenerate || false,
+        p_priority: request.priority || 'normal'
       });
       
       const { data, error } = await supabase.rpc('approve_preview_unified', {
         p_preview_id: previewId,
-        p_source: 'approval_service',
-        p_session_id: `session_${userId}_${Date.now()}`
+        p_user_id: userId,
+        p_force_regenerate: request.forceRegenerate || false,
+        p_priority: request.priority || 'normal'
       });
       
       console.log('🔧 ApprovalService: Database response - data:', data, 'error:', error);
@@ -59,8 +61,8 @@ export class ApprovalService {
         throw error;
       }
       
-      // The new unified function returns JSONB directly
-      const result = data;
+      // The function returns JSON, parse it
+      const result = typeof data === 'string' ? JSON.parse(data) : data;
       
       if (result.success) {
         console.log('✅ ApprovalService: Approval successful:', result.article_id);
@@ -73,14 +75,14 @@ export class ApprovalService {
         return {
           success: true,
           articleId: result.article_id,
-          message: result.message || 'Preview approved successfully'
+          message: result.message
         };
       } else {
         console.error('❌ ApprovalService: Approval failed:', result.message);
         return {
           success: false,
-          message: result.message || 'Approval failed',
-          error: result.error || 'APPROVAL_FAILED'
+          message: result.message,
+          error: 'APPROVAL_FAILED'
         };
       }
       

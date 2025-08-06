@@ -8,10 +8,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
 interface AnalyticsTabProps {
-  customerId: string;
+  userId: string;
 }
 
-export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ customerId }) => {
+export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ userId }) => {
   const { user } = useAuth();
   const [publishingData, setPublishingData] = useState<any[]>([]);
   const [topArticles, setTopArticles] = useState<any[]>([]);
@@ -23,22 +23,13 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ customerId }) => {
   });
 
   useEffect(() => {
-    if (customerId) {
+    if (userId) {
       fetchAnalyticsData();
     }
-  }, [customerId]);
+  }, [userId]);
 
   const fetchAnalyticsData = async () => {
     try {
-      // Get customer data first
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user?.id)
-        .single();
-
-      if (customerError) throw customerError;
-
       // Get published articles for the last 30 days  
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -46,7 +37,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ customerId }) => {
       const { data: publishedArticles, error } = await supabase
         .from('articles')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', user?.id)
         .eq('workflow_stage', 'published')
         .gte('published_at', thirtyDaysAgo.toISOString())
         .order('published_at', { ascending: true });

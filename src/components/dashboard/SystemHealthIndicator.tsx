@@ -18,12 +18,6 @@ export const SystemHealthIndicator: React.FC = () => {
     if (!user) return;
     setIsRefreshingCount(true);
     try {
-      // Get customer ID
-      const {
-        data: customer
-      } = await supabase.from('customers').select('id').eq('user_id', user.id).single();
-      if (!customer) return;
-
       // Count rejected articles and previews
       const [articlesResponse, previewsResponse] = await Promise.all([
         supabase.from('articles').select('id', {
@@ -44,7 +38,6 @@ export const SystemHealthIndicator: React.FC = () => {
         articlesCount,
         previewsCount,
         totalCount,
-        customerId: customer.id,
         userId: user.id
       });
 

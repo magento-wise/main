@@ -92,19 +92,6 @@ export const CompactPublishingQueue: React.FC = () => {
     try {
       console.log('Fetching publishing queue for user:', user?.id);
       
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user?.id)
-        .single();
-
-      if (customerError) {
-        console.error('Customer error:', customerError);
-        throw customerError;
-      }
-
-      console.log('Customer data:', customerData);
-
       const { data, error } = await supabase
         .from('articles')
         .select('*')

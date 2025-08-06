@@ -17,7 +17,7 @@ export interface ProcessingQueueItem {
   estimated_processing_time: number;
   scheduled_for: string;
   client_id: string;
-  customer_id: string;
+  user_id: string;
   customer_name?: string;
   customer_email?: string;
 }
@@ -79,7 +79,7 @@ export const useProcessingQueue = () => {
             estimated_processing_time: item.estimated_processing_time || 10,
             scheduled_for: item.scheduled_for || '',
             client_id: item.client_id || '',
-            customer_id: item.client_id || '',
+            user_id: item.user_id || '',
             customer_name: customerName,
             customer_email: customerEmail,
           };

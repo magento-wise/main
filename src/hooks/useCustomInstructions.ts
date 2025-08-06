@@ -37,7 +37,7 @@ export const useCustomInstructions = () => {
     try {
       setLoading(true);
       
-      // Get user's custom instructions directly using user_id
+      // Get user's custom instructions
       const { data, error } = await supabase
         .from('user_prompt_overrides')
         .select('*')
@@ -78,8 +78,10 @@ export const useCustomInstructions = () => {
     try {
       setSaving(true);
 
-      // Step 1: Check if custom instructions already exist
-      console.log('📡 Step 1: Checking for existing instructions');
+      console.log('✅ User found:', user.id);
+
+      // Step 2: Check if custom instructions already exist
+      console.log('📡 Step 2: Checking for existing instructions');
       const { data: existing, error: existingError } = await supabase
         .from('user_prompt_overrides')
         .select('id, custom_prompt_content')

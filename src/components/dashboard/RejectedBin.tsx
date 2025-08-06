@@ -40,17 +40,6 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
 
     setLoading(true);
     try {
-      // Get customer ID
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!customer) {
-        throw new Error('Customer not found');
-      }
-
       // Fetch rejected articles and previews
       const [{ data: articles }, { data: previews }] = await Promise.all([
         supabase
@@ -109,7 +98,6 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
         articlesCount: articles?.length || 0,
         previewsCount: previews?.length || 0,
         totalItems: combinedItems.length,
-        customerId: customer.id,
         userId: user.id,
         debug: 'RejectedBin component'
       });

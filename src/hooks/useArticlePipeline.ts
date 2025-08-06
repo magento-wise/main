@@ -1,225 +1,90 @@
-import { useState, useCallback } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
-interface ArticlePipelineActions {
-  approveForGeneration: (previewId: string) => Promise<void>;
-  approveArticle: (articleId: string) => Promise<void>;
-  
-  rejectArticle: (articleId: string) => Promise<void>;
-  publishArticle: (articleId: string) => Promise<void>;
-  isProcessing: (id: string) => boolean;
+interface PreviewData {
+  id: string;
+  suggested_title: string;
+  user_id: string;
 }
 
-export const useArticlePipeline = (refreshCallback?: () => void, onProcessingStart?: (id: string, title: string, previewId: string) => void): ArticlePipelineActions => {
-  const [processingItems, setProcessingItems] = useState<Set<string>>(new Set());
+interface ApprovalRequest {
+  previewId: string;
+  userId: string;
+  autoGenerate?: boolean;
+}
 
-  const setProcessing = useCallback((id: string, processing: boolean) => {
-    setProcessingItems(prev => {
-      const newSet = new Set(prev);
-      if (processing) {
-        newSet.add(id);
-      } else {
-        newSet.delete(id);
-      }
-      return newSet;
-    });
-  }, []);
+export const useArticlePipeline = () => {
+  const queryClient = useQueryClient();
 
-  const approveForGeneration = useCallback(async (previewId: string) => {
-    console.log('🔍 Starting atomic approval process for preview:', previewId);
-    setProcessing(previewId, true);
-    
-    try {
-      // First, get the preview data to create the processing article
+  const approvePreview = useMutation({
+    mutationFn: async ({ previewId, userId, autoGenerate = true }: ApprovalRequest) => {
+      // Get preview data
       const { data: previewData, error: previewError } = await supabase
         .from('article_previews')
-        .select('id, suggested_title')
+        .select('id, suggested_title, user_id')
         .eq('id', previewId)
         .single();
 
-      if (previewError) {
-        console.error('❌ Failed to fetch preview data:', previewError);
-        throw previewError;
+      if (previewError || !previewData) {
+        throw new Error('Preview not found');
       }
 
-      // Use unified approval service
+      // Use ApprovalService for unified approval
       const { ApprovalService } = await import('@/services/ApprovalService');
       
-      // Get current user
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        throw new Error('User not authenticated');
-      }
-      
-      console.log('📋 Calling unified approval service...');
       const result = await ApprovalService.approvePreview({
         previewId,
-        userId: user.id,
-        autoGenerate: true
+        userId: previewData.user_id,
+        autoGenerate
       });
 
       if (!result.success) {
-        console.error('❌ Unified approval failed:', result.message);
         throw new Error(result.message);
       }
 
-      console.log('✅ Unified approval succeeded:', result);
-      
-      // Create processing article immediately after approval
-      const articleTitle = result.articleId ? previewData?.suggested_title || 'Article' : 'Article';
-      
-      if (onProcessingStart && result.articleId) {
-        onProcessingStart(
-          result.articleId,
-          articleTitle,
-          previewId
-        );
-      }
-      
-      // Show success toast
-      toast({
-        title: "Article approved successfully",
-        description: `"${articleTitle}" has been moved to generation queue`,
-      });
-
-      // Trigger refresh
-      refreshCallback?.();
-      
-    } catch (error) {
-      console.error('❌ Error in atomic approval:', error);
-      toast({
-        title: 'Approval Failed',
-        description: `Failed to approve article: ${error.message}`,
-        variant: 'destructive'
-      });
-      throw error;
-    } finally {
-      setProcessing(previewId, false);
+      return {
+        previewId,
+        articleId: result.articleId,
+        title: previewData.suggested_title,
+        userId: previewData.user_id
+      };
+    },
+    onSuccess: (data) => {
+      toast.success('Article preview approved successfully!');
+      queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
+      queryClient.invalidateQueries({ queryKey: ['articles'] });
+    },
+    onError: (error) => {
+      console.error('Error approving preview:', error);
+      toast.error('Failed to approve article preview');
     }
-  }, [refreshCallback, setProcessing, onProcessingStart]);
+  });
 
-  const approveArticle = useCallback(async (articleId: string) => {
-    setProcessing(articleId, true);
-    try {
-      console.log('📋 Approving article for publishing queue:', articleId);
-
-      const { data, error } = await supabase
-        .from('articles')
+  const rejectPreview = useMutation({
+    mutationFn: async (previewId: string) => {
+      const { error } = await supabase
+        .from('article_previews')
         .update({
-          final_approval_at: new Date().toISOString(),
-          workflow_stage: 'publishing',
-          status: 'approved'
+          status: 'rejected',
+          rejected_at: new Date().toISOString(),
         })
-        .eq('id', articleId)
-        .select('id, title')
-        .single();
+        .eq('id', previewId);
 
       if (error) throw error;
-
-      toast({
-        title: 'Article Approved! 🎉',
-        description: `"${data.title}" moved to publishing queue.`,
-        duration: 3000
-      });
-
-      refreshCallback?.();
-    } catch (error) {
-      console.error('❌ Error approving article:', error);
-      toast({
-        title: 'Approval Failed',
-        description: 'Failed to approve article',
-        variant: 'destructive'
-      });
-    } finally {
-      setProcessing(articleId, false);
+    },
+    onSuccess: () => {
+      toast.success('Article preview rejected');
+      queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
+    },
+    onError: (error) => {
+      console.error('Error rejecting preview:', error);
+      toast.error('Failed to reject article preview');
     }
-  }, [refreshCallback, setProcessing]);
-
-
-  const rejectArticle = useCallback(async (articleId: string) => {
-    setProcessing(articleId, true);
-    try {
-      console.log('📋 Rejecting article:', articleId);
-
-      const { data, error } = await supabase
-        .from('articles')
-        .update({
-          workflow_stage: 'rejected',
-          status: 'rejected'
-        })
-        .eq('id', articleId)
-        .select('id, title')
-        .single();
-
-      if (error) throw error;
-
-      toast({
-        title: 'Article Rejected',
-        description: `"${data.title}" removed from pipeline`,
-        duration: 3000
-      });
-
-      refreshCallback?.();
-    } catch (error) {
-      console.error('❌ Error rejecting article:', error);
-      toast({
-        title: 'Rejection Failed',
-        description: 'Failed to reject article',
-        variant: 'destructive'
-      });
-    } finally {
-      setProcessing(articleId, false);
-    }
-  }, [refreshCallback, setProcessing]);
-
-  const publishArticle = useCallback(async (articleId: string) => {
-    setProcessing(articleId, true);
-    try {
-      console.log('📋 Publishing article:', articleId);
-
-      const { data, error } = await supabase
-        .from('articles')
-        .update({
-          workflow_stage: 'published',
-          status: 'published',
-          published_at: new Date().toISOString()
-        })
-        .eq('id', articleId)
-        .select('id, title')
-        .single();
-
-      if (error) throw error;
-
-      toast({
-        title: 'Article Published',
-        description: `"${data.title}" has been published`,
-        duration: 3000
-      });
-
-      refreshCallback?.();
-    } catch (error) {
-      console.error('❌ Error publishing article:', error);
-      toast({
-        title: 'Publishing Failed',
-        description: 'Failed to publish article',
-        variant: 'destructive'
-      });
-    } finally {
-      setProcessing(articleId, false);
-    }
-  }, [refreshCallback, setProcessing]);
-
-  const isProcessing = useCallback((id: string) => {
-    return processingItems.has(id);
-  }, [processingItems]);
+  });
 
   return {
-    approveForGeneration,
-    approveArticle,
-    
-    rejectArticle,
-    publishArticle,
-    isProcessing
+    approvePreview,
+    rejectPreview
   };
 };

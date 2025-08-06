@@ -90,10 +90,10 @@ const ClientManagement = () => {
 
   // Get plan pricing
   const planPricing = {
-    'Starter': { price: 49, articles: 4 },
-    'Basic': { price: 59, articles: 10 },
-    'Pro': { price: 69, articles: 30 },
-    'Scale': { price: 99, articles: 60 }
+    'Starter': { price: 49, articles: 4, scanFrequency: 'Daily' },
+    'Basic': { price: 59, articles: 10, scanFrequency: 'Daily' },
+    'Pro': { price: 69, articles: 30, scanFrequency: 'Every 6 hours' },
+    'Scale': { price: 99, articles: 60, scanFrequency: 'Real-time' }
   };
 
   const getPlanBadgeColor = (plan) => {
