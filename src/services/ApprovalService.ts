@@ -47,8 +47,8 @@ export class ApprovalService {
         p_session_id: null
       });
       
-      // Try the simplified function first for testing
-      const { data, error } = await supabase.rpc('approve_preview_simple', {
+      // Try the existing function that the database suggests
+      const { data, error } = await supabase.rpc('approve_preview_safely', {
         p_preview_id: previewId,
         p_user_id: userId
       });
