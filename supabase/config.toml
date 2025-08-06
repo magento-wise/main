@@ -103,10 +103,10 @@ verify_jwt = true
 [functions.generate-full-article]
 verify_jwt = true
 
-# Add CORS configuration for all functions
+# Disable CORS for all functions
 [functions]
 [functions.cors]
-enabled = true
+enabled = false
 
 [functions.process-queued-banners]
 verify_jwt = true
