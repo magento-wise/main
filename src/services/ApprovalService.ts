@@ -47,11 +47,10 @@ export class ApprovalService {
         p_session_id: null
       });
       
-      const { data, error } = await supabase.rpc('approve_preview_unified', {
+      // Try the simplified function first for testing
+      const { data, error } = await supabase.rpc('approve_preview_simple', {
         p_preview_id: previewId,
-        p_user_id: userId,
-        p_source: 'approval_service',
-        p_session_id: null
+        p_user_id: userId
       });
       
       console.log('🔧 ApprovalService: Database response - data:', data, 'error:', error);
