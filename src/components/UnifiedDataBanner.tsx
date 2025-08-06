@@ -71,6 +71,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
   useEffect(() => {
     const handlePageRefresh = () => {
       if (userId) {
+        console.log('🔄 Page refresh detected, reloading banner data...');
         loadBannerData();
       }
     };
@@ -78,8 +79,19 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
     // Listen for page visibility changes (refresh)
     document.addEventListener('visibilitychange', handlePageRefresh);
     
+    // Also listen for page focus (when user returns to tab)
+    const handlePageFocus = () => {
+      if (userId) {
+        console.log('🔄 Page focus detected, reloading banner data...');
+        loadBannerData();
+      }
+    };
+    
+    window.addEventListener('focus', handlePageFocus);
+    
     return () => {
       document.removeEventListener('visibilitychange', handlePageRefresh);
+      window.removeEventListener('focus', handlePageFocus);
     };
   }, [userId]);
 
@@ -123,7 +135,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [data]);
+  }, [data, loadBannerData]);
 
   const loadBannerData = async () => {
     try {
@@ -213,13 +225,27 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
           const lastScan = new Date(lastScanTime);
           nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
           
+          // If next scan time is in the past, recalculate based on current time
           if (nextScanTime <= currentTime) {
             nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
           }
         } else {
+          // No previous scan, set next scan to now + frequency
           nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
         }
         timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
+      }
+
+      // Log scan frequency for debugging
+      if (isDebugUser) {
+        console.log('🔍 DEBUG USER - Scan frequency calculation:', {
+          scanFrequencyMinutes,
+          userPlan: customer.plan_id ? 'custom' : 'default',
+          lastScanTime: youtubeChannels?.[0]?.last_checked_at,
+          nextScanTime: nextScanTime?.toISOString(),
+          timeRemaining: formatTime(timeRemaining),
+          currentTime: currentTime.toISOString()
+        });
       }
 
       // Calculate usage stats
