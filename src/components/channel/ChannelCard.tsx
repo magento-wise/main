@@ -79,11 +79,13 @@ interface ChannelCardProps {
   channel: YouTubeChannel;
   onToggle: (channelId: string, active: boolean) => void;
   onRemove: (channelId: string) => void;
+  onChannelsUpdated?: () => void;
 }
 const ChannelCard = ({
   channel,
   onToggle,
-  onRemove
+  onRemove,
+  onChannelsUpdated
 }: ChannelCardProps) => {
   const { user } = useAuth();
   const [selectedTimeRange, setSelectedTimeRange] = useState('1month');
@@ -167,30 +169,79 @@ const ChannelCard = ({
     try {
       console.log('Refreshing channel data for:', channel.channel_id);
       
+      // Show loading state
+      toast({
+        title: "Refreshing Channel Data",
+        description: `Updating ${channel.channel_name} from YouTube...`,
+      });
+      
       // Call the extract-youtube-channel function to get current data
       const { data, error } = await supabase.functions.invoke('extract-youtube-channel', {
         body: {
-          channelUrl: channel.channel_url,
-          channelId: channel.channel_id
+          channelUrl: channel.channel_url
         }
       });
 
       if (error) {
         console.error('Error refreshing channel data:', error);
+        toast({
+          title: "Refresh Failed",
+          description: error.message || "Failed to refresh channel data",
+          variant: "destructive"
+        });
         return;
       }
 
-      if (data && data.channel) {
-        console.log('Updated channel data:', data.channel);
-        // Update the local channel data with fresh video count
-        if (data.channel.video_count && data.channel.video_count !== channel.video_count) {
-          console.log('Video count updated:', channel.video_count, '->', data.channel.video_count);
-          // Note: In a real implementation, you might want to update the parent component
-          // For now, we'll just use the fresh data for estimation
+      if (data && data.success && data.data) {
+        console.log('Updated channel data:', data.data);
+        
+        // Update the channel data in the database
+        const { error: updateError } = await supabase
+          .from('youtube_channels')
+          .update({
+            channel_title: data.data.channelTitle,
+            subscriber_count: data.data.subscriberCount,
+            video_count: data.data.videoCount,
+            avatar_url: data.data.avatarUrl,
+            avatar_extracted_at: data.data.extractedAt
+          })
+          .eq('id', channel.id);
+
+        if (updateError) {
+          console.error('Error updating channel in database:', updateError);
+          toast({
+            title: "Update Failed",
+            description: "Channel data refreshed but failed to save to database",
+            variant: "destructive"
+          });
+          return;
         }
+
+        // Show success message
+        toast({
+          title: "Channel Refreshed",
+          description: `Updated ${channel.channel_name} with latest data from YouTube`,
+        });
+
+        // Trigger a re-render by calling the parent's refresh function
+        if (onChannelsUpdated) {
+          onChannelsUpdated();
+        }
+      } else {
+        console.error('Invalid response from extract-youtube-channel:', data);
+        toast({
+          title: "Refresh Failed",
+          description: "Invalid response from YouTube API",
+          variant: "destructive"
+        });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error refreshing channel data:', error);
+      toast({
+        title: "Refresh Failed",
+        description: error.message || "Failed to refresh channel data",
+        variant: "destructive"
+      });
     }
   };
 
@@ -1176,11 +1227,32 @@ const ChannelCard = ({
             <span className="text-white font-medium">{processedCount}</span>
           </div>
 
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-300">Remaining:</span>
-            <span className="text-white font-medium">
-              {channel.video_count ? Math.max(0, channel.video_count - processedCount) : 'Unknown'}
-            </span>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-gray-300">Remaining:</span>
+              <span className="text-white font-medium">
+                {channel.video_count ? Math.max(0, channel.video_count - processedCount) : 'Unknown'}
+              </span>
+            </div>
+            
+            {/* Progress Bar */}
+            {channel.video_count && channel.video_count > 0 && (
+              <div className="w-full">
+                <Progress 
+                  value={Math.min(100, (processedCount / channel.video_count) * 100)} 
+                  className="h-2 bg-white/10"
+                />
+                <div className="flex justify-between text-xs text-gray-400 mt-1">
+                  <span>{processedCount} processed</span>
+                  <span>{Math.round((processedCount / channel.video_count) * 100)}% complete</span>
+                </div>
+                {processedCount > 0 && (
+                  <div className="text-xs text-blue-400 mt-1">
+                    {Math.max(0, channel.video_count - processedCount)} videos remaining
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           
           <div className="flex items-center justify-between text-sm">
@@ -1412,9 +1484,8 @@ const ChannelCard = ({
             <ExternalLink className="w-4 h-4 mr-2" />
             Visit
           </Button>
-          <Button onClick={refreshChannelData} variant="outline" size="sm" className="flex-1 bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20" title="Refresh channel data from YouTube">
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Refresh
+          <Button onClick={refreshChannelData} variant="outline" size="sm" className="bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20 w-10 h-8 p-0" title="Refresh channel data from YouTube">
+            <RefreshCw className="w-4 h-4" />
           </Button>
           <Button onClick={refreshCacheData} variant="outline" size="sm" className="flex-1 bg-green-500/10 border-green-500/20 text-green-400 hover:bg-green-500/20" title="Refresh cached video data">
             <Database className="w-4 h-4 mr-2" />

@@ -183,6 +183,7 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove, onChannelsUpd
               channel={channel}
               onToggle={onChannelToggle}
               onRemove={onChannelRemove}
+              onChannelsUpdated={onChannelsUpdated}
             />
           ))}
         </div>
