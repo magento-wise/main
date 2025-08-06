@@ -100,6 +100,14 @@ verify_jwt = true
 [functions.youtube-monitor]
 verify_jwt = true
 
+[functions.generate-full-article]
+verify_jwt = true
+
+# Add CORS configuration for all functions
+[functions]
+[functions.cors]
+enabled = true
+
 [functions.process-queued-banners]
 verify_jwt = true
 

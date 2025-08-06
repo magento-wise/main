@@ -430,12 +430,12 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                           {preview.video_id && (
                             <div className="relative w-full">
                               <img 
-                                src={`https://img.youtube.com/vi/${preview.video_id}/maxresdefault.jpg`}
+                                src={`https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`}
                                 alt="YouTube thumbnail"
                                 className="w-full h-32 object-cover rounded-lg"
                                 onError={(e) => {
-                                  // Fallback to lower resolution if maxresdefault fails
-                                  e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`;
+                                  // Fallback to default thumbnail if hqdefault fails
+                                  e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/default.jpg`;
                                 }}
                               />
                               {/* Gray-black gradient overlay on 50% of height */}
