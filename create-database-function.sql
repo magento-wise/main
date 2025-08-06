@@ -10,6 +10,7 @@ AS $$
 DECLARE
   v_result JSONB;
   v_article_exists BOOLEAN;
+  v_customer_id UUID;
 BEGIN
   -- Check if article exists
   SELECT EXISTS(SELECT 1 FROM articles WHERE id = p_article_id) INTO v_article_exists;
@@ -22,6 +23,20 @@ BEGIN
     );
   END IF;
   
+  -- Get customer_id from the customers table using user_id from articles
+  SELECT c.id INTO v_customer_id
+  FROM customers c
+  JOIN articles a ON c.user_id = a.user_id
+  WHERE a.id = p_article_id;
+  
+  IF v_customer_id IS NULL THEN
+    RETURN jsonb_build_object(
+      'success', false,
+      'error', 'Customer not found for article',
+      'article_id', p_article_id
+    );
+  END IF;
+  
   -- Update article status
   UPDATE articles 
   SET 
@@ -29,14 +44,16 @@ BEGIN
     workflow_stage = 'generating_content'
   WHERE id = p_article_id;
   
-  -- Create processing event
+  -- Create processing event with customer_id
   INSERT INTO processing_events (
     article_id,
+    customer_id,
     event_type,
     progress_percentage,
     created_at
   ) VALUES (
     p_article_id,
+    v_customer_id,
     'approval_service_trigger',
     30,
     NOW()
@@ -47,6 +64,7 @@ BEGIN
     'success', true,
     'message', 'Article generation triggered directly',
     'article_id', p_article_id,
+    'customer_id', v_customer_id,
     'status', 'generating',
     'workflow_stage', 'generating_content'
   );
