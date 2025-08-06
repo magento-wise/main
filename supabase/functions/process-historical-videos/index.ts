@@ -219,6 +219,30 @@ serve(async (req) => {
       const durationSettings = await getDurationSettings(supabase, customer_id)
       console.log('✅ Duration settings loaded:', durationSettings)
       
+      // Validate API key by making a test call
+      console.log('🧪 Testing YouTube API key...')
+      const testResponse = await fetch(
+        `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${channel_id}&key=${apiKey}`
+      )
+      
+      if (!testResponse.ok) {
+        const errorText = await testResponse.text()
+        console.error('❌ YouTube API key test failed:', {
+          status: testResponse.status,
+          statusText: testResponse.statusText,
+          error: errorText
+        })
+        throw new Error(`YouTube API key validation failed: ${testResponse.status} - ${errorText}`)
+      }
+      
+      const testData = await testResponse.json()
+      if (testData.error) {
+        console.error('❌ YouTube API returned error during test:', testData.error)
+        throw new Error(`YouTube API error: ${testData.error.message || 'Unknown error'}`)
+      }
+      
+      console.log('✅ YouTube API key validation successful')
+      
       if (debugMode) {
         console.log('🔍 DEBUG - Starting historical processing for channel:', channel_name)
         console.log('🔍 DEBUG - Time range days:', time_range_days)
@@ -257,7 +281,13 @@ serve(async (req) => {
         throw new Error('Channel not found in YouTube API')
       }
 
-      const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads
+      // Check if channel has uploads playlist
+      const uploadsPlaylistId = channelData.items[0].contentDetails?.relatedPlaylists?.uploads
+      if (!uploadsPlaylistId) {
+        throw new Error('Channel does not have an uploads playlist')
+      }
+      
+      console.log('✅ Uploads playlist ID found:', uploadsPlaylistId)
       
       // Calculate date threshold for filtering
       let publishedAfter = ''
@@ -275,14 +305,28 @@ serve(async (req) => {
       do {
         const playlistUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults}&key=${apiKey}${nextPageToken ? `&pageToken=${nextPageToken}` : ''}`
         
+        console.log(`📋 Fetching playlist page ${nextPageToken ? 'with token' : 'first page'}...`)
         const playlistResponse = await fetch(playlistUrl)
         
         if (!playlistResponse.ok) {
-          throw new Error(`Failed to get playlist videos: ${playlistResponse.status}`)
+          const errorText = await playlistResponse.text()
+          console.error('❌ Playlist request failed:', {
+            status: playlistResponse.status,
+            statusText: playlistResponse.statusText,
+            error: errorText
+          })
+          throw new Error(`Failed to get playlist videos: ${playlistResponse.status} - ${errorText}`)
         }
 
         const playlistData = await playlistResponse.json()
+        
+        if (playlistData.error) {
+          console.error('❌ YouTube API returned playlist error:', playlistData.error)
+          throw new Error(`YouTube API playlist error: ${playlistData.error.message || 'Unknown error'}`)
+        }
+        
         const videos = playlistData.items || []
+        console.log(`✅ Retrieved ${videos.length} videos from playlist`)
         
         // Filter by date if specified
         const filteredVideos = time_range_days > 0 
