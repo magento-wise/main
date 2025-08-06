@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircle, AlertTriangle, Loader2, RefreshCcw, XCircle, Lightbulb, Zap, Info, RefreshCw } from 'lucide-react';
+import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircle, AlertTriangle, Loader2, RefreshCcw, XCircle, Lightbulb, Zap, Info, RefreshCw, Database } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -523,7 +523,29 @@ const ChannelCard = ({
         });
       }
 
-      // Fetch real video data from YouTube API via our backend
+      // First, try to get cached data
+      const cachedData = await getCachedVideoData(channel.channel_id, days);
+      if (cachedData && cachedData.length > 0) {
+        console.log('✅ Using cached video data:', cachedData.length, 'videos');
+        
+        // Apply duration filtering to cached data
+        const filteredData = applyDurationFiltering(cachedData, durationSettings);
+        
+        setEstimatedVideos(filteredData.length);
+        setFilterableVideos(filteredData.length);
+        
+        console.log('📊 Cached data results:', {
+          channel: channel.channel_name,
+          timeRange: selectedTimeRange,
+          totalVideos: cachedData.length,
+          filteredVideos: filteredData.length,
+          settings: durationSettings
+        });
+        
+        return;
+      }
+
+      // If no cached data, fetch from YouTube API
       console.log('🔍 Fetching real video data for channel:', channel.channel_id, 'time range:', selectedTimeRange);
       
       const { data: videoData, error: videoError } = await supabase.functions.invoke('youtube-monitor', {
@@ -591,6 +613,84 @@ const ChannelCard = ({
       setEstimatedVideos(0);
       setFilterableVideos(0);
     }
+  };
+
+  const getCachedVideoData = async (channelId: string, days: number) => {
+    try {
+      // Calculate cache validity period (1 hour for recent data, 6 hours for older data)
+      const cacheValidityHours = days <= 30 ? 1 : 6;
+      const cacheThreshold = new Date();
+      cacheThreshold.setHours(cacheThreshold.getHours() - cacheValidityHours);
+
+      // Query cached videos from youtube_videos table
+      const { data: cachedVideos, error: cacheError } = await supabase
+        .from('youtube_videos')
+        .select('*')
+        .eq('channel_id', channelId)
+        .gte('updated_at', cacheThreshold.toISOString())
+        .order('published_at', { ascending: false });
+
+      if (cacheError) {
+        console.error('Error querying cache:', cacheError);
+        return [];
+      }
+
+      if (!cachedVideos || cachedVideos.length === 0) {
+        return [];
+      }
+
+      // Filter by date if needed
+      if (days > 0) {
+        const thresholdDate = new Date();
+        thresholdDate.setDate(thresholdDate.getDate() - days);
+        
+        return cachedVideos.filter(video => {
+          const publishedAt = new Date(video.published_at);
+          return publishedAt >= thresholdDate;
+        });
+      }
+
+      return cachedVideos;
+    } catch (error) {
+      console.error('Error getting cached video data:', error);
+      return [];
+    }
+  };
+
+  const applyDurationFiltering = (videos: any[], settings: any) => {
+    if (!settings) return videos;
+
+    return videos.filter(video => {
+      const durationInSeconds = parseDuration(video.duration);
+      
+      // Apply minimum duration filter
+      if (durationInSeconds < settings.min_duration_seconds) {
+        return false;
+      }
+      
+      // Apply maximum duration filter
+      if (settings.max_duration_seconds > 0 && durationInSeconds > settings.max_duration_seconds) {
+        return false;
+      }
+      
+      // Apply shorts exclusion
+      if (settings.exclude_shorts && durationInSeconds <= settings.shorts_max_duration_seconds) {
+        return false;
+      }
+      
+      return true;
+    });
+  };
+
+  const parseDuration = (duration: string): number => {
+    const matches = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+    if (!matches) return 0;
+    
+    const hours = parseInt(matches[1] || '0', 10);
+    const minutes = parseInt(matches[2] || '0', 10);
+    const seconds = parseInt(matches[3] || '0', 10);
+    
+    return hours * 3600 + minutes * 60 + seconds;
   };
 
   const checkForDuplicateProcessing = async (timeRange: string) => {
@@ -935,6 +1035,21 @@ const ChannelCard = ({
     }
     return num.toString();
   };
+
+  const refreshCacheData = async () => {
+    if (!channel.channel_id) return;
+    toast({
+      title: "Refreshing Cache",
+      description: `Refreshing cached data for ${channel.channel_name}...`,
+    });
+    await refreshChannelData(); // This will trigger a new fetch from YouTube API
+    await estimateVideoCount(); // Re-estimate based on new data
+    toast({
+      title: "Cache Refreshed",
+      description: `Cached data for ${channel.channel_name} has been refreshed.`,
+    });
+  };
+
   return <Card className="bg-white/5 backdrop-blur-md border-white/10" data-channel-card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
@@ -1257,6 +1372,10 @@ const ChannelCard = ({
           <Button onClick={refreshChannelData} variant="outline" size="sm" className="flex-1 bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20" title="Refresh channel data from YouTube">
             <RefreshCw className="w-4 h-4 mr-2" />
             Refresh
+          </Button>
+          <Button onClick={refreshCacheData} variant="outline" size="sm" className="flex-1 bg-green-500/10 border-green-500/20 text-green-400 hover:bg-green-500/20" title="Refresh cached video data">
+            <Database className="w-4 h-4 mr-2" />
+            Cache
           </Button>
           <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 w-10 h-8 p-0" title="Remove Channel">
             <Trash2 className="w-4 h-4" />

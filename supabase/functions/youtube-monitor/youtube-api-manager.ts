@@ -310,6 +310,16 @@ export class YouTubeApiManager {
 
     return await this.executeWithFailover(async (apiKey, keyInfo) => {
       try {
+        // First, check if we have cached data that's recent enough
+        const cachedVideos = await this.getCachedVideos(channelId, days)
+        if (cachedVideos && cachedVideos.length > 0) {
+          console.log(`✅ Using cached data: ${cachedVideos.length} videos found in cache`)
+          return cachedVideos
+        }
+
+        // If no cache or cache is stale, fetch from YouTube API
+        console.log(`🔄 Cache miss - fetching fresh data from YouTube API`)
+
         // Get channel's upload playlist ID
         const channelResponse = await fetch(
           `https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&id=${channelId}&key=${apiKey}`
@@ -382,7 +392,7 @@ export class YouTubeApiManager {
           const videoInfo = videoData.items[0]
           const viewCount = parseInt(videoInfo.statistics.viewCount || '0')
 
-          filteredVideos.push({
+          const videoData = {
             video_id: videoInfo.id,
             title: videoInfo.snippet.title,
             description: videoInfo.snippet.description,
@@ -390,7 +400,12 @@ export class YouTubeApiManager {
             duration: videoInfo.contentDetails.duration,
             views: viewCount,
             snippet: videoInfo.snippet
-          })
+          }
+
+          filteredVideos.push(videoData)
+
+          // Cache this video data
+          await this.cacheVideoData(channelId, videoData)
         }
 
         console.log(`✅ Found ${filteredVideos.length} videos in the last ${days} days`)
@@ -401,6 +416,126 @@ export class YouTubeApiManager {
         throw error
       }
     })
+  }
+
+  private async getCachedVideos(channelId: string, days: number): Promise<any[]> {
+    try {
+      console.log(`🔍 Checking cache for channel: ${channelId}`)
+      
+      // Get channel record to find the database ID
+      const { data: channel, error: channelError } = await this.supabase
+        .from('youtube_channels')
+        .select('id')
+        .eq('channel_id', channelId)
+        .single()
+
+      if (channelError || !channel) {
+        console.log(`❌ Channel not found in database: ${channelId}`)
+        return []
+      }
+
+      // Calculate cache validity period (1 hour for recent data, 6 hours for older data)
+      const cacheValidityHours = days <= 30 ? 1 : 6
+      const cacheThreshold = new Date()
+      cacheThreshold.setHours(cacheThreshold.getHours() - cacheValidityHours)
+
+      // Query cached videos
+      const { data: cachedVideos, error: cacheError } = await this.supabase
+        .from('youtube_videos')
+        .select('*')
+        .eq('channel_id', channel.id)
+        .gte('updated_at', cacheThreshold.toISOString())
+        .order('published_at', { ascending: false })
+
+      if (cacheError) {
+        console.error('❌ Error querying cache:', cacheError)
+        return []
+      }
+
+      if (!cachedVideos || cachedVideos.length === 0) {
+        console.log(`📭 No cached data found for channel: ${channelId}`)
+        return []
+      }
+
+      // Filter by date if needed
+      if (days > 0) {
+        const thresholdDate = new Date()
+        thresholdDate.setDate(thresholdDate.getDate() - days)
+        
+        const filteredVideos = cachedVideos.filter(video => {
+          const publishedAt = new Date(video.published_at)
+          return publishedAt >= thresholdDate
+        })
+
+        console.log(`📊 Cache hit: ${filteredVideos.length} videos from cache (filtered from ${cachedVideos.length} total)`)
+        return filteredVideos
+      }
+
+      console.log(`📊 Cache hit: ${cachedVideos.length} videos from cache`)
+      return cachedVideos
+
+    } catch (error) {
+      console.error('❌ Error checking cache:', error)
+      return []
+    }
+  }
+
+  private async cacheVideoData(channelId: string, videoData: any): Promise<void> {
+    try {
+      // Get channel record to find the database ID
+      const { data: channel, error: channelError } = await this.supabase
+        .from('youtube_channels')
+        .select('id')
+        .eq('channel_id', channelId)
+        .single()
+
+      if (channelError || !channel) {
+        console.log(`❌ Channel not found for caching: ${channelId}`)
+        return
+      }
+
+      // Parse duration to seconds
+      const durationInSeconds = this.parseDuration(videoData.duration)
+
+      // Upsert video data to cache
+      const { error: upsertError } = await this.supabase
+        .from('youtube_videos')
+        .upsert({
+          video_id: videoData.video_id,
+          channel_id: channel.id,
+          title: videoData.title,
+          description: videoData.description,
+          published_at: videoData.published_at,
+          thumbnail_url: videoData.snippet?.thumbnails?.medium?.url || videoData.snippet?.thumbnails?.default?.url,
+          duration: videoData.duration,
+          view_count: videoData.views,
+          like_count: videoData.snippet?.likeCount || 0,
+          status: 'new',
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'video_id'
+        })
+
+      if (upsertError) {
+        console.error('❌ Error caching video data:', upsertError)
+      } else {
+        console.log(`💾 Cached video: ${videoData.title}`)
+      }
+
+    } catch (error) {
+      console.error('❌ Error caching video data:', error)
+    }
+  }
+
+  private parseDuration(duration: string): number {
+    const matches = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/)
+    if (!matches) return 0
+    
+    const hours = parseInt(matches[1] || '0', 10)
+    const minutes = parseInt(matches[2] || '0', 10)
+    const seconds = parseInt(matches[3] || '0', 10)
+    
+    return hours * 3600 + minutes * 60 + seconds
   }
 
   async updateApiKeyUsage(keyId: string, quotaUsed: number = 1) {
