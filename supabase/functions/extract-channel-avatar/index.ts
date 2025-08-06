@@ -8,7 +8,7 @@ const corsHeaders = {
 
 interface ChannelRequest {
   channelId: string
-  customerId: string
+  userId: string
 }
 
 interface YouTubeChannelResponse {
@@ -43,11 +43,18 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const { channelId, customerId } = await req.json() as ChannelRequest
+    const { channelId, userId } = await req.json() as ChannelRequest
     
     if (!channelId) {
       return new Response(
         JSON.stringify({ error: 'Channel ID is required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    if (!userId) {
+      return new Response(
+        JSON.stringify({ error: 'User ID is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
@@ -211,7 +218,7 @@ serve(async (req) => {
         avatar_extracted_at: new Date().toISOString()
       })
       .eq('channel_id', channelId)
-      .eq('user_id', customerId)
+      .eq('user_id', userId)
 
     if (updateError) {
       console.error('Database update error:', updateError)
