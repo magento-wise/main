@@ -43,8 +43,8 @@ export class ApprovalService {
       console.log('🔧 ApprovalService: Calling approve_preview_unified with params:', {
         p_preview_id: previewId,
         p_user_id: userId,
-        p_force_regenerate: request.forceRegenerate || false,
-        p_priority: request.priority || 'normal'
+        p_source: 'approval_service',
+        p_session_id: null
       });
       
       const { data, error } = await supabase.rpc('approve_preview_unified', {
@@ -58,13 +58,24 @@ export class ApprovalService {
       
       if (error) {
         console.error('❌ ApprovalService: Database error:', error);
+        
+        // Check if it's a 404 error (function not found)
+        if (error.code === 'PGRST116' || error.message?.includes('404')) {
+          throw new Error('Approval function not found. Please contact support.');
+        }
+        
+        // Check if it's a 400 error (bad request)
+        if (error.code === 'PGRST400' || error.message?.includes('400')) {
+          throw new Error('Invalid approval request. Please try again.');
+        }
+        
         throw error;
       }
       
       // The function returns JSON, parse it
       const result = typeof data === 'string' ? JSON.parse(data) : data;
       
-      if (result.success) {
+      if (result && result.success) {
         console.log('✅ ApprovalService: Approval successful:', result.article_id);
         
         // Trigger article generation if requested
@@ -75,13 +86,13 @@ export class ApprovalService {
         return {
           success: true,
           articleId: result.article_id,
-          message: result.message
+          message: result.message || 'Article approved successfully'
         };
       } else {
-        console.error('❌ ApprovalService: Approval failed:', result.message);
+        console.error('❌ ApprovalService: Approval failed:', result?.message || 'Unknown error');
         return {
           success: false,
-          message: result.message,
+          message: result?.message || 'Approval failed due to system error',
           error: 'APPROVAL_FAILED'
         };
       }
