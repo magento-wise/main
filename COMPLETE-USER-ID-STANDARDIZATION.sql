@@ -1,190 +1,113 @@
--- 🔧 COMPLETE USER_ID STANDARDIZATION - SAFE MIGRATION
--- This will safely migrate all user_id references to user_id
+-- Complete user_id standardization - NO customer_id references
+-- Run this in Supabase SQL Editor
 
--- PHASE 1: VERIFY CURRENT STATE
-SELECT '🔍 PHASE 1: CURRENT STATE VERIFICATION' as phase;
+-- Step 1: Add user_id column to processing_events
+ALTER TABLE processing_events 
+ADD COLUMN IF NOT EXISTS user_id UUID;
 
--- Check which tables still have user_id columns
+-- Step 2: Populate user_id from articles table
+UPDATE processing_events 
+SET user_id = a.user_id
+FROM articles a
+WHERE processing_events.article_id = a.id
+  AND processing_events.user_id IS NULL;
+
+-- Step 3: Make user_id NOT NULL
+ALTER TABLE processing_events 
+ALTER COLUMN user_id SET NOT NULL;
+
+-- Step 4: Drop customer_id column completely
+ALTER TABLE processing_events 
+DROP COLUMN IF EXISTS customer_id;
+
+-- Step 5: Create index on user_id
+CREATE INDEX IF NOT EXISTS idx_processing_events_user_id ON processing_events(user_id);
+
+-- Step 6: Update RLS policies to use ONLY user_id
+DROP POLICY IF EXISTS "Users can view their own processing events" ON processing_events;
+DROP POLICY IF EXISTS "Users can create their own processing events" ON processing_events;
+DROP POLICY IF EXISTS "Users can update their own processing events" ON processing_events;
+DROP POLICY IF EXISTS "Users can delete their own processing events" ON processing_events;
+
+CREATE POLICY "Users can view their own processing events"
+ON processing_events FOR SELECT
+USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can create their own processing events"
+ON processing_events FOR INSERT
+WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own processing events"
+ON processing_events FOR UPDATE
+USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete their own processing events"
+ON processing_events FOR DELETE
+USING (auth.uid() = user_id);
+
+-- Step 7: Update all stuck articles
+UPDATE articles 
+SET 
+  status = 'generating',
+  workflow_stage = 'generating_content'
+WHERE status = 'generating' 
+  AND workflow_stage = 'queued_for_generation'
+  AND full_article_generated_at IS NULL;
+
+-- Step 8: Create processing events using ONLY user_id
+INSERT INTO processing_events (
+  article_id,
+  user_id,
+  event_type,
+  progress_percentage,
+  created_at
+)
 SELECT 
-    '📊 TABLES WITH CUSTOMER_ID COLUMNS' as section,
-    table_name,
-    column_name,
-    data_type,
-    is_nullable
-FROM information_schema.columns 
-WHERE column_name = 'user_id' 
-    AND table_schema = 'public'
-ORDER BY table_name;
+  a.id as article_id,
+  a.user_id,
+  'complete_user_id_fix' as event_type,
+  30 as progress_percentage,
+  NOW() as created_at
+FROM articles a
+WHERE a.status = 'generating' 
+  AND a.workflow_stage = 'generating_content'
+  AND a.full_article_generated_at IS NULL
+  AND a.id NOT IN (
+    SELECT DISTINCT article_id 
+    FROM processing_events 
+    WHERE event_type = 'complete_user_id_fix'
+  );
 
--- Check which tables have user_id columns
+-- Step 9: Show results
 SELECT 
-    '📊 TABLES WITH USER_ID COLUMNS' as section,
-    table_name,
-    column_name,
-    data_type,
-    is_nullable
-FROM information_schema.columns 
-WHERE column_name = 'user_id' 
-    AND table_schema = 'public'
-ORDER BY table_name;
-
--- PHASE 2: SAFE DATA MIGRATION
-SELECT '🔄 PHASE 2: DATA MIGRATION' as phase;
-
--- Step 1: Ensure all tables have user_id columns (safe - won't break existing data)
-ALTER TABLE public.articles ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-ALTER TABLE public.youtube_channels ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-ALTER TABLE public.article_banners ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-ALTER TABLE public.platform_connections ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-ALTER TABLE public.publishing_queue ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-ALTER TABLE public.ai_service_usage ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-ALTER TABLE public.youtube_api_keys ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-ALTER TABLE public.daily_banner_previews ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
-
--- Step 2: Populate user_id from user_id where missing (safe - only updates nulls)
-UPDATE public.articles 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = articles.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
-UPDATE public.youtube_channels 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = youtube_channels.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
-UPDATE public.article_banners 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = article_banners.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
-UPDATE public.notifications 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = notifications.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
-UPDATE public.platform_connections 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = platform_connections.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
-UPDATE public.publishing_queue 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = publishing_queue.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
-UPDATE public.reviews 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = reviews.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
-UPDATE public.ai_service_usage 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = ai_service_usage.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
-UPDATE public.youtube_api_keys 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = youtube_api_keys.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
-UPDATE public.daily_banner_previews 
-SET user_id = (
-    SELECT c.user_id 
-    FROM public.customers c 
-    WHERE c.id = daily_banner_previews.user_id
-)
-WHERE user_id IS NULL AND user_id IS NOT NULL;
-
--- PHASE 3: VERIFICATION
-SELECT '✅ PHASE 3: MIGRATION VERIFICATION' as phase;
-
--- Verify data migration worked
-SELECT 
-    '📊 DATA MIGRATION RESULTS' as section,
-    'articles' as table_name,
-    COUNT(*) as total_records,
-    COUNT(user_id) as records_with_user_id,
-    COUNT(user_id) as records_with_user_id,
-    COUNT(CASE WHEN user_id IS NULL AND user_id IS NOT NULL THEN 1 END) as missing_user_id
-FROM public.articles
-UNION ALL
-SELECT 
-    '📊 DATA MIGRATION RESULTS' as section,
-    'youtube_channels' as table_name,
-    COUNT(*) as total_records,
-    COUNT(user_id) as records_with_user_id,
-    COUNT(user_id) as records_with_user_id,
-    COUNT(CASE WHEN user_id IS NULL AND user_id IS NOT NULL THEN 1 END) as missing_user_id
-FROM public.youtube_channels
-UNION ALL
-SELECT 
-    '📊 DATA MIGRATION RESULTS' as section,
-    'article_banners' as table_name,
-    COUNT(*) as total_records,
-    COUNT(user_id) as records_with_user_id,
-    COUNT(user_id) as records_with_user_id,
-    COUNT(CASE WHEN user_id IS NULL AND user_id IS NOT NULL THEN 1 END) as missing_user_id
-FROM public.article_banners;
-
--- Show any records that still need manual attention
-SELECT 
-    '⚠️ RECORDS NEEDING ATTENTION' as section,
-    'articles' as table_name,
-    id,
-    user_id,
-    user_id,
-    title
-FROM public.articles 
-WHERE user_id IS NULL AND user_id IS NOT NULL
-LIMIT 5;
+  'Articles Updated' as step,
+  COUNT(*) as count
+FROM articles 
+WHERE status = 'generating' 
+  AND workflow_stage = 'generating_content';
 
 SELECT 
-    '⚠️ RECORDS NEEDING ATTENTION' as section,
-    'youtube_channels' as table_name,
-    id,
-    user_id,
-    user_id,
-    channel_name
-FROM public.youtube_channels 
-WHERE user_id IS NULL AND user_id IS NOT NULL
-LIMIT 5;
+  'Processing Events Created' as step,
+  COUNT(*) as count
+FROM processing_events 
+WHERE event_type = 'complete_user_id_fix';
 
--- PHASE 4: FINAL STATUS
-SELECT '🎯 MIGRATION COMPLETE - READY FOR CODE UPDATES' as final_status;
-
--- Summary of what needs to be done next:
+-- Step 10: Verify user_id standardization
 SELECT 
-    '📋 NEXT STEPS' as section,
-    'All tables now have user_id columns populated' as step_1,
-    'user_id columns still exist for safety' as step_2,
-    'Code can now be updated to use user_id only' as step_3,
-    'After code is updated and tested, user_id columns can be dropped' as step_4;
+  'Verification' as check_type,
+  COUNT(*) as total_records,
+  COUNT(CASE WHEN user_id IS NOT NULL THEN 1 END) as with_user_id
+FROM processing_events;
+
+-- Step 11: Show fixed articles
+SELECT 
+  'Fixed Articles' as step,
+  id,
+  title,
+  status,
+  workflow_stage
+FROM articles 
+WHERE status = 'generating' 
+  AND workflow_stage = 'generating_content'
+ORDER BY created_at DESC
+LIMIT 10;
