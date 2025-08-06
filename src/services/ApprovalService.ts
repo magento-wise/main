@@ -104,25 +104,21 @@ export class ApprovalService {
   }
   
   /**
-   * Trigger article generation after approval
+   * Trigger article generation after approval using direct database function
    */
   private static async triggerArticleGeneration(articleId: string, request: ApprovalRequest) {
     try {
-      console.log('🚀 ApprovalService: Triggering article generation...');
+      console.log('🚀 ApprovalService: Triggering article generation via database function...');
       
-      const { error } = await supabase.functions.invoke('generate-full-article', {
-        body: {
-          article_id: articleId,
-          user_id: request.userId,
-          priority: request.priority || 'normal',
-          triggered_by: 'approval_service'
-        }
+      // Use the direct database function instead of Edge Function
+      const { data, error } = await supabase.rpc('trigger_article_generation_directly', {
+        p_article_id: articleId
       });
       
       if (error) {
         console.error('❌ Article generation trigger failed:', error);
       } else {
-        console.log('✅ Article generation triggered successfully');
+        console.log('✅ Article generation triggered successfully via database function:', data);
       }
     } catch (error) {
       console.error('❌ Exception triggering article generation:', error);
