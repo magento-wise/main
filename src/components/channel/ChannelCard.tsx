@@ -831,12 +831,11 @@ const ChannelCard = ({
       const { data, error } = await supabase.functions.invoke('process-historical-videos', {
         body: {
           channel_id: channel.channel_id,
-          customer_id: channel.customer_id,
+          user_id: user?.id,
           time_range_days: days,
           channel_name: channel.channel_name,
           batch_mode: true,
           max_videos_per_batch: 10,
-          user_id: user?.id, // Add user_id parameter
           debugMode: true // Enable debug mode to see detailed logs
         }
       });
@@ -928,13 +927,12 @@ const ChannelCard = ({
         const { data, error } = await supabase.functions.invoke('process-historical-videos', {
           body: {
             channel_id: channel.channel_id,
-            customer_id: channel.customer_id,
+            user_id: user?.id,
             time_range_days: days,
             channel_name: channel.channel_name,
             batch_mode: true,
             max_videos_per_batch: batchSize,
-            batch_number: batchNumber,
-            user_id: user?.id // Add user_id parameter
+            batch_number: batchNumber
           }
         });
 

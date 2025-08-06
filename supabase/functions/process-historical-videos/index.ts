@@ -8,13 +8,12 @@ const corsHeaders = {
 
 interface ProcessHistoricalVideosRequest {
   channel_id: string;
-  customer_id: string;
+  user_id: string;
   time_range_days: number;
   channel_name: string;
   batch_mode?: boolean;
   max_videos_per_batch?: number;
   batch_number?: number;
-  user_id: string;
   debugMode?: boolean;
 }
 
@@ -52,19 +51,19 @@ async function getYouTubeApiKey(supabase: any): Promise<string> {
 }
 
 // Helper function to get duration settings
-async function getDurationSettings(supabase: any, customerId: string) {
-  // Try to get customer-specific settings first
-  const { data: customerSettings } = await supabase
+async function getDurationSettings(supabase: any, userId: string) {
+  // Try to get user-specific settings first
+  const { data: userSettings } = await supabase
     .from('youtube_duration_settings')
     .select('*')
-    .eq('customer_id', customerId)
+    .eq('user_id', userId)
     .single()
 
-  if (customerSettings) {
+  if (userSettings) {
     return {
-      minDuration: customerSettings.min_duration_seconds || 300, // 5 minutes
-      maxDuration: customerSettings.max_duration_seconds || 3600, // 1 hour
-      excludeShorts: customerSettings.exclude_shorts || true
+      minDuration: userSettings.min_duration_seconds || 300, // 5 minutes
+      maxDuration: userSettings.max_duration_seconds || 3600, // 1 hour
+      excludeShorts: userSettings.exclude_shorts || true
     }
   }
 
@@ -136,43 +135,41 @@ serve(async (req) => {
     // Parse request body
     const { 
       channel_id, 
-      customer_id, 
+      user_id, 
       time_range_days, 
       channel_name, 
       batch_mode = false,
       max_videos_per_batch = 10,
       batch_number = 1,
-      user_id,
       debugMode = false 
     }: ProcessHistoricalVideosRequest = await req.json()
 
     if (debugMode) {
       console.log('🔍 DEBUG - Process Historical Videos Request:', {
         channel_id,
-        customer_id,
+        user_id,
         time_range_days,
         channel_name,
         batch_mode,
         max_videos_per_batch,
         batch_number,
-        user_id,
         debugMode
       })
     }
 
     // Validate required parameters
-    if (!channel_id || !customer_id || !user_id) {
-      throw new Error('Missing required parameters: channel_id, customer_id, user_id')
+    if (!channel_id || !user_id) {
+      throw new Error('Missing required parameters: channel_id, user_id')
     }
 
     // Get channel information
-    console.log('🔍 Getting channel information:', { channel_id, customer_id })
+    console.log('🔍 Getting channel information:', { channel_id, user_id })
     
     const { data: channel, error: channelError } = await supabase
       .from('youtube_channels')
       .select('*')
       .eq('channel_id', channel_id)
-      .eq('customer_id', customer_id)
+      .eq('user_id', user_id)
       .single()
 
     if (channelError) {
@@ -181,8 +178,8 @@ serve(async (req) => {
     }
 
     if (!channel) {
-      console.error('❌ Channel not found:', { channel_id, customer_id })
-      throw new Error(`Channel not found for channel_id: ${channel_id}, customer_id: ${customer_id}`)
+      console.error('❌ Channel not found:', { channel_id, user_id })
+      throw new Error(`Channel not found for channel_id: ${channel_id}, user_id: ${user_id}`)
     }
 
     console.log('✅ Channel found:', { channel_name: channel.channel_name, channel_id: channel.channel_id })
@@ -221,7 +218,7 @@ serve(async (req) => {
       .from('youtube_channels')
       .update({ metadata: updatedMetadata })
       .eq('channel_id', channel_id)
-      .eq('customer_id', customer_id)
+      .eq('user_id', user_id)
 
     if (updateError) {
       throw new Error('Failed to update channel processing status')
@@ -235,7 +232,7 @@ serve(async (req) => {
       
       // Get duration settings
       console.log('⚙️ Getting duration settings...')
-      const durationSettings = await getDurationSettings(supabase, customer_id)
+      const durationSettings = await getDurationSettings(supabase, user_id)
       console.log('✅ Duration settings loaded:', durationSettings)
       
       // Validate API key by making a test call
@@ -400,7 +397,6 @@ serve(async (req) => {
         .from('historical_processing_log')
         .insert({
           user_id: user_id,
-          customer_id: customer_id,
           channel_id: channel_id,
           channel_name: channel_name,
           time_range: time_range_days === 0 ? 'all' : `${time_range_days}days`,
@@ -430,7 +426,7 @@ serve(async (req) => {
         .from('youtube_channels')
         .update({ metadata: completedMetadata })
         .eq('channel_id', channel_id)
-        .eq('customer_id', customer_id)
+        .eq('user_id', user_id)
 
       const response = {
         success: true,
@@ -472,7 +468,7 @@ serve(async (req) => {
         .from('youtube_channels')
         .update({ metadata: failedMetadata })
         .eq('channel_id', channel_id)
-        .eq('customer_id', customer_id)
+        .eq('user_id', user_id)
 
       throw processingError
     }

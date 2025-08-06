@@ -284,10 +284,10 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
           // Trigger historical processing in background
           const { error: historicalError } = await supabase.functions.invoke('process-historical-videos', {
             body: {
-              channelId: extractedChannelId,
-              userId: user?.id,
-              customerId: customerId,
-              months: 3,
+              channel_id: extractedChannelId,
+              user_id: user?.id,
+              time_range_days: 90, // 3 months
+              channel_name: channelData?.title || 'Unknown Channel',
               debugMode: true
             }
           });
