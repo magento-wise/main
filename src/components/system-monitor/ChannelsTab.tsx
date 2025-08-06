@@ -38,7 +38,7 @@ export const ChannelsTab = ({ channelsData, channelsLoading }: ChannelsTabProps)
               {channelsData.map((channel) => (
                 <div
                   key={channel.id}
-                  className="p-4 bg-white/5 rounded-lg border border-white/10"
+                  className="p-4 bg-white/5 rounded-lg border border-white/10 h-full flex flex-col"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">

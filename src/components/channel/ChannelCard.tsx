@@ -1307,7 +1307,7 @@ const ChannelCard = ({
     });
   };
 
-  return <Card className="bg-white/5 backdrop-blur-md border-white/10" data-channel-card>
+  return <Card className="bg-white/5 backdrop-blur-md border-white/10 h-full flex flex-col" data-channel-card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3 flex-1">
@@ -1362,7 +1362,7 @@ const ChannelCard = ({
           <Switch checked={channel.active_status} onCheckedChange={handleToggle} className="ml-2 text-gray-950" />
         </div>
       </CardHeader>
-      <CardContent className="space-y-4 pt-0">
+      <CardContent className="space-y-4 pt-0 flex-1 flex flex-col">
         {/* Channel Stats */}
         <div className="space-y-3">
           <div className="flex items-center justify-between text-sm">
@@ -1795,7 +1795,10 @@ const ChannelCard = ({
           </div>
         </div>
         
-        <div className="flex space-x-2">
+        {/* Spacer to push buttons to bottom */}
+        <div className="flex-1"></div>
+        
+        <div className="flex space-x-2 mt-auto">
           <Button onClick={handleVisitChannel} variant="outline" size="sm" className="flex-1 bg-white/5 border-white/20 text-white hover:bg-white/10" title={`Visit ${channel.channel_name} on YouTube`}>
             <ExternalLink className="w-4 h-4 mr-2" />
             Visit

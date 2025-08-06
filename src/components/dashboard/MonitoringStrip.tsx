@@ -438,7 +438,7 @@ const MonitoringStrip: React.FC = () => {
                 <h4 className="text-sm font-medium text-white">YouTube Channels</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
                   {channels.map((channel) => (
-                    <div key={channel.id} className="flex items-center justify-between p-2 bg-gray-700/50 rounded">
+                    <div key={channel.id} className="flex items-center justify-between p-2 bg-gray-700/50 rounded h-12">
                       <div className="flex items-center gap-2">
                         <div className={`w-2 h-2 rounded-full ${
                           channel.status === 'active' ? 'bg-green-400' : 'bg-red-400'
