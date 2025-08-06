@@ -184,7 +184,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     refetchInterval: 3000, // Check every 3 seconds for completion status
   });
 
-  // Approve preview mutation
+  // Approve preview mutation with Claude enhancement
   const approveMutation = useMutation({
     mutationFn: async (previewId: string) => {
       setApprovingId(previewId);
@@ -217,8 +217,8 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       
       // Show success toast with enhanced message
       showSuccessToast(
-        'Article Approved! 🎉',
-        "We're generating your full article now. Watch for the blinking indicator!"
+        'Article Approved & Enhanced! 🎉',
+        "We're generating your enhanced article with Claude AI. Watch for the blinking indicator!"
       );
       
       // Add to processing context immediately to show Live Processing Card
@@ -547,12 +547,12 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                               {approvingId === preview.id ? (
                                 <>
                                   <Zap className="h-4 w-4 mr-2 animate-spin" />
-                                  Approving...
+                                  Approving & Enhancing...
                                 </>
                               ) : (
                                 <>
                                   <Check className="h-4 w-4 mr-2" />
-                                  Approve
+                                  Approve & Enhance
                                 </>
                               )}
                             </Button>

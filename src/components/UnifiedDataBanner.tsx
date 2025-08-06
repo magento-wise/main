@@ -67,10 +67,13 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
     }
   }, [userId]);
 
+
+
   // Refresh data when page is refreshed or component mounts
   useEffect(() => {
     const handlePageRefresh = () => {
       if (userId) {
+        console.log('🔄 Page refresh detected, reloading banner data...');
         loadBannerData();
       }
     };
@@ -78,8 +81,19 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
     // Listen for page visibility changes (refresh)
     document.addEventListener('visibilitychange', handlePageRefresh);
     
+    // Also listen for page focus (when user returns to tab)
+    const handlePageFocus = () => {
+      if (userId) {
+        console.log('🔄 Page focus detected, reloading banner data...');
+        loadBannerData();
+      }
+    };
+    
+    window.addEventListener('focus', handlePageFocus);
+    
     return () => {
       document.removeEventListener('visibilitychange', handlePageRefresh);
+      window.removeEventListener('focus', handlePageFocus);
     };
   }, [userId]);
 
@@ -156,7 +170,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
       const { data: articles } = await supabase
         .from('articles')
         .select('workflow_stage, status, created_at')
-        .eq('customer_id', customer.id);
+        .eq('user_id', userId);
 
       // Get article previews
       const { data: previews } = await supabase
@@ -213,13 +227,27 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
           const lastScan = new Date(lastScanTime);
           nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
           
+          // If next scan time is in the past, recalculate based on current time
           if (nextScanTime <= currentTime) {
             nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
           }
         } else {
+          // No previous scan, set next scan to now + frequency
           nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
         }
         timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
+      }
+
+      // Log scan frequency for debugging
+      if (isDebugUser) {
+        console.log('🔍 DEBUG USER - Scan frequency calculation:', {
+          scanFrequencyMinutes,
+          userPlan: customer.plan_id ? 'custom' : 'default',
+          lastScanTime: youtubeChannels?.[0]?.last_checked_at,
+          nextScanTime: nextScanTime?.toISOString(),
+          timeRemaining: formatTime(timeRemaining),
+          currentTime: currentTime.toISOString()
+        });
       }
 
       // Calculate usage stats
@@ -282,6 +310,25 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
 
     } catch (error) {
       console.error('Error loading banner data:', error);
+      // Set default data on error to prevent loading state from getting stuck
+      setData({
+        systemStatus: 'healthy',
+        lastCheck: new Date().toISOString(),
+        inProgress: 0,
+        awaitingReview: 0,
+        generationStage: 0,
+        finalApproval: 0,
+        publishingQueue: 0,
+        recentlyPublished: 0,
+        activeChannels: 0,
+        totalChannels: 0,
+        scanFrequencyMinutes: 720,
+        nextScanTime: new Date(Date.now() + 720 * 60 * 1000),
+        timeRemaining: 720 * 60 * 1000,
+        totalArticles: 0,
+        articlesThisMonth: 0,
+        successRate: 0
+      });
     } finally {
       setLoading(false);
     }
@@ -328,7 +375,39 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
   }
 
   if (!data) {
-    return null;
+    // Return a minimal banner instead of null to prevent disappearing
+    return (
+      <Card className="bg-gradient-to-r from-slate-800/90 to-slate-900/90 backdrop-blur-md border-slate-700/50">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-green-400" />
+                <span className="text-sm font-medium text-white">
+                  System Ready
+                </span>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-blue-400" />
+                <span className="text-sm text-white">
+                  0 New Suggestions
+                </span>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Youtube className="w-4 h-4 text-red-400" />
+                <span className="text-sm text-white">
+                  0/0 Channels Active
+                </span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (

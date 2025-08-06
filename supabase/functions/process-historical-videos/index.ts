@@ -7,10 +7,14 @@ const corsHeaders = {
 }
 
 interface ProcessHistoricalVideosRequest {
-  channelId: string;
-  userId: string;
-  customerId: string;
-  months: number;
+  channel_id: string;
+  customer_id: string;
+  time_range_days: number;
+  channel_name: string;
+  batch_mode?: boolean;
+  max_videos_per_batch?: number;
+  batch_number?: number;
+  user_id: string;
   debugMode?: boolean;
 }
 
@@ -19,6 +23,102 @@ interface HistoricalProcessingStatus {
   processed_videos: number;
   total_videos: number;
   error?: string;
+}
+
+// Helper function to get YouTube API key
+async function getYouTubeApiKey(supabase: any): Promise<string> {
+  console.log('🔍 Getting YouTube API key...')
+  
+  const { data: apiKeys, error } = await supabase
+    .from('youtube_api_keys')
+    .select('api_key, is_active, last_used_at')
+    .eq('is_active', true)
+    .order('last_used_at', { ascending: false })
+    .limit(1)
+    .single()
+
+  if (error) {
+    console.error('❌ Error fetching YouTube API keys:', error)
+    throw new Error(`Failed to fetch YouTube API keys: ${error.message}`)
+  }
+
+  if (!apiKeys || !apiKeys.api_key) {
+    console.error('❌ No active YouTube API key found')
+    throw new Error('No active YouTube API key found in youtube_api_keys table')
+  }
+
+  console.log('✅ YouTube API key found and validated')
+  return apiKeys.api_key
+}
+
+// Helper function to get duration settings
+async function getDurationSettings(supabase: any, customerId: string) {
+  // Try to get customer-specific settings first
+  const { data: customerSettings } = await supabase
+    .from('youtube_duration_settings')
+    .select('*')
+    .eq('customer_id', customerId)
+    .single()
+
+  if (customerSettings) {
+    return {
+      minDuration: customerSettings.min_duration_seconds || 300, // 5 minutes
+      maxDuration: customerSettings.max_duration_seconds || 3600, // 1 hour
+      excludeShorts: customerSettings.exclude_shorts || true
+    }
+  }
+
+  // Fallback to system-wide settings
+  const { data: systemSettings } = await supabase
+    .from('system_controls')
+    .select('youtube_min_duration, youtube_max_duration, youtube_exclude_shorts')
+    .eq('key', 'youtube_duration_settings')
+    .single()
+
+  return {
+    minDuration: systemSettings?.youtube_min_duration || 300,
+    maxDuration: systemSettings?.youtube_max_duration || 3600,
+    excludeShorts: systemSettings?.youtube_exclude_shorts !== false
+  }
+}
+
+// Helper function to parse YouTube duration
+function parseDuration(duration: string): number {
+  const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/)
+  if (!match) return 0
+  
+  const hours = parseInt(match[1] || '0')
+  const minutes = parseInt(match[2] || '0')
+  const seconds = parseInt(match[3] || '0')
+  
+  return hours * 3600 + minutes * 60 + seconds
+}
+
+// Helper function to filter videos by duration
+function filterVideosByDuration(videos: any[], settings: any) {
+  const filtered = []
+  const rejected = []
+
+  for (const video of videos) {
+    const duration = parseDuration(video.contentDetails?.duration || 'PT0S')
+    const isShort = duration < 60 // Less than 1 minute is considered a short
+    
+    // Check duration limits
+    if (duration < settings.minDuration || duration > settings.maxDuration) {
+      rejected.push({ ...video, reason: 'duration' })
+      continue
+    }
+    
+    // Check shorts exclusion
+    if (settings.excludeShorts && isShort) {
+      rejected.push({ ...video, reason: 'shorts' })
+      continue
+    }
+    
+    filtered.push(video)
+  }
+
+  return { filtered, rejected }
 }
 
 serve(async (req) => {
@@ -34,40 +134,58 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
     // Parse request body
-    const { channelId, userId, customerId, months, debugMode }: ProcessHistoricalVideosRequest = await req.json()
+    const { 
+      channel_id, 
+      customer_id, 
+      time_range_days, 
+      channel_name, 
+      batch_mode = false,
+      max_videos_per_batch = 10,
+      batch_number = 1,
+      user_id,
+      debugMode = false 
+    }: ProcessHistoricalVideosRequest = await req.json()
 
     if (debugMode) {
       console.log('🔍 DEBUG - Process Historical Videos Request:', {
-        channelId,
-        userId,
-        customerId,
-        months,
+        channel_id,
+        customer_id,
+        time_range_days,
+        channel_name,
+        batch_mode,
+        max_videos_per_batch,
+        batch_number,
+        user_id,
         debugMode
       })
     }
 
     // Validate required parameters
-    if (!channelId || !userId || !customerId) {
-      throw new Error('Missing required parameters: channelId, userId, customerId')
-    }
-
-    // Check if user is authorized (only yacov@ygl.co.il for now)
-    const { data: userData } = await supabase.auth.admin.getUserById(userId)
-    if (!userData.user || userData.user.email !== 'yacov@ygl.co.il') {
-      throw new Error('Historical processing is only available to authorized debug users')
+    if (!channel_id || !customer_id || !user_id) {
+      throw new Error('Missing required parameters: channel_id, customer_id, user_id')
     }
 
     // Get channel information
+    console.log('🔍 Getting channel information:', { channel_id, customer_id })
+    
     const { data: channel, error: channelError } = await supabase
       .from('youtube_channels')
       .select('*')
-      .eq('channel_id', channelId)
-      .eq('user_id', customerId)
+      .eq('channel_id', channel_id)
+      .eq('customer_id', customer_id)
       .single()
 
-    if (channelError || !channel) {
-      throw new Error('Channel not found or access denied')
+    if (channelError) {
+      console.error('❌ Channel lookup error:', channelError)
+      throw new Error(`Channel lookup failed: ${channelError.message}`)
     }
+
+    if (!channel) {
+      console.error('❌ Channel not found:', { channel_id, customer_id })
+      throw new Error(`Channel not found for channel_id: ${channel_id}, customer_id: ${customer_id}`)
+    }
+
+    console.log('✅ Channel found:', { channel_name: channel.channel_name, channel_id: channel.channel_id })
 
     // Check if historical processing is already in progress
     const metadata = channel.metadata as any
@@ -93,7 +211,7 @@ serve(async (req) => {
         ...historicalProcessing,
         status: 'processing' as const,
         started_at: new Date().toISOString(),
-        target_months: months,
+        target_months: time_range_days > 0 ? Math.ceil(time_range_days / 30) : 0, // 0 for "All Time"
         processed_videos: 0,
         total_videos: 0
       }
@@ -102,48 +220,310 @@ serve(async (req) => {
     const { error: updateError } = await supabase
       .from('youtube_channels')
       .update({ metadata: updatedMetadata })
-      .eq('channel_id', channelId)
-      .eq('user_id', customerId)
+      .eq('channel_id', channel_id)
+      .eq('customer_id', customer_id)
 
     if (updateError) {
       throw new Error('Failed to update channel processing status')
     }
 
-    // Start background processing (this would be a separate job in production)
-    // For now, we'll simulate the processing
-    if (debugMode) {
-      console.log('🔍 DEBUG - Starting historical processing for channel:', channel.channel_name)
-    }
-
-    // In a real implementation, this would trigger a background job
-    // For now, we'll just return success and let the actual processing happen separately
-    const response = {
-      success: true,
-      message: 'Historical processing started successfully',
-      channelId,
-      months,
-      status: 'processing' as const
-    }
-
-    if (debugMode) {
-      console.log('🔍 DEBUG - Historical processing response:', response)
-    }
-
-    return new Response(
-      JSON.stringify(response),
-      { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200
+    try {
+      // Get YouTube API key
+      console.log('🔑 Getting YouTube API key...')
+      const apiKey = await getYouTubeApiKey(supabase)
+      console.log('✅ YouTube API key obtained successfully')
+      
+      // Get duration settings
+      console.log('⚙️ Getting duration settings...')
+      const durationSettings = await getDurationSettings(supabase, customer_id)
+      console.log('✅ Duration settings loaded:', durationSettings)
+      
+      // Validate API key by making a test call
+      console.log('🧪 Testing YouTube API key...')
+      const testResponse = await fetch(
+        `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${channel_id}&key=${apiKey}`
+      )
+      
+      if (!testResponse.ok) {
+        const errorText = await testResponse.text()
+        console.error('❌ YouTube API key test failed:', {
+          status: testResponse.status,
+          statusText: testResponse.statusText,
+          error: errorText
+        })
+        throw new Error(`YouTube API key validation failed: ${testResponse.status} - ${errorText}`)
       }
-    )
+      
+      const testData = await testResponse.json()
+      if (testData.error) {
+        console.error('❌ YouTube API returned error during test:', testData.error)
+        throw new Error(`YouTube API error: ${testData.error.message || 'Unknown error'}`)
+      }
+      
+      console.log('✅ YouTube API key validation successful')
+      
+      if (debugMode) {
+        console.log('🔍 DEBUG - Starting historical processing for channel:', channel_name)
+        console.log('🔍 DEBUG - Time range days:', time_range_days)
+        console.log('🔍 DEBUG - Duration settings:', durationSettings)
+      }
+
+      // Get channel's upload playlist ID
+      console.log('📺 Getting channel details from YouTube API...')
+      const channelResponse = await fetch(
+        `https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&id=${channel_id}&key=${apiKey}`
+      )
+
+      if (!channelResponse.ok) {
+        const errorText = await channelResponse.text()
+        console.error('❌ YouTube API channel request failed:', {
+          status: channelResponse.status,
+          statusText: channelResponse.statusText,
+          error: errorText
+        })
+        throw new Error(`Failed to get channel details: ${channelResponse.status} - ${errorText}`)
+      }
+
+      const channelData = await channelResponse.json()
+      console.log('✅ Channel data received:', {
+        channelId: channel_id,
+        itemsCount: channelData.items?.length || 0,
+        hasError: !!channelData.error
+      })
+      
+      if (channelData.error) {
+        console.error('❌ YouTube API returned error:', channelData.error)
+        throw new Error(`YouTube API error: ${channelData.error.message || 'Unknown error'}`)
+      }
+      
+      if (!channelData.items || channelData.items.length === 0) {
+        throw new Error('Channel not found in YouTube API')
+      }
+
+      // Check if channel has uploads playlist
+      const uploadsPlaylistId = channelData.items[0].contentDetails?.relatedPlaylists?.uploads
+      if (!uploadsPlaylistId) {
+        throw new Error('Channel does not have an uploads playlist')
+      }
+      
+      console.log('✅ Uploads playlist ID found:', uploadsPlaylistId)
+      
+      // Calculate date threshold for filtering
+      let publishedAfter = ''
+      if (time_range_days > 0) {
+        const thresholdDate = new Date()
+        thresholdDate.setDate(thresholdDate.getDate() - time_range_days)
+        publishedAfter = thresholdDate.toISOString()
+      }
+
+      // Get videos from uploads playlist
+      let allVideos: any[] = []
+      let nextPageToken = ''
+      const maxResults = 50
+
+      do {
+        const playlistUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults}&key=${apiKey}${nextPageToken ? `&pageToken=${nextPageToken}` : ''}`
+        
+        console.log(`📋 Fetching playlist page ${nextPageToken ? 'with token' : 'first page'}...`)
+        const playlistResponse = await fetch(playlistUrl)
+        
+        if (!playlistResponse.ok) {
+          const errorText = await playlistResponse.text()
+          console.error('❌ Playlist request failed:', {
+            status: playlistResponse.status,
+            statusText: playlistResponse.statusText,
+            error: errorText
+          })
+          throw new Error(`Failed to get playlist videos: ${playlistResponse.status} - ${errorText}`)
+        }
+
+        const playlistData = await playlistResponse.json()
+        
+        if (playlistData.error) {
+          console.error('❌ YouTube API returned playlist error:', playlistData.error)
+          throw new Error(`YouTube API playlist error: ${playlistData.error.message || 'Unknown error'}`)
+        }
+        
+        const videos = playlistData.items || []
+        console.log(`✅ Retrieved ${videos.length} videos from playlist`)
+        
+        // Filter by date if specified
+        const filteredVideos = time_range_days > 0 
+          ? videos.filter((video: any) => new Date(video.snippet.publishedAt) >= new Date(publishedAfter))
+          : videos
+
+        allVideos.push(...filteredVideos)
+        nextPageToken = playlistData.nextPageToken || ''
+        
+        // Limit total videos to process
+        if (allVideos.length >= max_videos_per_batch * 2) {
+          break
+        }
+      } while (nextPageToken)
+
+      // Get detailed video information
+      const videoIds = allVideos.map(video => video.snippet.resourceId.videoId)
+      const detailedVideos: any[] = []
+
+      // Process videos in batches of 50 (YouTube API limit)
+      for (let i = 0; i < videoIds.length; i += 50) {
+        const batch = videoIds.slice(i, i + 50)
+        const videosUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${batch.join(',')}&key=${apiKey}`
+        
+        const videosResponse = await fetch(videosUrl)
+        
+        if (!videosResponse.ok) {
+          throw new Error(`Failed to get video details: ${videosResponse.status}`)
+        }
+
+        const videosData = await videosResponse.json()
+        detailedVideos.push(...(videosData.items || []))
+      }
+
+      // Filter videos by duration settings
+      const { filtered: processedVideos, rejected: rejectedVideos } = filterVideosByDuration(detailedVideos, durationSettings)
+
+      if (debugMode) {
+        console.log('🔍 DEBUG - Video processing results:', {
+          totalVideos: detailedVideos.length,
+          processedVideos: processedVideos.length,
+          rejectedVideos: rejectedVideos.length,
+          durationSettings
+        })
+      }
+
+      // Create time range label for logging
+      const timeRangeLabel = time_range_days === 0 ? 'All Time' : `${time_range_days} Days`
+      
+      // Log processing to historical_processing_log table
+      const { error: logError } = await supabase
+        .from('historical_processing_log')
+        .insert({
+          user_id: user_id,
+          customer_id: customer_id,
+          channel_id: channel_id,
+          channel_name: channel_name,
+          time_range: time_range_days === 0 ? 'all' : `${time_range_days}days`,
+          time_range_label: timeRangeLabel,
+          videos_processed: processedVideos.length,
+          status: 'completed',
+          processing_completed_at: new Date().toISOString()
+        })
+
+      if (logError) {
+        console.error('Error logging processing history:', logError)
+      }
+
+      // Update channel metadata to mark processing as completed
+      const completedMetadata = {
+        ...updatedMetadata,
+        historical_processing: {
+          ...updatedMetadata.historical_processing,
+          status: 'completed' as const,
+          processed_videos: processedVideos.length,
+          total_videos: detailedVideos.length,
+          completed_at: new Date().toISOString()
+        }
+      }
+
+      await supabase
+        .from('youtube_channels')
+        .update({ metadata: completedMetadata })
+        .eq('channel_id', channel_id)
+        .eq('customer_id', customer_id)
+
+      const response = {
+        success: true,
+        message: `Successfully processed ${processedVideos.length} videos from ${channel_name} (${timeRangeLabel})`,
+        channel_id,
+        processed_count: processedVideos.length,
+        total_videos: detailedVideos.length,
+        rejected_count: rejectedVideos.length,
+        status: 'completed' as const
+      }
+
+      if (debugMode) {
+        console.log('🔍 DEBUG - Historical processing response:', response)
+      }
+
+      return new Response(
+        JSON.stringify(response),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200
+        }
+      )
+
+    } catch (processingError) {
+      console.error('Video processing error:', processingError)
+      
+      // Update channel metadata to mark processing as failed
+      const failedMetadata = {
+        ...updatedMetadata,
+        historical_processing: {
+          ...updatedMetadata.historical_processing,
+          status: 'failed' as const,
+          error: processingError.message,
+          completed_at: new Date().toISOString()
+        }
+      }
+
+      await supabase
+        .from('youtube_channels')
+        .update({ metadata: failedMetadata })
+        .eq('channel_id', channel_id)
+        .eq('customer_id', customer_id)
+
+      throw processingError
+    }
 
   } catch (error) {
     console.error('Process Historical Videos Error:', error)
+    
+    // Log detailed error information
+    console.error('❌ Detailed error information:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      cause: error.cause
+    })
 
+    // Check if it's a YouTube API error
+    if (error.message?.includes('YouTube API') || error.message?.includes('API key')) {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `YouTube API Error: ${error.message}`,
+          suggestion: 'Check YouTube API keys in youtube_api_keys table'
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500
+        }
+      )
+    }
+
+    // Check if it's a channel not found error
+    if (error.message?.includes('Channel not found')) {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `Channel Error: ${error.message}`,
+          suggestion: 'Verify channel_id exists and is accessible'
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 404
+        }
+      )
+    }
+
+    // Generic error response
     return new Response(
       JSON.stringify({ 
         success: false, 
-        error: error.message || 'Internal server error' 
+        error: error.message || 'Internal server error',
+        errorType: error.name || 'UnknownError'
       }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

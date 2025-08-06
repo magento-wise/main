@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useRealTimeWorkflowUpdates } from './useRealTimeWorkflowUpdates';
@@ -92,17 +93,7 @@ const getWorkflowStage = (article: any): string => {
 
 export const useContentWorkflowData = (): ContentWorkflowData => {
   const { user } = useAuth();
-  const [items, setItems] = useState<WorkflowItem[]>([]);
-  const [stats, setStats] = useState<WorkflowStats>({
-    processing: 0,
-    awaiting_final_approval: 0,
-    publishing_queue: 0,
-    published: 0,
-    total: 0
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState(new Date());
+  const queryClient = useQueryClient();
   
   // Debounce timer ref
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -126,16 +117,23 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
     return 'Just now';
   };
 
+  // React Query hook for workflow data
+  const { data: workflowData, isLoading, error, refetch } = useQuery({
+    queryKey: ['workflow-data', user?.id],
+    queryFn: fetchWorkflowData,
+    enabled: !!user,
+    refetchInterval: 30000, // Refetch every 30 seconds
+    staleTime: 10000, // Consider data stale after 10 seconds
+  });
+
   const fetchWorkflowData = useCallback(async () => {
     if (!user) {
       console.log('🔍 DEBUGGING: No user found, cannot fetch workflow data');
-      return;
+      throw new Error('User not authenticated');
     }
 
     try {
       console.log('📊 DEBUGGING: Starting fetchWorkflowData for user:', user.id);
-      setLoading(true);
-      setError(null);
 
       // Get customer ID for the current user
       console.log('🔍 DEBUGGING: Fetching customer data...');
@@ -306,17 +304,17 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       };
 
       console.log('📊 Final stats:', newStats);
-      console.log('📊 Setting items and stats, triggering re-render');
+      console.log('📊 Returning workflow data');
       
-      setItems(workflowItems);
-      setStats(newStats);
-      setLastUpdated(new Date());
+      return {
+        items: workflowItems,
+        stats: newStats,
+        lastUpdated: new Date()
+      };
 
     } catch (err) {
       console.error('📊 Error in fetchWorkflowData:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch workflow data');
-    } finally {
-      setLoading(false);
+      throw new Error(err instanceof Error ? err.message : 'Failed to fetch workflow data');
     }
   }, [user]);
 
@@ -391,12 +389,23 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
     };
   }, [fetchWorkflowData, user, debouncedRefresh]);
 
+  // Process workflow data from React Query
+  const items = workflowData?.items || [];
+  const stats = workflowData?.stats || {
+    processing: 0,
+    awaiting_final_approval: 0,
+    publishing_queue: 0,
+    published: 0,
+    total: 0
+  };
+  const lastUpdated = workflowData?.lastUpdated || new Date();
+
   return {
     items,
     stats,
-    loading,
-    error,
+    loading: isLoading,
+    error: error?.message || null,
     lastUpdated,
-    refresh
+    refresh: refetch
   };
 };

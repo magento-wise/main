@@ -10,7 +10,6 @@ import {
   Eye, 
   TrendingUp, 
   Users, 
-  Calendar,
   ExternalLink,
   Play,
   Settings,

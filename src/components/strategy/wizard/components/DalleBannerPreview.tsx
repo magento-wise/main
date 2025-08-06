@@ -112,7 +112,7 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
       const { data, error } = await supabase
         .from('articles')
         .select('id, title, excerpt, content')
-        .eq('customer_id', customer.id)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(20);
 

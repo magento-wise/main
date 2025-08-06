@@ -231,17 +231,61 @@ const AppContent = () => {
               <Route path="/strategy-backup" element={<StrategyBackup />} />
               
               <Route path="/social-media" element={<SocialMedia />} />
-              <Route path="/dev-tools" element={<DevTools />} />
-              <Route path="/dev-tools/*" element={<DeveloperTools />} />
-              <Route path="/dev-debug-dashboard" element={<DevDebugDashboard />} />
-              <Route path="/article-pipeline-debug" element={<ArticlePipelineDebug />} />
-              <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
-              <Route path="/dev-tools/youtube-diagnostics" element={<YouTubeDiagnostics />} />
-              <Route path="/dev-tools/youtube-rotation-fix-test" element={<YouTubeRotationFixTest />} />
-              <Route path="/dev-tools/article-count-investigation" element={<ArticleCountInvestigation />} />
-              <Route path="/dev-tools/user-articles-overview" element={<UserArticlesOverview />} />
-              <Route path="/dev-tools/website-analysis" element={<WebsiteAnalysis />} />
-              <Route path="/dev-tools/analysis-progress-flow" element={<WebsiteAnalysisProgressFlow />} />
+              <Route path="/dev-tools" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <DevTools />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/*" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <DeveloperTools />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-debug-dashboard" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <DevDebugDashboard />
+                </SecurityGuard>
+              } />
+              <Route path="/article-pipeline-debug" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <ArticlePipelineDebug />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/onboarding" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <OnBoarding />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/youtube-diagnostics" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <YouTubeDiagnostics />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/youtube-rotation-fix-test" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <YouTubeRotationFixTest />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/article-count-investigation" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <ArticleCountInvestigation />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/user-articles-overview" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <UserArticlesOverview />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/website-analysis" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <WebsiteAnalysis />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/analysis-progress-flow" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <WebsiteAnalysisProgressFlow />
+                </SecurityGuard>
+              } />
               <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />
               <Route path="/prompt-center" element={<PromptCenter />} />
               <Route path="/prompt-hierarchy" element={<PromptHierarchy />} />

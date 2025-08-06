@@ -18,7 +18,7 @@ const StickyCTA: React.FC<StickyCTAProps> = ({ isVisible, customerId, onStartCre
       const { data, error } = await supabase
         .from('youtube_channels')
         .select('id')
-        .eq('customer_id', customerId)
+        .eq('user_id', userId)
         .eq('active_status', true)
         .limit(1);
 

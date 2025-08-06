@@ -238,13 +238,104 @@ serve(async (req) => {
       trigger = 'manual',
       previewMode = false,
       manual = false,
-      forceLatest = false
+      forceLatest = false,
+      action = null,
+      time_range = null,
+      days = null,
+      duration_settings = null
     } = body
 
     console.log(`🎥 YouTube Monitor triggered for channel: ${channelId}`)
     console.log(`👤 User: ${userId}, Customer: ${customerId}`)
     console.log(`⚡ Trigger: ${trigger}, Scheduled: ${scheduledRun}`)
     console.log(`📝 Preview Mode: ${previewMode}, Manual: ${manual}, Force Latest: ${forceLatest}`)
+    console.log(`🎯 Action: ${action}`)
+
+    // Handle get_channel_videos action
+    if (action === 'get_channel_videos') {
+      console.log('🔍 Processing get_channel_videos action')
+      
+      if (!channelId) {
+        throw new Error('Channel ID is required for get_channel_videos action')
+      }
+
+      // Get channel details
+      const { data: channel, error: channelError } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .eq('channel_id', channelId)
+        .single()
+
+      if (channelError || !channel) {
+        throw new Error(`Channel not found: ${channelError?.message || 'Unknown error'}`)
+      }
+
+      // Get duration settings
+      const durationSettings = await getDurationSettings(supabase)
+      
+      // Override with provided settings if available
+      if (duration_settings) {
+        Object.assign(durationSettings, duration_settings)
+      }
+
+      console.log('🔧 Duration settings for video filtering:', durationSettings)
+
+      // Initialize YouTube API manager
+      const youtubeManager = new YouTubeApiManager(supabase)
+      
+      // Get videos from YouTube API
+      const videos = await youtubeManager.getChannelVideos(channelId, days || 30)
+      
+      if (!videos || videos.length === 0) {
+        console.log('📊 No videos found for channel:', channelId)
+        return new Response(
+          JSON.stringify({
+            success: true,
+            total_videos: 0,
+            filtered_videos: 0,
+            duration_filtered: 0,
+            shorts_filtered: 0,
+            videos: []
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      console.log(`📊 Found ${videos.length} videos for channel ${channel.channel_name}`)
+
+      // Filter videos by duration
+      const { filteredVideos, rejectedVideos } = await filterVideosByDuration(videos, durationSettings, supabase)
+      
+      const totalVideos = videos.length
+      const filteredCount = filteredVideos.length
+      const durationFiltered = totalVideos - filteredCount
+      const shortsFiltered = rejectedVideos.filter(v => parseDuration(v.duration) <= durationSettings.shortsMaxDuration).length
+
+      console.log(`📊 Filtering results for ${channel.channel_name}:`)
+      console.log(`📊 Total videos: ${totalVideos}`)
+      console.log(`📊 After duration filter: ${filteredCount}`)
+      console.log(`📊 Duration filtered out: ${durationFiltered}`)
+      console.log(`📊 Shorts filtered out: ${shortsFiltered}`)
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          total_videos: totalVideos,
+          filtered_videos: filteredCount,
+          duration_filtered: durationFiltered,
+          shorts_filtered: shortsFiltered,
+          videos: filteredVideos.map(video => ({
+            video_id: video.video_id,
+            title: video.title,
+            duration: video.duration,
+            published_at: video.published_at,
+            views: video.views,
+            thumbnail_url: video.snippet?.thumbnails?.medium?.url || video.snippet?.thumbnails?.default?.url
+          }))
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     // Get user's customer record
     let customer;

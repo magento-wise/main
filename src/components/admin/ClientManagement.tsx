@@ -238,6 +238,7 @@ const ClientManagement = () => {
                 <tr className="border-b border-white/10">
                   <th className="text-left py-3 px-4 text-gray-300 font-medium">Client</th>
                   <th className="text-left py-3 px-4 text-gray-300 font-medium">Plan</th>
+                  <th className="text-left py-3 px-4 text-gray-300 font-medium">Scan Frequency</th>
                   <th className="text-left py-3 px-4 text-gray-300 font-medium">Status</th>
                   <th className="text-left py-3 px-4 text-gray-300 font-medium">WordPress</th>
                   <th className="text-left py-3 px-4 text-gray-300 font-medium">Created</th>
@@ -259,6 +260,14 @@ const ClientManagement = () => {
                       </Badge>
                       <div className="text-gray-400 text-xs mt-1">
                         ${planPricing[client.plan_tier]?.price}/mo
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="text-white text-sm">
+                        {client.strategy_settings?.scan_frequency || 'Every 6 hours'}
+                      </div>
+                      <div className="text-gray-400 text-xs">
+                        YouTube monitoring
                       </div>
                     </td>
                     <td className="py-3 px-4">

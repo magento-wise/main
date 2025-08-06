@@ -16,6 +16,9 @@ interface ChannelData {
   monitoring_status: string | null;
   last_checked_at: string | null;
   last_scan_at: string | null;
+  scan_completed_at: string | null;
+  last_scanned_at: string | null;
+  scan_started_at: string | null;
   last_video_processed: string | null;
   last_monitoring_error: string | null;
   articles_generated: number | null;
@@ -62,10 +65,15 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
         return;
       }
 
-      // Fetch YouTube channels
+      // Fetch YouTube channels with additional scan data
       const { data: channelsData, error: channelsError } = await supabase
         .from('youtube_channels')
-        .select('*')
+        .select(`
+          *,
+          scan_completed_at,
+          last_scanned_at,
+          scan_started_at
+        `)
         .eq('user_id', customer.user_id)
         .order('created_at', { ascending: false });
 
@@ -131,6 +139,50 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
       minute: '2-digit',
       hour12: false 
     });
+  };
+
+  const getLastScanTime = (channel: ChannelData): string | null => {
+    // Try to find the most recent scan timestamp from available fields
+    const timestamps = [
+      channel.scan_completed_at,
+      channel.last_scanned_at,
+      channel.last_scan_at,
+      channel.last_checked_at
+    ].filter(Boolean);
+    
+    if (timestamps.length === 0) return null;
+    
+    // Return the most recent timestamp
+    return timestamps.reduce((latest, current) => {
+      const latestDate = new Date(latest || 0);
+      const currentDate = new Date(current || 0);
+      return currentDate > latestDate ? current : latest;
+    });
+  };
+
+  const getScanStatus = (channel: ChannelData): string | null => {
+    // Check if scan is currently in progress
+    if (channel.scan_started_at && !channel.scan_completed_at) {
+      return 'Scanning';
+    }
+    
+    // Check if scan was completed recently
+    if (channel.scan_completed_at) {
+      const completedTime = new Date(channel.scan_completed_at);
+      const now = new Date();
+      const hoursSinceCompletion = (now.getTime() - completedTime.getTime()) / (1000 * 60 * 60);
+      
+      if (hoursSinceCompletion < 1) return 'Just Completed';
+      if (hoursSinceCompletion < 24) return 'Completed Today';
+      if (hoursSinceCompletion < 168) return 'Completed This Week';
+    }
+    
+    // Check if channel has been scanned at all
+    if (channel.last_scan_at || channel.last_scanned_at || channel.scan_completed_at) {
+      return 'Previously Scanned';
+    }
+    
+    return null;
   };
 
   const formatDate = (dateString: string | null) => {
@@ -248,11 +300,18 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
                     <td className="p-2 text-center border border-slate-700/50">
                       <div className="text-xs">
                         <div className="text-white">
-                          {formatDate(channel.last_scan_at)}
+                          {formatDate(getLastScanTime(channel))}
                         </div>
                         <div className="text-slate-400">
-                          {formatTime(channel.last_scan_at)}
+                          {formatTime(getLastScanTime(channel))}
                         </div>
+                        {getScanStatus(channel) && (
+                          <div className="text-xs mt-1">
+                            <Badge variant="outline" className="text-xs px-1 py-0">
+                              {getScanStatus(channel)}
+                            </Badge>
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td className="p-2 text-center border border-slate-700/50">

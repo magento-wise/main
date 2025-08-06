@@ -729,6 +729,7 @@ export type Database = {
           source_video_id: string | null
           status: Database["public"]["Enums"]["content_status"] | null
           title: string
+          user_id: string | null
           video_id: string | null
           wordpress_post_id: number | null
           workflow_stage: string | null
@@ -760,6 +761,7 @@ export type Database = {
           source_video_id?: string | null
           status?: Database["public"]["Enums"]["content_status"] | null
           title: string
+          user_id?: string | null
           video_id?: string | null
           wordpress_post_id?: number | null
           workflow_stage?: string | null
@@ -791,6 +793,7 @@ export type Database = {
           source_video_id?: string | null
           status?: Database["public"]["Enums"]["content_status"] | null
           title?: string
+          user_id?: string | null
           video_id?: string | null
           wordpress_post_id?: number | null
           workflow_stage?: string | null
@@ -3695,6 +3698,7 @@ export type Database = {
           retry_attempts: number | null
           subscriber_count: number | null
           updated_at: string | null
+          user_id: string | null
           video_count: number | null
         }
         Insert: {
@@ -3726,6 +3730,7 @@ export type Database = {
           retry_attempts?: number | null
           subscriber_count?: number | null
           updated_at?: string | null
+          user_id?: string | null
           video_count?: number | null
         }
         Update: {
@@ -3757,6 +3762,7 @@ export type Database = {
           retry_attempts?: number | null
           subscriber_count?: number | null
           updated_at?: string | null
+          user_id?: string | null
           video_count?: number | null
         }
         Relationships: [

@@ -77,11 +77,11 @@ export const EnhancedContentDashboard: React.FC<EnhancedContentDashboardProps> =
         supabase
           .from('articles')
           .select('id, workflow_stage, status, published_at')
-          .eq('customer_id', customer.id),
+          .eq('user_id', user.id),
         supabase
           .from('articles')
           .select('id')
-          .eq('customer_id', customer.id)
+          .eq('user_id', user.id)
           .eq('status', 'published')
       ]);
 
