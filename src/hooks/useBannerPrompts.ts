@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 interface BannerPrompt {
   id: string;
   user_id: string;
-  customer_id: string;
   prompt_name: string;
   base_prompt_template: string;
   custom_instructions?: string;
@@ -66,18 +65,8 @@ export const useBannerPrompts = () => {
     }
 
     try {
-      // Get customer ID
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError) throw customerError;
-
       const bannerPromptData = {
         user_id: user.id,
-        customer_id: customer.id,
         ...promptData,
         is_active: true
       };
