@@ -10,7 +10,7 @@ AS $$
 DECLARE
   v_result JSONB;
   v_article_exists BOOLEAN;
-  v_customer_id UUID;
+  v_user_id UUID;
 BEGIN
   -- Check if article exists
   SELECT EXISTS(SELECT 1 FROM articles WHERE id = p_article_id) INTO v_article_exists;
@@ -23,16 +23,15 @@ BEGIN
     );
   END IF;
   
-  -- Get customer_id from the customers table using user_id from articles
-  SELECT c.id INTO v_customer_id
-  FROM customers c
-  JOIN articles a ON c.user_id = a.user_id
-  WHERE a.id = p_article_id;
+  -- Get user_id from the article
+  SELECT user_id INTO v_user_id
+  FROM articles
+  WHERE id = p_article_id;
   
-  IF v_customer_id IS NULL THEN
+  IF v_user_id IS NULL THEN
     RETURN jsonb_build_object(
       'success', false,
-      'error', 'Customer not found for article',
+      'error', 'User not found for article',
       'article_id', p_article_id
     );
   END IF;
@@ -44,16 +43,16 @@ BEGIN
     workflow_stage = 'generating_content'
   WHERE id = p_article_id;
   
-  -- Create processing event with customer_id
+  -- Create processing event with user_id
   INSERT INTO processing_events (
     article_id,
-    customer_id,
+    user_id,
     event_type,
     progress_percentage,
     created_at
   ) VALUES (
     p_article_id,
-    v_customer_id,
+    v_user_id,
     'approval_service_trigger',
     30,
     NOW()
@@ -64,7 +63,7 @@ BEGIN
     'success', true,
     'message', 'Article generation triggered directly',
     'article_id', p_article_id,
-    'customer_id', v_customer_id,
+    'user_id', v_user_id,
     'status', 'generating',
     'workflow_stage', 'generating_content'
   );

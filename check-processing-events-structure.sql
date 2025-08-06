@@ -1,33 +1,41 @@
--- Check the actual structure of the processing_events table
--- Run this in your Supabase SQL Editor
+-- Check the current structure of processing_events table
+-- Run this in Supabase SQL Editor
 
--- Check the table structure
+-- Check table structure
 SELECT 
-  'Table Structure' as check_type,
   column_name,
   data_type,
   is_nullable,
   column_default
 FROM information_schema.columns 
-WHERE table_name = 'processing_events'
+WHERE table_name = 'processing_events' 
   AND table_schema = 'public'
 ORDER BY ordinal_position;
 
--- Check if the table exists and has any data
+-- Check if customer_id column exists
 SELECT 
-  'Table Data Check' as check_type,
-  COUNT(*) as total_records
-FROM processing_events;
+  'customer_id_exists' as check_type,
+  EXISTS(
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'processing_events' 
+      AND column_name = 'customer_id'
+      AND table_schema = 'public'
+  ) as exists;
 
--- Check recent processing events (if any)
+-- Check if user_id column exists
 SELECT 
-  'Recent Processing Events' as check_type,
-  id,
-  article_id,
-  event_type,
-  progress_percentage,
-  created_at
-FROM processing_events 
-WHERE created_at > NOW() - INTERVAL '24 hours'
-ORDER BY created_at DESC
-LIMIT 10; 
+  'user_id_exists' as check_type,
+  EXISTS(
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'processing_events' 
+      AND column_name = 'user_id'
+      AND table_schema = 'public'
+  ) as exists;
+
+-- Check sample data
+SELECT 
+  'sample_data' as check_type,
+  COUNT(*) as total_records,
+  COUNT(CASE WHEN customer_id IS NOT NULL THEN 1 END) as with_customer_id,
+  COUNT(CASE WHEN user_id IS NOT NULL THEN 1 END) as with_user_id
+FROM processing_events; 
