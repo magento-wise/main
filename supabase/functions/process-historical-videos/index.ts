@@ -27,7 +27,22 @@ interface HistoricalProcessingStatus {
 
 // Helper function to get YouTube API key
 async function getYouTubeApiKey(supabase: any): Promise<string> {
-  const { data: apiKeys, error } = await supabase
+  // Try platform_api_keys first (newer table)
+  const { data: platformKeys, error: platformError } = await supabase
+    .from('platform_api_keys')
+    .select('api_key, status')
+    .eq('provider', 'youtube')
+    .eq('status', 'active')
+    .order('last_used_at', { ascending: false })
+    .limit(1)
+    .single()
+
+  if (platformKeys) {
+    return platformKeys.api_key
+  }
+
+  // Fallback to youtube_api_keys table
+  const { data: youtubeKeys, error: youtubeError } = await supabase
     .from('youtube_api_keys')
     .select('api_key, is_active')
     .eq('is_active', true)
@@ -35,11 +50,25 @@ async function getYouTubeApiKey(supabase: any): Promise<string> {
     .limit(1)
     .single()
 
-  if (error || !apiKeys) {
-    throw new Error('No active YouTube API key found')
+  if (youtubeKeys) {
+    return youtubeKeys.api_key
   }
 
-  return apiKeys.api_key
+  // Try user_api_keys table as last resort
+  const { data: userKeys, error: userError } = await supabase
+    .from('user_api_keys')
+    .select('api_key, is_active')
+    .eq('api_provider', 'youtube')
+    .eq('is_active', true)
+    .order('last_used_at', { ascending: false })
+    .limit(1)
+    .single()
+
+  if (userKeys) {
+    return userKeys.api_key
+  }
+
+  throw new Error('No active YouTube API key found in any table')
 }
 
 // Helper function to get duration settings
@@ -210,10 +239,14 @@ serve(async (req) => {
 
     try {
       // Get YouTube API key
+      console.log('🔑 Getting YouTube API key...')
       const apiKey = await getYouTubeApiKey(supabase)
+      console.log('✅ YouTube API key obtained successfully')
       
       // Get duration settings
+      console.log('⚙️ Getting duration settings...')
       const durationSettings = await getDurationSettings(supabase, customer_id)
+      console.log('✅ Duration settings loaded:', durationSettings)
       
       if (debugMode) {
         console.log('🔍 DEBUG - Starting historical processing for channel:', channel_name)
@@ -222,15 +255,32 @@ serve(async (req) => {
       }
 
       // Get channel's upload playlist ID
+      console.log('📺 Getting channel details from YouTube API...')
       const channelResponse = await fetch(
         `https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&id=${channel_id}&key=${apiKey}`
       )
 
       if (!channelResponse.ok) {
-        throw new Error(`Failed to get channel details: ${channelResponse.status}`)
+        const errorText = await channelResponse.text()
+        console.error('❌ YouTube API channel request failed:', {
+          status: channelResponse.status,
+          statusText: channelResponse.statusText,
+          error: errorText
+        })
+        throw new Error(`Failed to get channel details: ${channelResponse.status} - ${errorText}`)
       }
 
       const channelData = await channelResponse.json()
+      console.log('✅ Channel data received:', {
+        channelId: channel_id,
+        itemsCount: channelData.items?.length || 0,
+        hasError: !!channelData.error
+      })
+      
+      if (channelData.error) {
+        console.error('❌ YouTube API returned error:', channelData.error)
+        throw new Error(`YouTube API error: ${channelData.error.message || 'Unknown error'}`)
+      }
       
       if (!channelData.items || channelData.items.length === 0) {
         throw new Error('Channel not found in YouTube API')

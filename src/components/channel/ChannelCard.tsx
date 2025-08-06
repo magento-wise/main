@@ -811,7 +811,8 @@ const ChannelCard = ({
           channel_name: channel.channel_name,
           batch_mode: true,
           max_videos_per_batch: 10,
-          user_id: user?.id // Add user_id parameter
+          user_id: user?.id, // Add user_id parameter
+          debugMode: true // Enable debug mode to see detailed logs
         }
       });
 
