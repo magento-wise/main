@@ -1657,16 +1657,18 @@ const ChannelCard = ({
             </Select>
 
             {estimatedVideos > 0 && (
-              <div className="space-y-2">
-                <div className="text-xs text-blue-300 flex items-center gap-1">
-                  <AlertTriangle className="w-3 h-3" />
-                  <span>Found {estimatedVideos} videos from {getTimeRangeLabel(selectedTimeRange)} (meeting duration criteria)</span>
+              <div className="space-y-3 mt-3">
+                <div className="text-xs text-blue-300 flex items-start gap-2">
+                  <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                  <span className="leading-relaxed">
+                    Found {estimatedVideos} videos from {getTimeRangeLabel(selectedTimeRange)} (meeting duration criteria)
+                  </span>
                 </div>
                 
                 {filterableVideos !== estimatedVideos && (
-                  <div className="text-xs text-amber-300 flex items-center gap-1">
-                    <Info className="w-3 h-3" />
-                    <span>
+                  <div className="text-xs text-amber-300 flex items-start gap-2">
+                    <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                    <span className="leading-relaxed">
                       ~{filterableVideos} videos estimated to meet duration criteria 
                       (min: {Math.floor(durationSettings.min_duration_seconds / 60)}min, max: {Math.floor(durationSettings.max_duration_seconds / 60)}min{durationSettings.exclude_shorts ? ', no Shorts' : ''})
                     </span>
@@ -1676,18 +1678,18 @@ const ChannelCard = ({
             )}
 
             {estimatedVideos > 500 && (
-              <div className="text-xs text-yellow-300 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" />
-                <span>⚠️ Large batch ({estimatedVideos}+ videos). This may take several hours.</span>
+              <div className="text-xs text-yellow-300 flex items-start gap-2 mt-3">
+                <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                <span className="leading-relaxed">⚠️ Large batch ({estimatedVideos}+ videos). This may take several hours.</span>
               </div>
             )}
 
             {isProcessing && (
-              <div className="space-y-2">
+              <div className="space-y-3 mt-3">
                 <Progress value={processingProgress} className="h-2" />
-                <div className="text-xs text-blue-300 flex items-center gap-1">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  <span>Processing videos... ({Math.round(processingProgress)}%)</span>
+                <div className="text-xs text-blue-300 flex items-start gap-2">
+                  <Loader2 className="w-3 h-3 mt-0.5 animate-spin flex-shrink-0" />
+                  <span className="leading-relaxed">Processing videos... ({Math.round(processingProgress)}%)</span>
                 </div>
               </div>
             )}
