@@ -1540,7 +1540,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr className="border-b border-slate-600">
+              <tr className="border-b border-slate-500/50">
                 {/* Header row with stage names */}
                 {stages.map((stage) => {
                   const articles = articlesByStage[stage.name] || [];
@@ -1623,12 +1623,12 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             <tbody>
               {/* Pipeline Display Condition Section Header */}
               <tr>
-                <td colSpan={stages.length} className="bg-slate-800 text-cyan-200 text-center font-bold text-xs py-2 border-b border-slate-600">
+                <td colSpan={stages.length} className="bg-slate-800 text-cyan-200 text-center font-bold text-xs py-2 border-b border-slate-500/50">
                   Pipeline Display Condition
                 </td>
               </tr>
               {/* Display Conditions Row */}
-              <tr className="border-b border-slate-600">
+              <tr className="border-b border-slate-500/50">
                 {stages.map((stage) => {
                   const processInfo = getStageProcessInfo(stage.name);
                   
@@ -1660,7 +1660,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               </tr>
               
               {/* Process Information Row */}
-              <tr className="border-b border-slate-600">
+              <tr className="border-b border-slate-500/50">
                 {stages.map((stage) => {
                   const processInfo = getStageProcessInfo(stage.name);
                   const isExpanded = expandedStages[stage.name] || false;
@@ -1756,7 +1756,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               </tr>
               
               {/* Pipeline Triggers & Cron Jobs Row */}
-              <tr className="border-b border-slate-600">
+              <tr className="border-b border-slate-500/50">
                 <td colSpan={stages.length} className={`text-center font-bold text-xs py-2 border-b border-slate-600 ${hasPipelineIssues() ? 'bg-red-500/20 border-red-500/30 text-red-200' : 'bg-green-500/20 border-green-500/30 text-green-200'}`}>
                   <div className="flex items-center justify-center gap-2 cursor-pointer" onClick={() => setShowTriggersRow(v => !v)}>
                     {showTriggersRow ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
@@ -1765,7 +1765,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                 </td>
               </tr>
               {showTriggersRow && (
-                <tr className="border-b border-slate-600">
+                <tr className="border-b border-slate-500/50">
                   {stages.map((stage) => {
                     const triggerInfo = getStageTriggerInfo(stage.name);
                     const cronInfo = getStageCronInfo(stage.name);
@@ -1900,7 +1900,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               
               {/* Article rows - each row represents an article index */}
               {Array.from({ length: showAllArticles ? Math.max(getMaxArticlesCount(), 20) : getMaxArticlesCount() }, (_, index) => (
-                <tr key={index} className="border-b border-slate-700/50">
+                <tr key={index} className="border-b border-slate-500/50">
                   {stages.map((stage) => {
                     const articles = articlesByStage[stage.name] || [];
                     const article = articles[index];
