@@ -17,9 +17,7 @@ import {
   Zap,
   Youtube,
   RefreshCw,
-  AlertTriangle,
-  Calendar,
-  BarChart3
+  AlertTriangle
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -330,7 +328,7 @@ const MonitoringStrip: React.FC = () => {
             <div className="flex items-center gap-6">
               {/* Next YouTube Channel Monitor */}
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-blue-400" />
+                <Clock className="w-4 h-4 text-blue-400" />
                 <span className="text-sm text-white">
                   Next Monitor: {userLimits?.scan_frequency_minutes ? 
                     `${Math.round(userLimits.scan_frequency_minutes / 60)}h` : '12h'}
@@ -347,7 +345,7 @@ const MonitoringStrip: React.FC = () => {
               
               {/* Articles Usage */}
               <div className="flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-green-400" />
+                <FileText className="w-4 h-4 text-green-400" />
                 <span className="text-sm text-white">
                   Articles: {pipelineStats.awaitingReview + pipelineStats.generationStage + pipelineStats.finalApproval + pipelineStats.publishingQueue + pipelineStats.recentlyPublished}/{userLimits?.max_articles_per_month || 10}
                 </span>
