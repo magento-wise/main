@@ -479,11 +479,51 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('Process Historical Videos Error:', error)
+    
+    // Log detailed error information
+    console.error('❌ Detailed error information:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      cause: error.cause
+    })
 
+    // Check if it's a YouTube API error
+    if (error.message?.includes('YouTube API') || error.message?.includes('API key')) {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `YouTube API Error: ${error.message}`,
+          suggestion: 'Check YouTube API keys in youtube_api_keys table'
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500
+        }
+      )
+    }
+
+    // Check if it's a channel not found error
+    if (error.message?.includes('Channel not found')) {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `Channel Error: ${error.message}`,
+          suggestion: 'Verify channel_id exists and is accessible'
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 404
+        }
+      )
+    }
+
+    // Generic error response
     return new Response(
       JSON.stringify({ 
         success: false, 
-        error: error.message || 'Internal server error' 
+        error: error.message || 'Internal server error',
+        errorType: error.name || 'UnknownError'
       }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
