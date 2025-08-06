@@ -65,7 +65,7 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
   };
 
   return (
-    <Card className={`backdrop-blur-md ${getColorClasses(color)}`}>
+    <Card className={`backdrop-blur-md ${getColorClasses(color)} h-full flex flex-col`}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg font-semibold text-white">{title}</CardTitle>
@@ -74,7 +74,7 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
           </Badge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 flex-1 flex flex-col">
         {items.length === 0 ? (
           <div className="text-center py-8 text-gray-400">
             <p className="text-sm">No items in this stage</p>
@@ -234,6 +234,9 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
               )}
               
               <ScriptSummarySection summary={item.summary} />
+              
+              {/* Spacer to push buttons to bottom */}
+              <div className="flex-1"></div>
               
               <StageActionButtons
                 item={item}
