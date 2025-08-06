@@ -40,6 +40,7 @@ interface TimeRangeOption {
   days: number;
   isProcessed: boolean;
   videosProcessed?: number;
+  totalVideos?: number;
   lastProcessedAt?: string;
 }
 
@@ -398,10 +399,50 @@ const ChannelCard = ({
 
     const optionsWithStatus = baseOptions.map(option => {
       const historyItem = history.find(h => h.time_range === option.value && h.status === 'completed');
+      
+      // Estimate total videos for this time range based on channel data
+      let estimatedTotalVideos = 0;
+      if (channel.video_count && channel.subscriber_count) {
+        const totalVideos = channel.video_count;
+        const subscriberCount = channel.subscriber_count;
+        
+        // Calculate posting frequency based on channel size
+        let postingFrequency = 0;
+        if (subscriberCount > 1000000) {
+          postingFrequency = 0.15; // 15% of total videos in recent period
+        } else if (subscriberCount > 100000) {
+          postingFrequency = 0.12; // 12% of total videos in recent period
+        } else if (subscriberCount > 10000) {
+          postingFrequency = 0.08; // 8% of total videos in recent period
+        } else {
+          postingFrequency = 0.05; // 5% of total videos in recent period
+        }
+        
+        // Adjust for time period
+        let timeMultiplier = 1;
+        if (option.days <= 7) {
+          timeMultiplier = 0.25; // Last Week - 25% of monthly rate
+        } else if (option.days <= 30) {
+          timeMultiplier = 1; // Last Month - full rate
+        } else if (option.days <= 90) {
+          timeMultiplier = 2.5; // Last 3 Months - 2.5x monthly rate
+        } else if (option.days <= 180) {
+          timeMultiplier = 6; // Last 6 Months - 6x monthly rate
+        } else if (option.days <= 365) {
+          timeMultiplier = 12; // Last Year - 12x monthly rate
+        } else {
+          timeMultiplier = 24; // All Time - 24x monthly rate
+        }
+        
+        estimatedTotalVideos = Math.round(totalVideos * postingFrequency * timeMultiplier);
+        estimatedTotalVideos = Math.max(1, Math.min(estimatedTotalVideos, 1000)); // Cap at 1000
+      }
+      
       return {
         ...option,
         isProcessed: !!historyItem,
-        videosProcessed: historyItem?.videos_processed,
+        videosProcessed: historyItem?.videos_processed || 0,
+        totalVideos: estimatedTotalVideos,
         lastProcessedAt: historyItem?.processing_completed_at
       };
     });
@@ -1408,38 +1449,189 @@ const ChannelCard = ({
                 <SelectValue placeholder="Select time range" />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-white/10">
-                {timeRangeOptions.length > 0 ? timeRangeOptions.map((option) => (
-                  <SelectItem 
-                    key={option.value} 
-                    value={option.value}
-                    className={`${
-                      option.isProcessed 
-                        ? 'text-green-400 hover:bg-green-500/10' 
-                        : 'text-white hover:bg-white/10'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 w-full">
-                      {option.isProcessed ? (
-                        <CheckCircle className="w-3 h-3 text-green-400" />
-                      ) : (
-                        <div className="w-3 h-3 border border-gray-400 rounded-sm" />
-                      )}
-                      <span>{option.label}</span>
-                      {option.isProcessed && (
-                        <span className="text-xs text-gray-400 ml-auto">
-                          ({option.videosProcessed} videos)
-                        </span>
-                      )}
-                    </div>
-                  </SelectItem>
-                )) : (
+                {timeRangeOptions.length > 0 ? timeRangeOptions.map((option) => {
+                  // Calculate progress for this time range
+                  const totalVideos = option.totalVideos || 0;
+                  const processedVideos = option.isProcessed ? (option.videosProcessed || 0) : 0;
+                  const progressPercentage = totalVideos > 0 ? (processedVideos / totalVideos) * 100 : 0;
+                  
+                  return (
+                    <SelectItem 
+                      key={option.value} 
+                      value={option.value}
+                      className={`${
+                        option.isProcessed 
+                          ? 'text-green-400 hover:bg-green-500/10' 
+                          : 'text-white hover:bg-white/10'
+                      }`}
+                    >
+                      <div className="flex flex-col gap-2 w-full">
+                        <div className="flex items-center gap-2">
+                          {option.isProcessed ? (
+                            <CheckCircle className="w-3 h-3 text-green-400" />
+                          ) : (
+                            <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                          )}
+                          <span>{option.label}</span>
+                          {option.isProcessed && (
+                            <span className="text-xs text-gray-400 ml-auto">
+                              ({option.videosProcessed} videos)
+                            </span>
+                          )}
+                        </div>
+                        
+                        {/* Progress Bar for Remaining Videos */}
+                        <div className="w-full">
+                          <div className="flex justify-between text-xs text-gray-400 mb-1">
+                            <span>Remaining:</span>
+                            <span>{Math.max(0, totalVideos - processedVideos)} videos</span>
+                          </div>
+                          <Progress 
+                            value={progressPercentage} 
+                            className="h-1.5 bg-white/10"
+                          />
+                          <div className="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>{processedVideos} processed</span>
+                            <span>{Math.round(progressPercentage)}% complete</span>
+                          </div>
+                        </div>
+                      </div>
+                    </SelectItem>
+                  );
+                }) : (
                   <>
-                    <SelectItem value="1week">Last Week</SelectItem>
-                    <SelectItem value="1month">Last Month</SelectItem>
-                    <SelectItem value="3months">Last 3 Months</SelectItem>
-                    <SelectItem value="6months">Last 6 Months</SelectItem>
-                    <SelectItem value="1year">Last Year</SelectItem>
-                    <SelectItem value="all">All Time</SelectItem>
+                    <SelectItem value="1week">
+                      <div className="flex flex-col gap-2 w-full">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                          <span>Last Week</span>
+                        </div>
+                        <div className="w-full">
+                          <div className="flex justify-between text-xs text-gray-400 mb-1">
+                            <span>Remaining:</span>
+                            <span>~{Math.round(estimatedVideos * 0.25)} videos</span>
+                          </div>
+                          <Progress 
+                            value={0} 
+                            className="h-1.5 bg-white/10"
+                          />
+                          <div className="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>0 processed</span>
+                            <span>0% complete</span>
+                          </div>
+                        </div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="1month">
+                      <div className="flex flex-col gap-2 w-full">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                          <span>Last Month</span>
+                        </div>
+                        <div className="w-full">
+                          <div className="flex justify-between text-xs text-gray-400 mb-1">
+                            <span>Remaining:</span>
+                            <span>~{Math.round(estimatedVideos)} videos</span>
+                          </div>
+                          <Progress 
+                            value={0} 
+                            className="h-1.5 bg-white/10"
+                          />
+                          <div className="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>0 processed</span>
+                            <span>0% complete</span>
+                          </div>
+                        </div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="3months">
+                      <div className="flex flex-col gap-2 w-full">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                          <span>Last 3 Months</span>
+                        </div>
+                        <div className="w-full">
+                          <div className="flex justify-between text-xs text-gray-400 mb-1">
+                            <span>Remaining:</span>
+                            <span>~{Math.round(estimatedVideos * 2.5)} videos</span>
+                          </div>
+                          <Progress 
+                            value={0} 
+                            className="h-1.5 bg-white/10"
+                          />
+                          <div className="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>0 processed</span>
+                            <span>0% complete</span>
+                          </div>
+                        </div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="6months">
+                      <div className="flex flex-col gap-2 w-full">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                          <span>Last 6 Months</span>
+                        </div>
+                        <div className="w-full">
+                          <div className="flex justify-between text-xs text-gray-400 mb-1">
+                            <span>Remaining:</span>
+                            <span>~{Math.round(estimatedVideos * 6)} videos</span>
+                          </div>
+                          <Progress 
+                            value={0} 
+                            className="h-1.5 bg-white/10"
+                          />
+                          <div className="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>0 processed</span>
+                            <span>0% complete</span>
+                          </div>
+                        </div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="1year">
+                      <div className="flex flex-col gap-2 w-full">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                          <span>Last Year</span>
+                        </div>
+                        <div className="w-full">
+                          <div className="flex justify-between text-xs text-gray-400 mb-1">
+                            <span>Remaining:</span>
+                            <span>~{Math.round(estimatedVideos * 12)} videos</span>
+                          </div>
+                          <Progress 
+                            value={0} 
+                            className="h-1.5 bg-white/10"
+                          />
+                          <div className="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>0 processed</span>
+                            <span>0% complete</span>
+                          </div>
+                        </div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="all">
+                      <div className="flex flex-col gap-2 w-full">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                          <span>All Time</span>
+                        </div>
+                        <div className="w-full">
+                          <div className="flex justify-between text-xs text-gray-400 mb-1">
+                            <span>Remaining:</span>
+                            <span>~{Math.round(estimatedVideos * 24)} videos</span>
+                          </div>
+                          <Progress 
+                            value={0} 
+                            className="h-1.5 bg-white/10"
+                          />
+                          <div className="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>0 processed</span>
+                            <span>0% complete</span>
+                          </div>
+                        </div>
+                      </div>
+                    </SelectItem>
                   </>
                 )}
                 
