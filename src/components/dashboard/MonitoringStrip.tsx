@@ -112,6 +112,7 @@ const MonitoringStrip: React.FC = () => {
       const now = new Date();
       const timeRemaining = Math.max(0, countdownData.nextScanTime!.getTime() - now.getTime());
       
+      // Only update the time remaining, don't change the base nextScanTime
       setCountdownData(prev => ({
         ...prev,
         timeRemaining
@@ -225,23 +226,28 @@ const MonitoringStrip: React.FC = () => {
         .eq('active_status', true)
         .order('next_scan_at', { ascending: true });
 
-      // Calculate real countdown data
+      // Calculate real countdown data based on ACTUAL cron schedule
       let nextScanTime: Date | null = null;
       let timeRemaining = 0;
       let isScanning = false;
       let lastScanTime: string | null = null;
 
       if (youtubeChannels && youtubeChannels.length > 0) {
-        // Find the next scan time from channels
+        // Check if any channel is currently scanning
+        isScanning = youtubeChannels.some(channel => channel.is_scanning);
+
+        // Find the next scan time from channels (PRIORITY: use next_scan_at from database)
         const nextScanChannel = youtubeChannels.find(channel => 
           channel.next_scan_at && new Date(channel.next_scan_at) > new Date()
         );
 
         if (nextScanChannel) {
+          // Use the actual next_scan_at from database (real cron time)
           nextScanTime = new Date(nextScanChannel.next_scan_at);
           timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
+          console.log('🔍 Using database next_scan_at:', nextScanTime.toISOString(), 'Time remaining:', timeRemaining);
         } else {
-          // If no next scan scheduled, calculate based on last scan + frequency
+          // If no next_scan_at in database, calculate based on last scan + frequency
           const lastScannedChannel = youtubeChannels
             .filter(channel => channel.last_checked_at)
             .sort((a, b) => new Date(b.last_checked_at!).getTime() - new Date(a.last_checked_at!).getTime())[0];
@@ -256,15 +262,19 @@ const MonitoringStrip: React.FC = () => {
               nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
             }
             timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
+            console.log('🔍 Calculated next scan from last scan:', nextScanTime.toISOString(), 'Time remaining:', timeRemaining);
           } else {
             // No previous scan, set next scan to now + frequency
             nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
             timeRemaining = scanFrequencyMinutes * 60 * 1000;
+            console.log('🔍 No previous scan, set to now + frequency:', nextScanTime.toISOString(), 'Time remaining:', timeRemaining);
           }
         }
-
-        // Check if any channel is currently scanning
-        isScanning = youtubeChannels.some(channel => channel.is_scanning);
+      } else {
+        // No channels found, set default next scan time
+        nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
+        timeRemaining = scanFrequencyMinutes * 60 * 1000;
+        console.log('🔍 No channels found, using default:', nextScanTime.toISOString(), 'Time remaining:', timeRemaining);
       }
 
       setCountdownData({
