@@ -48,12 +48,12 @@ SET status = 'failed',
 WHERE status IN ('pending', 'processing')
 AND created_at < NOW() - INTERVAL '2 hours';
 
--- 6. ENSURE YOUTUBE CHANNELS HAVE PROPER CUSTOMER_ID
+-- 6. ENSURE YOUTUBE CHANNELS HAVE PROPER USER_ID
 UPDATE youtube_channels 
 SET user_id = (
-    SELECT c.id 
+    SELECT c.user_id 
     FROM customers c 
-    WHERE c.user_id = youtube_channels.user_id 
+    WHERE c.id = youtube_channels.user_id 
     LIMIT 1
 )
 WHERE user_id IS NULL;
