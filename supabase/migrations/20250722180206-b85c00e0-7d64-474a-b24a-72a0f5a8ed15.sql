@@ -43,11 +43,11 @@ BEGIN
   -- Get customer record
   SELECT * INTO customer_record
   FROM customers 
-  WHERE id = preview_record.customer_id;
+  WHERE id = preview_record.user_id;
 
   -- Check if customer exists
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Customer with id % not found', preview_record.customer_id;
+    RAISE EXCEPTION 'Customer with id % not found', preview_record.user_id;
   END IF;
   
   -- Verify customer ownership
@@ -64,7 +64,7 @@ BEGIN
 
   -- Create article record in generation queue
   INSERT INTO articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -72,7 +72,7 @@ BEGIN
     status,
     queued_for_generation_at
   ) VALUES (
-    preview_record.customer_id,
+    preview_record.user_id,
     preview_id,
     preview_record.suggested_title,
     preview_record.video_id,
@@ -93,7 +93,7 @@ BEGIN
     'article_id', new_article_id,
     'status', 'approved',
     'user_id', current_user_id,
-    'customer_id', preview_record.customer_id
+    'user_id', preview_record.user_id
   );
 
   RETURN result_data;

@@ -51,7 +51,7 @@ async function createTestDataWithAuth() {
         return {
           success: true,
           message: 'Found existing customer',
-          customer_id: customers[0].id
+          user_id: customers[0].id
         };
       }
     }
@@ -69,7 +69,7 @@ async function createTestDataWithAuth() {
       video_url: 'https://www.youtube.com/watch?v=test_video_1',
       status: 'pending',
       user_id: '00000000-0000-0000-0000-000000000000', // Placeholder
-      customer_id: '00000000-0000-0000-0000-000000000000' // Placeholder
+      user_id: '00000000-0000-0000-0000-000000000000' // Placeholder
     };
 
     console.log('📝 Trying to create test preview...');

@@ -4,7 +4,7 @@ SET
   articles_generated = COALESCE((
     SELECT COUNT(*) 
     FROM public.articles a 
-    WHERE a.customer_id = youtube_channels.customer_id
+    WHERE a.user_id = youtube_channels.user_id
   ), 0);
 
 -- Step 7: Reset processing event tracking for clean restart

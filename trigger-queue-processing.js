@@ -16,7 +16,7 @@ async function checkQueueStatus() {
     // Check how many articles are in queued_for_generation
     const { data: queuedArticles, error: queueError } = await supabase
       .from('articles')
-      .select('id, title, status, created_at, customer_id')
+      .select('id, title, status, created_at, user_id')
       .eq('workflow_stage', 'queued_for_generation')
       .eq('status', 'pending');
 

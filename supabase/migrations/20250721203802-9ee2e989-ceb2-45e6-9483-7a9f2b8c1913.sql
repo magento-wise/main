@@ -8,7 +8,7 @@ SET
 WHERE workflow_stage = 'queued_for_generation' 
   AND status = 'pending'
   AND (content IS NULL OR content = '')
-  AND customer_id IN (
+  AND user_id IN (
     SELECT id FROM customers WHERE user_id = (
       SELECT id FROM auth.users WHERE email = 'yacov@ygl.co.il' LIMIT 1
     )

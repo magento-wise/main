@@ -15,7 +15,7 @@ BEGIN
     SELECT a.id, a.title, a.preview_id,
            c.user_id
     FROM articles a
-    JOIN customers c ON c.id = a.customer_id
+    JOIN customers c ON c.id = a.user_id
     WHERE a.workflow_stage = 'generating_full_article'
     AND a.status = 'pending'
     AND (a.content IS NULL OR a.content = '')

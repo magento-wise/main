@@ -1,4 +1,4 @@
--- Fix extract-channel-avatar function to use user_id instead of customer_id
+-- Fix extract-channel-avatar function to use user_id instead of user_id
 -- This migration updates the function to be consistent with the user_id standardization
 
 -- Drop the existing function
@@ -78,5 +78,5 @@ INSERT INTO migration_log (migration_name, applied_at, description)
 VALUES (
   '20250115000008-fix-extract-channel-avatar-function',
   NOW(),
-  'Fixed extract-channel-avatar function to use user_id instead of customer_id for consistency with user_id standardization'
+  'Fixed extract-channel-avatar function to use user_id instead of user_id for consistency with user_id standardization'
 ); 

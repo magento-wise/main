@@ -99,12 +99,12 @@ async function findUserName() {
       console.log('❌ Not found in article_previews table');
     }
     
-    // Check in articles (would need customer_id lookup)
+    // Check in articles (would need user_id lookup)
     if (customer && customer.length > 0) {
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
-        .select('id, title, customer_id')
-        .eq('customer_id', customer[0].id)
+        .select('id, title, user_id')
+        .eq('user_id', customer[0].id)
         .limit(5);
 
       if (articlesError) {

@@ -2,7 +2,7 @@
 CREATE OR REPLACE FUNCTION debug_trigger_article_generation(
   p_article_id uuid,
   p_user_id uuid DEFAULT '65517b9b-945c-4a94-8f99-e6bc2f57f511',
-  p_customer_id uuid DEFAULT '543ee13b-2aee-46c0-bfde-c3ec127f6af0'
+  p_user_id uuid DEFAULT '543ee13b-2aee-46c0-bfde-c3ec127f6af0'
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -37,7 +37,7 @@ BEGIN
     'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/unified-article-generation',
     jsonb_build_object(
       'user_id', p_user_id,
-      'customer_id', p_customer_id, 
+      'user_id', p_user_id, 
       'article_id', p_article_id,
       'trigger', 'manual_debug_2'
     )::text,

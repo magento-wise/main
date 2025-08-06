@@ -48,7 +48,7 @@ async function triggerArticleGeneration() {
     const { data: queuedArticles, error: articlesError } = await supabase
       .from('articles')
       .select('id, title, workflow_stage, status')
-      .eq('customer_id', customer.id)
+      .eq('user_id', customer.id)
       .eq('workflow_stage', 'queued_for_generation')
       .eq('status', 'pending');
 
@@ -75,7 +75,7 @@ async function triggerArticleGeneration() {
             manual: true,
             trigger: 'manual_trigger',
             user_id: user.id,
-            customer_id: customer.id
+            user_id: customer.id
           }
         });
 

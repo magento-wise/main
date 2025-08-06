@@ -24,11 +24,11 @@ SELECT
         ELSE '❌ user_id column MISSING'
     END as user_id_status;
 
--- Step 3: Check sample data with both customer_id and user_id (if exists)
+-- Step 3: Check sample data with both user_id and user_id (if exists)
 SELECT 
     '📊 SAMPLE YOUTUBE CHANNELS DATA' as section,
     channel_name,
-    customer_id,
+    user_id,
     CASE 
         WHEN EXISTS (
             SELECT 1 FROM information_schema.columns 

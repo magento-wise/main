@@ -19,7 +19,7 @@ update_preview AS (
 ),
 inserted_article AS (
   INSERT INTO public.articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -28,7 +28,7 @@ inserted_article AS (
     queued_for_generation_at
   ) 
   SELECT 
-    customer_id,
+    user_id,
     id,
     suggested_title,
     video_id,

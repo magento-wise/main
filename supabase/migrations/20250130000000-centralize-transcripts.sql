@@ -49,7 +49,7 @@ ON CONFLICT (user_id, video_id) DO UPDATE SET
 -- Step 4: Migrate transcripts from articles table to videos table
 INSERT INTO videos (user_id, video_id, channel_name, title, transcript, created_at)
 SELECT DISTINCT
-  a.customer_id as user_id, -- Use customer_id as user_id
+  a.user_id as user_id, -- Use user_id as user_id
   a.video_id,
   a.channel_name,
   a.title,
@@ -59,7 +59,7 @@ FROM articles a
 WHERE a.video_id IS NOT NULL 
   AND a.transcript IS NOT NULL
   AND a.transcript != ''
-  AND a.customer_id IS NOT NULL
+  AND a.user_id IS NOT NULL
 ON CONFLICT (user_id, video_id) DO UPDATE SET
   transcript = COALESCE(EXCLUDED.transcript, videos.transcript),
   updated_at = NOW();

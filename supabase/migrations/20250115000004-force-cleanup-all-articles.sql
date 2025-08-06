@@ -4,7 +4,7 @@
 DO $$
 DECLARE
     target_user_id UUID;
-    target_customer_id UUID;
+    target_user_id UUID;
     articles_count INTEGER;
     previews_count INTEGER;
     processing_count INTEGER;
@@ -15,8 +15,8 @@ BEGIN
     FROM auth.users 
     WHERE email = 'yacov@ygl.co.il';
     
-    -- Get the customer_id for this user
-    SELECT id INTO target_customer_id 
+    -- Get the user_id for this user
+    SELECT id INTO target_user_id 
     FROM customers 
     WHERE user_id = target_user_id;
     
@@ -30,12 +30,12 @@ BEGIN
         articles_count, previews_count, processing_count, publishing_count;
     
     -- Only proceed if we found the user
-    IF target_user_id IS NOT NULL AND target_customer_id IS NOT NULL THEN
+    IF target_user_id IS NOT NULL AND target_user_id IS NOT NULL THEN
         
         -- FORCE DELETE ALL articles (bypass RLS if needed)
         DELETE FROM articles 
         WHERE user_id = target_user_id 
-        OR customer_id = target_customer_id;
+        OR user_id = target_user_id;
         
         -- FORCE DELETE ALL article previews
         DELETE FROM article_previews 
@@ -51,7 +51,7 @@ BEGIN
         
         -- FORCE DELETE ALL processing events
         DELETE FROM processing_events 
-        WHERE customer_id = target_customer_id;
+        WHERE user_id = target_user_id;
         
         -- FORCE DELETE ALL historical processing logs
         DELETE FROM historical_processing_log 
@@ -107,7 +107,7 @@ BEGIN
         RAISE NOTICE 'AFTER CLEANUP - Articles: %, Previews: %, Processing: %, Publishing: %', 
             articles_count, previews_count, processing_count, publishing_count;
         
-        RAISE NOTICE '✅ FORCE CLEANUP COMPLETED for user yacov@ygl.co.il (user_id: %, customer_id: %)', target_user_id, target_customer_id;
+        RAISE NOTICE '✅ FORCE CLEANUP COMPLETED for user yacov@ygl.co.il (user_id: %, user_id: %)', target_user_id, target_user_id;
         
     ELSE
         RAISE NOTICE '❌ User yacov@ygl.co.il not found or no customer record exists';
@@ -155,7 +155,7 @@ SELECT
     'processing_events' as table_name,
     COUNT(*) as remaining_count
 FROM processing_events pe
-JOIN customers c ON pe.customer_id = c.id
+JOIN customers c ON pe.user_id = c.id
 JOIN auth.users u ON c.user_id = u.id
 WHERE u.email = 'yacov@ygl.co.il'
 

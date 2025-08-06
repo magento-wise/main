@@ -52,13 +52,13 @@ AND created_at < NOW() - INTERVAL '2 hours';
 
 -- 7. ENSURE CUSTOMER_ID IS SET FOR ALL CHANNELS
 UPDATE youtube_channels 
-SET customer_id = (
+SET user_id = (
     SELECT c.id 
     FROM customers c 
     WHERE c.user_id = youtube_channels.user_id 
     LIMIT 1
 )
-WHERE customer_id IS NULL;
+WHERE user_id IS NULL;
 
 -- 8. RESET API KEY USAGE IF NECESSARY
 UPDATE platform_api_keys 
@@ -74,10 +74,10 @@ CREATE INDEX IF NOT EXISTS idx_article_previews_video_id_status
 ON article_previews(video_id, status);
 
 CREATE INDEX IF NOT EXISTS idx_article_previews_customer_status 
-ON article_previews(customer_id, status);
+ON article_previews(user_id, status);
 
 CREATE INDEX IF NOT EXISTS idx_youtube_channels_customer_active 
-ON youtube_channels(customer_id, active_status, monitoring_status);
+ON youtube_channels(user_id, active_status, monitoring_status);
 
 -- 10. LOG THE FIX OPERATION
 INSERT INTO audit_log (
@@ -98,7 +98,7 @@ INSERT INTO audit_log (
             'Old pending previews',
             'Orphaned approved previews',
             'Stuck content queue items',
-            'Missing customer_id on channels',
+            'Missing user_id on channels',
             'API key quota reset',
             'Missing performance indexes'
         )

@@ -8,7 +8,7 @@ const supabase = createClient(
 
 // Test user and customer IDs
 const TEST_USER_ID = '65517b9b-945c-4a94-8f99-e6bc2f57f511'; // yacov@ygl.co.il
-const TEST_CUSTOMER_ID = '65517b9b-945c-4a94-8f99-e6bc2f57f511';
+const TEST_USER_ID = '65517b9b-945c-4a94-8f99-e6bc2f57f511';
 
 // Available pipeline stages
 const PIPELINE_STAGES = [
@@ -35,7 +35,7 @@ async function testManualTrigger(stage, action = 'count') {
       body: {
         stage,
         user_id: TEST_USER_ID,
-        customer_id: TEST_CUSTOMER_ID,
+        user_id: TEST_USER_ID,
         action,
         limit: 5
       }

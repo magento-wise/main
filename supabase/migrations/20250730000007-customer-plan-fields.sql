@@ -5,7 +5,7 @@
 -- Create monthly usage tracking table
 CREATE TABLE IF NOT EXISTS monthly_usage_stats (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  customer_id UUID REFERENCES customers(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES customers(id) ON DELETE CASCADE,
   month_year TEXT NOT NULL, -- Format: 'YYYY-MM'
   articles_generated INTEGER DEFAULT 0,
   youtube_channels_connected INTEGER DEFAULT 0,
@@ -13,13 +13,13 @@ CREATE TABLE IF NOT EXISTS monthly_usage_stats (
   total_processing_time_minutes INTEGER DEFAULT 0,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  UNIQUE(customer_id, month_year)
+  UNIQUE(user_id, month_year)
 );
 
 -- Create usage alerts table
 CREATE TABLE IF NOT EXISTS usage_alerts (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  customer_id UUID REFERENCES customers(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES customers(id) ON DELETE CASCADE,
   alert_type TEXT NOT NULL CHECK (alert_type IN ('approaching_limit', 'limit_exceeded', 'usage_spike')),
   resource_type TEXT NOT NULL CHECK (resource_type IN ('articles', 'channels', 'api_calls')),
   current_usage INTEGER NOT NULL,
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS usage_alerts (
 );
 
 -- Function to get current month usage for a customer
-CREATE OR REPLACE FUNCTION get_current_month_usage(p_customer_id UUID)
+CREATE OR REPLACE FUNCTION get_current_month_usage(p_user_id UUID)
 RETURNS TABLE(
   articles_used INTEGER,
   channels_used INTEGER,
@@ -57,7 +57,7 @@ BEGIN
   INTO v_customer
   FROM customers c
   LEFT JOIN billing_plans bp ON c.plan_id = bp.id
-  WHERE c.id = p_customer_id;
+  WHERE c.id = p_user_id;
   
   -- If no billing plan assigned, use free plan defaults
   IF v_customer.max_articles_per_month IS NULL THEN
@@ -92,7 +92,7 @@ BEGIN
   SELECT COUNT(*)
   INTO v_articles_used
   FROM articles 
-  WHERE customer_id = p_customer_id 
+  WHERE user_id = p_user_id 
   AND created_at >= v_period_start 
   AND created_at <= v_period_end;
   
@@ -100,7 +100,7 @@ BEGIN
   SELECT COUNT(*)
   INTO v_channels_used
   FROM youtube_channels 
-  WHERE customer_id = p_customer_id 
+  WHERE user_id = p_user_id 
   AND active_status = true;
   
   RETURN QUERY SELECT 
@@ -116,7 +116,7 @@ $$ LANGUAGE plpgsql;
 
 -- Function to get daily article usage
 CREATE OR REPLACE FUNCTION get_daily_article_usage(
-  p_customer_id UUID,
+  p_user_id UUID,
   p_start_date DATE DEFAULT NULL
 )
 RETURNS TABLE(
@@ -148,7 +148,7 @@ BEGIN
       created_at::date as day,
       COUNT(*) as count
     FROM articles 
-    WHERE customer_id = p_customer_id 
+    WHERE user_id = p_user_id 
     AND created_at::date >= v_start_date
     GROUP BY created_at::date
   )
@@ -163,23 +163,23 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Function to check and create usage alerts
-CREATE OR REPLACE FUNCTION check_usage_limits(p_customer_id UUID)
+CREATE OR REPLACE FUNCTION check_usage_limits(p_user_id UUID)
 RETURNS VOID AS $$
 DECLARE
   v_usage RECORD;
   v_customer RECORD;
 BEGIN
   -- Get current usage
-  SELECT * FROM get_current_month_usage(p_customer_id) INTO v_usage;
+  SELECT * FROM get_current_month_usage(p_user_id) INTO v_usage;
   
   -- Get customer info
-  SELECT plan, email, full_name FROM customers WHERE id = p_customer_id INTO v_customer;
+  SELECT plan, email, full_name FROM customers WHERE id = p_user_id INTO v_customer;
   
   -- Check articles usage
   IF v_usage.usage_percentage_articles >= 90 AND v_usage.usage_percentage_articles < 100 THEN
-    INSERT INTO usage_alerts (customer_id, alert_type, resource_type, current_usage, limit_value, percentage_used, message)
+    INSERT INTO usage_alerts (user_id, alert_type, resource_type, current_usage, limit_value, percentage_used, message)
     VALUES (
-      p_customer_id,
+      p_user_id,
       'approaching_limit',
       'articles',
       v_usage.articles_used,
@@ -192,9 +192,9 @@ BEGIN
   END IF;
   
   IF v_usage.usage_percentage_articles >= 100 THEN
-    INSERT INTO usage_alerts (customer_id, alert_type, resource_type, current_usage, limit_value, percentage_used, message)
+    INSERT INTO usage_alerts (user_id, alert_type, resource_type, current_usage, limit_value, percentage_used, message)
     VALUES (
-      p_customer_id,
+      p_user_id,
       'limit_exceeded',
       'articles',
       v_usage.articles_used,
@@ -208,9 +208,9 @@ BEGIN
   
   -- Check channels usage
   IF v_usage.usage_percentage_channels >= 90 THEN
-    INSERT INTO usage_alerts (customer_id, alert_type, resource_type, current_usage, limit_value, percentage_used, message)
+    INSERT INTO usage_alerts (user_id, alert_type, resource_type, current_usage, limit_value, percentage_used, message)
     VALUES (
-      p_customer_id,
+      p_user_id,
       'approaching_limit',
       'channels',
       v_usage.channels_used,
@@ -225,7 +225,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Function to update monthly usage stats
-CREATE OR REPLACE FUNCTION update_monthly_usage_stats(p_customer_id UUID)
+CREATE OR REPLACE FUNCTION update_monthly_usage_stats(p_user_id UUID)
 RETURNS VOID AS $$
 DECLARE
   v_current_month TEXT;
@@ -238,20 +238,20 @@ BEGIN
   SELECT COUNT(*)
   INTO v_articles_count
   FROM articles 
-  WHERE customer_id = p_customer_id 
+  WHERE user_id = p_user_id 
   AND date_trunc('month', created_at) = date_trunc('month', NOW());
   
   -- Count active channels
   SELECT COUNT(*)
   INTO v_channels_count
   FROM youtube_channels 
-  WHERE customer_id = p_customer_id 
+  WHERE user_id = p_user_id 
   AND active_status = true;
   
   -- Upsert monthly stats
-  INSERT INTO monthly_usage_stats (customer_id, month_year, articles_generated, youtube_channels_connected)
-  VALUES (p_customer_id, v_current_month, v_articles_count, v_channels_count)
-  ON CONFLICT (customer_id, month_year) 
+  INSERT INTO monthly_usage_stats (user_id, month_year, articles_generated, youtube_channels_connected)
+  VALUES (p_user_id, v_current_month, v_articles_count, v_channels_count)
+  ON CONFLICT (user_id, month_year) 
   DO UPDATE SET 
     articles_generated = EXCLUDED.articles_generated,
     youtube_channels_connected = EXCLUDED.youtube_channels_connected,
@@ -261,13 +261,13 @@ $$ LANGUAGE plpgsql;
 
 -- Create indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_monthly_usage_stats_customer_month
-ON monthly_usage_stats (customer_id, month_year);
+ON monthly_usage_stats (user_id, month_year);
 
 CREATE INDEX IF NOT EXISTS idx_usage_alerts_customer_type
-ON usage_alerts (customer_id, alert_type, acknowledged);
+ON usage_alerts (user_id, alert_type, acknowledged);
 
 CREATE INDEX IF NOT EXISTS idx_articles_customer_created
-ON articles (customer_id, created_at);
+ON articles (user_id, created_at);
 
 -- Enable RLS on new tables
 ALTER TABLE monthly_usage_stats ENABLE ROW LEVEL SECURITY;
@@ -277,14 +277,14 @@ ALTER TABLE usage_alerts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow customers to view their own monthly stats"
 ON monthly_usage_stats FOR SELECT
 TO authenticated
-USING (customer_id IN (
+USING (user_id IN (
   SELECT id FROM customers WHERE user_id = auth.uid()
 ));
 
 CREATE POLICY "Allow customers to view their own usage alerts"
 ON usage_alerts FOR SELECT
 TO authenticated
-USING (customer_id IN (
+USING (user_id IN (
   SELECT id FROM customers WHERE user_id = auth.uid()
 ));
 

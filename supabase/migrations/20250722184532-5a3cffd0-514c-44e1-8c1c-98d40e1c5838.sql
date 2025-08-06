@@ -12,14 +12,14 @@ BEGIN
   -- Create notification directly using the user_id from the preview
   INSERT INTO public.notifications (
     user_id,
-    customer_id,
+    user_id,
     type,
     title,
     message,
     data
   ) VALUES (
     NEW.user_id,
-    NEW.customer_id,
+    NEW.user_id,
     'article_preview',
     'New Article Preview Ready',
     'A new article preview is ready for your review: ' || NEW.suggested_title,

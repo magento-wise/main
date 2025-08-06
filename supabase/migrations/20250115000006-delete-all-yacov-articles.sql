@@ -4,7 +4,7 @@
 DO $$
 DECLARE
     target_user_id UUID;
-    target_customer_id UUID;
+    target_user_id UUID;
     articles_deleted INTEGER := 0;
     previews_deleted INTEGER := 0;
     processing_deleted INTEGER := 0;
@@ -17,12 +17,12 @@ DECLARE
     usage_deleted INTEGER := 0;
     videos_deleted INTEGER := 0;
 BEGIN
-    -- Get user_id and customer_id for yacov@ygl.co.il
+    -- Get user_id and user_id for yacov@ygl.co.il
     SELECT id INTO target_user_id FROM auth.users WHERE email = 'yacov@ygl.co.il';
-    SELECT id INTO target_customer_id FROM customers WHERE user_id = target_user_id;
+    SELECT id INTO target_user_id FROM customers WHERE user_id = target_user_id;
     
     RAISE NOTICE '🧹 Starting comprehensive cleanup for yacov@ygl.co.il';
-    RAISE NOTICE 'User ID: %, Customer ID: %', target_user_id, target_customer_id;
+    RAISE NOTICE 'User ID: %, Customer ID: %', target_user_id, target_user_id;
     
     -- Log initial counts
     SELECT COUNT(*) INTO articles_deleted FROM articles WHERE user_id = target_user_id;
@@ -102,7 +102,7 @@ BEGIN
             '{historical_processing}',
             '{"status": "idle", "processed_videos": 0, "total_videos": 0}'::jsonb
         )
-    WHERE customer_id = target_customer_id;
+    WHERE user_id = target_user_id;
     
     RAISE NOTICE '🔄 Reset YouTube channels processing stats';
     

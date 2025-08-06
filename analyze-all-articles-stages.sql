@@ -5,7 +5,7 @@
 SELECT 
     'OVERALL STATISTICS' as analysis_type,
     COUNT(*) as total_articles,
-    COUNT(DISTINCT customer_id) as unique_customers,
+    COUNT(DISTINCT user_id) as unique_customers,
     COUNT(CASE WHEN status = 'published' THEN 1 END) as published_articles,
     COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_articles,
     COUNT(CASE WHEN status = 'queued' THEN 1 END) as queued_articles,
@@ -43,7 +43,7 @@ SELECT
     COUNT(CASE WHEN a.workflow_stage = 'queued_for_publishing' THEN 1 END) as queued_for_publishing,
     MAX(a.created_at) as last_activity
 FROM customers c
-LEFT JOIN articles a ON c.id = a.customer_id
+LEFT JOIN articles a ON c.id = a.user_id
 GROUP BY c.id, c.email, c.full_name
 ORDER BY total_articles DESC;
 
@@ -109,7 +109,7 @@ SELECT
     workflow_stage,
     id,
     title,
-    customer_id,
+    user_id,
     created_at,
     published_at,
     CASE 

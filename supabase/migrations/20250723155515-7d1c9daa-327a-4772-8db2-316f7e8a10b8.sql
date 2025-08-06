@@ -17,16 +17,16 @@ SET search_path = 'public'
 AS $$
 DECLARE
   article_id_var UUID;
-  customer_id_var UUID;
+  user_id_var UUID;
   existing_article_id UUID;
 BEGIN
   -- Only trigger when status changes to 'approved' and no article is linked yet
   IF NEW.status = 'approved' AND OLD.status != 'approved' AND NEW.generation_article_id IS NULL THEN
     -- Get customer ID using the user_id from the preview
-    SELECT id INTO customer_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
+    SELECT id INTO user_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
     
     -- Check if customer was found
-    IF customer_id_var IS NULL THEN
+    IF user_id_var IS NULL THEN
       RAISE EXCEPTION 'No customer found for user_id: %', NEW.user_id;
     END IF;
     
@@ -35,7 +35,7 @@ BEGIN
     FROM articles a
     JOIN article_previews ap ON a.preview_id = ap.id
     WHERE ap.video_id = NEW.video_id 
-      AND a.customer_id = customer_id_var 
+      AND a.user_id = user_id_var 
     LIMIT 1;
     
     IF existing_article_id IS NOT NULL THEN
@@ -54,7 +54,7 @@ BEGIN
     ELSE
       -- Create a new article record with PENDING status (not queued)
       INSERT INTO articles (
-        customer_id,
+        user_id,
         title,
         preview_id,
         workflow_stage,
@@ -62,7 +62,7 @@ BEGIN
         status,
         video_id  -- FIXED: Include video_id from preview
       ) VALUES (
-        customer_id_var,
+        user_id_var,
         NEW.suggested_title,
         NEW.id,
         'queued_for_generation',

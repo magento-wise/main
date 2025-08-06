@@ -20,7 +20,7 @@ BEGIN
       ),
       body := jsonb_build_object(
         'user_id', '65517b9b-945c-4a94-8f99-e6bc2f57f511',
-        'customer_id', '543ee13b-2aee-46c0-bfde-c3ec127f6af0',
+        'user_id', '543ee13b-2aee-46c0-bfde-c3ec127f6af0',
         'article_id', '3eb333ef-0556-4a1c-9eeb-84995ad890f1'
       )
     ) as resp

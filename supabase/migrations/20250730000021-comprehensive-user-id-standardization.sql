@@ -1,9 +1,9 @@
 -- Comprehensive User ID Standardization Migration
--- This migration standardizes all tables to use user_id instead of customer_id
+-- This migration standardizes all tables to use user_id instead of user_id
 -- Date: 2025-07-30
--- Purpose: Remove customer_id duplication and standardize on user_id
+-- Purpose: Remove user_id duplication and standardize on user_id
 
--- Step 1: Add user_id to all tables that currently use customer_id
+-- Step 1: Add user_id to all tables that currently use user_id
 -- (Skip tables that already have user_id)
 
 -- Add user_id to articles table
@@ -46,110 +46,110 @@ ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
 ALTER TABLE public.daily_banner_previews 
 ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
 
--- Step 2: Populate user_id from customers table based on customer_id
--- This assumes customer_id in these tables references customers.id
+-- Step 2: Populate user_id from customers table based on user_id
+-- This assumes user_id in these tables references customers.id
 
 -- Populate articles.user_id
 UPDATE public.articles 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = articles.customer_id
+  WHERE c.id = articles.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate youtube_channels.user_id
 UPDATE public.youtube_channels 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = youtube_channels.customer_id
+  WHERE c.id = youtube_channels.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate article_banners.user_id
 UPDATE public.article_banners 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = article_banners.customer_id
+  WHERE c.id = article_banners.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate notifications.user_id
 UPDATE public.notifications 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = notifications.customer_id
+  WHERE c.id = notifications.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate platform_connections.user_id
 UPDATE public.platform_connections 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = platform_connections.customer_id
+  WHERE c.id = platform_connections.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate publishing_queue.user_id
 UPDATE public.publishing_queue 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = publishing_queue.customer_id
+  WHERE c.id = publishing_queue.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate reviews.user_id
 UPDATE public.reviews 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = reviews.customer_id
+  WHERE c.id = reviews.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate ai_service_usage.user_id
 UPDATE public.ai_service_usage 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = ai_service_usage.customer_id
+  WHERE c.id = ai_service_usage.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate youtube_api_keys.user_id
 UPDATE public.youtube_api_keys 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = youtube_api_keys.customer_id
+  WHERE c.id = youtube_api_keys.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate daily_banner_previews.user_id
 UPDATE public.daily_banner_previews 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = daily_banner_previews.customer_id
+  WHERE c.id = daily_banner_previews.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
--- Step 3: Update RLS Policies to use user_id instead of customer_id
+-- Step 3: Update RLS Policies to use user_id instead of user_id
 
 -- Articles table policies
 DROP POLICY IF EXISTS "Users can view own articles" ON public.articles;
@@ -333,62 +333,62 @@ CREATE INDEX IF NOT EXISTS idx_ai_service_usage_user_id ON public.ai_service_usa
 CREATE INDEX IF NOT EXISTS idx_youtube_api_keys_user_id ON public.youtube_api_keys(user_id);
 CREATE INDEX IF NOT EXISTS idx_daily_banner_previews_user_id ON public.daily_banner_previews(user_id);
 
--- Step 5: Drop customer_id columns (after ensuring data is migrated)
+-- Step 5: Drop user_id columns (after ensuring data is migrated)
 -- Only drop if user_id is populated for all records
 
--- Drop customer_id from articles
+-- Drop user_id from articles
 ALTER TABLE public.articles 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Drop customer_id from youtube_channels
+-- Drop user_id from youtube_channels
 ALTER TABLE public.youtube_channels 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Drop customer_id from article_banners
+-- Drop user_id from article_banners
 ALTER TABLE public.article_banners 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Drop customer_id from notifications
+-- Drop user_id from notifications
 ALTER TABLE public.notifications 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Drop customer_id from platform_connections
+-- Drop user_id from platform_connections
 ALTER TABLE public.platform_connections 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Drop customer_id from publishing_queue
+-- Drop user_id from publishing_queue
 ALTER TABLE public.publishing_queue 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Drop customer_id from reviews
+-- Drop user_id from reviews
 ALTER TABLE public.reviews 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Drop customer_id from ai_service_usage
+-- Drop user_id from ai_service_usage
 ALTER TABLE public.ai_service_usage 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Drop customer_id from youtube_api_keys
+-- Drop user_id from youtube_api_keys
 ALTER TABLE public.youtube_api_keys 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Drop customer_id from daily_banner_previews
+-- Drop user_id from daily_banner_previews
 ALTER TABLE public.daily_banner_previews 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- Step 6: Drop old indexes on customer_id
-DROP INDEX IF EXISTS idx_articles_customer_id;
-DROP INDEX IF EXISTS idx_youtube_channels_customer_id;
-DROP INDEX IF EXISTS idx_article_banners_customer_id;
-DROP INDEX IF EXISTS idx_notifications_customer_id;
-DROP INDEX IF EXISTS idx_platform_connections_customer_id;
-DROP INDEX IF EXISTS idx_publishing_queue_customer_id;
-DROP INDEX IF EXISTS idx_reviews_customer_id;
-DROP INDEX IF EXISTS idx_ai_service_usage_customer_id;
-DROP INDEX IF EXISTS idx_youtube_api_keys_customer_id;
-DROP INDEX IF EXISTS idx_daily_banner_previews_customer_id;
+-- Step 6: Drop old indexes on user_id
+DROP INDEX IF EXISTS idx_articles_user_id;
+DROP INDEX IF EXISTS idx_youtube_channels_user_id;
+DROP INDEX IF EXISTS idx_article_banners_user_id;
+DROP INDEX IF EXISTS idx_notifications_user_id;
+DROP INDEX IF EXISTS idx_platform_connections_user_id;
+DROP INDEX IF EXISTS idx_publishing_queue_user_id;
+DROP INDEX IF EXISTS idx_reviews_user_id;
+DROP INDEX IF EXISTS idx_ai_service_usage_user_id;
+DROP INDEX IF EXISTS idx_youtube_api_keys_user_id;
+DROP INDEX IF EXISTS idx_daily_banner_previews_user_id;
 
--- Step 7: Update functions to use user_id instead of customer_id
+-- Step 7: Update functions to use user_id instead of user_id
 
 -- Update increment_preview_usage function
 CREATE OR REPLACE FUNCTION public.increment_preview_usage(p_user_id uuid)
@@ -407,19 +407,19 @@ BEGIN
 END;
 $$;
 
--- Update any other functions that reference customer_id
+-- Update any other functions that reference user_id
 -- (Add more function updates as needed)
 
 -- Step 8: Add comments for documentation
-COMMENT ON COLUMN public.articles.user_id IS 'Standardized user ID reference - replaces customer_id';
-COMMENT ON COLUMN public.youtube_channels.user_id IS 'Standardized user ID reference - replaces customer_id';
-COMMENT ON COLUMN public.article_banners.user_id IS 'Standardized user ID reference - replaces customer_id';
-COMMENT ON COLUMN public.notifications.user_id IS 'Standardized user ID reference - replaces customer_id';
-COMMENT ON COLUMN public.platform_connections.user_id IS 'Standardized user ID reference - replaces customer_id';
-COMMENT ON COLUMN public.publishing_queue.user_id IS 'Standardized user ID reference - replaces customer_id';
-COMMENT ON COLUMN public.reviews.user_id IS 'Standardized user ID reference - replaces customer_id';
-COMMENT ON COLUMN public.ai_service_usage.user_id IS 'Standardized user ID reference - replaces customer_id';
-COMMENT ON COLUMN public.youtube_api_keys.user_id IS 'Standardized user ID reference - replaces customer_id';
-COMMENT ON COLUMN public.daily_banner_previews.user_id IS 'Standardized user ID reference - replaces customer_id';
+COMMENT ON COLUMN public.articles.user_id IS 'Standardized user ID reference - replaces user_id';
+COMMENT ON COLUMN public.youtube_channels.user_id IS 'Standardized user ID reference - replaces user_id';
+COMMENT ON COLUMN public.article_banners.user_id IS 'Standardized user ID reference - replaces user_id';
+COMMENT ON COLUMN public.notifications.user_id IS 'Standardized user ID reference - replaces user_id';
+COMMENT ON COLUMN public.platform_connections.user_id IS 'Standardized user ID reference - replaces user_id';
+COMMENT ON COLUMN public.publishing_queue.user_id IS 'Standardized user ID reference - replaces user_id';
+COMMENT ON COLUMN public.reviews.user_id IS 'Standardized user ID reference - replaces user_id';
+COMMENT ON COLUMN public.ai_service_usage.user_id IS 'Standardized user ID reference - replaces user_id';
+COMMENT ON COLUMN public.youtube_api_keys.user_id IS 'Standardized user ID reference - replaces user_id';
+COMMENT ON COLUMN public.daily_banner_previews.user_id IS 'Standardized user ID reference - replaces user_id';
 
--- Migration complete - all tables now use user_id instead of customer_id 
+-- Migration complete - all tables now use user_id instead of user_id 

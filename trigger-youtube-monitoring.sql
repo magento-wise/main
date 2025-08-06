@@ -7,13 +7,13 @@ SELECT
     yc.id,
     yc.channel_name,
     yc.channel_id,
-    yc.customer_id,
+    yc.user_id,
     yc.monitoring_status,
     yc.last_checked_at,
     c.email as customer_email,
     c.automation_status
 FROM youtube_channels yc
-JOIN customers c ON yc.customer_id = c.id
+JOIN customers c ON yc.user_id = c.id
 WHERE yc.active_status = true
 AND yc.monitoring_status = 'active'
 ORDER BY yc.last_checked_at ASC NULLS FIRST;
@@ -67,10 +67,10 @@ WHERE platform = 'youtube';
 
 -- 7. MANUAL PREVIEW GENERATION TEST
 -- This would create a test preview for a specific video
--- Replace with actual video_id and customer_id
+-- Replace with actual video_id and user_id
 /*
 INSERT INTO article_previews (
-    customer_id,
+    user_id,
     user_id,
     video_id,
     channel_name,

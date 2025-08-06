@@ -10,7 +10,7 @@ DECLARE
   user_id_var UUID;
 BEGIN
   -- Get the user_id for this customer
-  SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.customer_id;
+  SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.user_id;
   
   -- Stage 1: When article content is generated, move to awaiting final approval
   IF NEW.content IS NOT NULL AND (OLD.content IS NULL OR OLD.content = '') THEN
@@ -20,14 +20,14 @@ BEGIN
     -- Create notification for final approval needed
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'final_approval',
       'Article Ready for Final Review',
       'Your article "' || NEW.title || '" is ready for final approval.',
@@ -48,14 +48,14 @@ BEGIN
       -- Create notification for banner generation
       INSERT INTO notifications (
         user_id,
-        customer_id,
+        user_id,
         type,
         title,
         message,
         data
       ) VALUES (
         user_id_var,
-        NEW.customer_id,
+        NEW.user_id,
         'banner_generation',
         'Ready for Banner Generation',
         'Your approved article "' || NEW.title || '" is ready for banner generation.',
@@ -73,14 +73,14 @@ BEGIN
     -- Add to publishing queue
     INSERT INTO publishing_queue (
       article_id,
-      customer_id,
+      user_id,
       user_id,
       scheduled_date,
       publish_method,
       status
     ) VALUES (
       NEW.id,
-      NEW.customer_id,
+      NEW.user_id,
       user_id_var,
       CASE 
         WHEN NEW.auto_publish_enabled AND NEW.scheduled_publish_date IS NOT NULL 
@@ -97,14 +97,14 @@ BEGIN
     -- Create notification for publishing queue
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'publishing_queue',
       'Article Added to Publishing Queue',
       'Your article "' || NEW.title || '" with banner has been added to the publishing queue.',

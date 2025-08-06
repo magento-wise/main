@@ -54,7 +54,7 @@ SELECT
     MIN(a.created_at) as oldest_queued,
     MAX(a.created_at) as newest_queued
 FROM articles a
-JOIN customers c ON a.customer_id = c.id
+JOIN customers c ON a.user_id = c.id
 WHERE a.workflow_stage = 'queued_for_generation'
 GROUP BY c.id, c.full_name
 ORDER BY queued_articles_count DESC;

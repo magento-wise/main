@@ -5,7 +5,7 @@ DROP VIEW IF EXISTS public.articles_with_video_info;
 CREATE VIEW public.articles_with_video_info AS
 SELECT 
     a.id,
-    a.customer_id,
+    a.user_id,
     a.title,
     a.content,
     a.excerpt,

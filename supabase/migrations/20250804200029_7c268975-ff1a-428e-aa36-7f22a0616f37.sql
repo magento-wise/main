@@ -43,7 +43,7 @@ DECLARE
   user_id_var UUID;
 BEGIN
   -- Get the user_id for this customer
-  SELECT user_id INTO user_id_var FROM public.customers WHERE id = NEW.customer_id;
+  SELECT user_id INTO user_id_var FROM public.customers WHERE id = NEW.user_id;
   
   -- Stage 1: When article content is generated, move to awaiting final approval
   IF NEW.content IS NOT NULL AND LENGTH(NEW.content) > 100 AND 
@@ -56,14 +56,14 @@ BEGIN
     -- Create notification for final approval needed
     INSERT INTO public.notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'final_approval',
       'Article Ready for Final Review',
       'Your article "' || NEW.title || '" is ready for final approval.',

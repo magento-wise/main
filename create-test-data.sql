@@ -43,7 +43,7 @@ INSERT INTO article_previews (
   video_url,
   status,
   user_id,
-  customer_id,
+  user_id,
   created_at
 ) 
 SELECT 
@@ -85,7 +85,7 @@ INSERT INTO article_previews (
   video_url,
   status,
   user_id,
-  customer_id,
+  user_id,
   approved_at,
   created_at
 ) 
@@ -110,7 +110,7 @@ FROM test_customer tc;
 -- Create test articles for different stages
 INSERT INTO articles (
   id,
-  customer_id,
+  user_id,
   title,
   content,
   workflow_stage,

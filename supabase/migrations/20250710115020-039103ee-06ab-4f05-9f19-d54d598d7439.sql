@@ -21,13 +21,13 @@ ALTER TABLE articles ADD COLUMN IF NOT EXISTS word_count integer;
 
 -- Migrate data from content_queue to articles
 INSERT INTO articles (
-  customer_id, title, transcript, video_id, video_url, video_duration, 
+  user_id, title, transcript, video_id, video_url, video_duration, 
   video_views, channel_name, priority, processing_started_at, processed_at,
   retry_count, last_error, error_details, business_priority_score,
   estimated_processing_time, queue_position, status, created_at
 )
 SELECT 
-  client_id as customer_id,
+  client_id as user_id,
   COALESCE(video_title, topic, 'Untitled') as title,
   transcript,
   video_id,
@@ -126,7 +126,7 @@ WHERE profiles.id = c.user_id;
 CREATE TABLE IF NOT EXISTS unified_analytics (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
-  customer_id uuid,
+  user_id uuid,
   event_type text NOT NULL, -- 'ai_service_usage', 'banner_generation', 'monthly_summary', etc.
   event_date date NOT NULL DEFAULT CURRENT_DATE,
   event_hour integer,
@@ -160,21 +160,21 @@ FOR ALL USING (
 
 -- Migrate data from existing analytics tables
 INSERT INTO unified_analytics (
-  user_id, customer_id, event_type, service_name, content_type, content_id,
+  user_id, user_id, event_type, service_name, content_type, content_id,
   tokens_consumed, cost_usd, metadata, created_at
 )
 SELECT 
-  user_id, customer_id, 'ai_service_usage' as event_type,
+  user_id, user_id, 'ai_service_usage' as event_type,
   service_name, content_type, content_id, tokens_consumed, cost_usd,
   metadata, created_at
 FROM ai_service_usage;
 
 INSERT INTO unified_analytics (
-  user_id, customer_id, event_type, content_id, cost_usd, 
+  user_id, user_id, event_type, content_id, cost_usd, 
   processing_time_seconds, success, error_message, metadata, created_at
 )
 SELECT 
-  user_id, customer_id, 'banner_generation' as event_type,
+  user_id, user_id, 'banner_generation' as event_type,
   banner_id as content_id, cost_usd, processing_time_seconds,
   success, error_message, settings_used as metadata, created_at
 FROM banner_analytics;
@@ -263,7 +263,7 @@ SELECT
 FROM system_alerts;
 
 -- Create indexes for performance
-CREATE INDEX IF NOT EXISTS idx_articles_customer_status ON articles(customer_id, status);
+CREATE INDEX IF NOT EXISTS idx_articles_customer_status ON articles(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_articles_workflow_stage ON articles(workflow_stage);
 CREATE INDEX IF NOT EXISTS idx_unified_analytics_user_type ON unified_analytics(user_id, event_type);
 CREATE INDEX IF NOT EXISTS idx_unified_analytics_date ON unified_analytics(event_date);

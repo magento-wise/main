@@ -5,7 +5,7 @@ SELECT
     status,
     created_at,
     user_id,
-    customer_id,
+    user_id,
     video_id,
     generation_article_id,
     summary,

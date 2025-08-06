@@ -7,7 +7,7 @@ SET generation_article_id = (
   SELECT a.id 
   FROM articles a 
   WHERE a.video_id = article_previews.video_id 
-  AND a.customer_id IN (
+  AND a.user_id IN (
     SELECT c.id FROM customers c WHERE c.user_id = article_previews.user_id
   )
   LIMIT 1
@@ -16,7 +16,7 @@ WHERE generation_article_id IS NULL
 AND EXISTS (
   SELECT 1 FROM articles a 
   WHERE a.video_id = article_previews.video_id 
-  AND a.customer_id IN (
+  AND a.user_id IN (
     SELECT c.id FROM customers c WHERE c.user_id = article_previews.user_id
   )
 );
@@ -43,7 +43,7 @@ BEGIN
         moved_to_generation_at = NOW()
     WHERE video_id = NEW.video_id 
     AND user_id IN (
-      SELECT c.user_id FROM customers c WHERE c.id = NEW.customer_id
+      SELECT c.user_id FROM customers c WHERE c.id = NEW.user_id
     )
     AND generation_article_id IS NULL
     AND status = 'pending'

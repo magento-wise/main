@@ -33,10 +33,10 @@ BEGIN
     approved_at = NOW()
   WHERE id = p_preview_id;
 
-  -- Create article record with explicit customer_id from preview
+  -- Create article record with explicit user_id from preview
   -- IMPORTANT: Set status = 'pending' so the trigger will fire
   INSERT INTO articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -44,7 +44,7 @@ BEGIN
     status,
     queued_for_generation_at
   ) VALUES (
-    preview_record.customer_id,
+    preview_record.user_id,
     p_preview_id,
     preview_record.suggested_title,
     preview_record.video_id,

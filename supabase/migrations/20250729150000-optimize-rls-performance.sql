@@ -10,19 +10,19 @@ CREATE POLICY "Admin can manage rotation config" ON rotation_config
 -- 2. Fix youtube_channels table - multiple policies
 DROP POLICY IF EXISTS "Users can view their own channels" ON youtube_channels;
 CREATE POLICY "Users can view their own channels" ON youtube_channels
-    FOR SELECT USING (customer_id = (select auth.uid()));
+    FOR SELECT USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can insert their own channels" ON youtube_channels;
 CREATE POLICY "Users can insert their own channels" ON youtube_channels
-    FOR INSERT WITH CHECK (customer_id = (select auth.uid()));
+    FOR INSERT WITH CHECK (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can update their own channels" ON youtube_channels;
 CREATE POLICY "Users can update their own channels" ON youtube_channels
-    FOR UPDATE USING (customer_id = (select auth.uid()));
+    FOR UPDATE USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can delete their own channels" ON youtube_channels;
 CREATE POLICY "Users can delete their own channels" ON youtube_channels
-    FOR DELETE USING (customer_id = (select auth.uid()));
+    FOR DELETE USING (user_id = (select auth.uid()));
 
 -- Remove duplicate policies
 DROP POLICY IF EXISTS "Users can view their own youtube channels" ON youtube_channels;
@@ -58,28 +58,28 @@ CREATE POLICY "Owner can manage own config" ON owner_config
 -- 8. Fix seo_keywords table
 DROP POLICY IF EXISTS "Users can view their own SEO keywords" ON seo_keywords;
 CREATE POLICY "Users can view their own SEO keywords" ON seo_keywords
-    FOR SELECT USING (customer_id = (select auth.uid()));
+    FOR SELECT USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can create their own SEO keywords" ON seo_keywords;
 CREATE POLICY "Users can create their own SEO keywords" ON seo_keywords
-    FOR INSERT WITH CHECK (customer_id = (select auth.uid()));
+    FOR INSERT WITH CHECK (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can update their own SEO keywords" ON seo_keywords;
 CREATE POLICY "Users can update their own SEO keywords" ON seo_keywords
-    FOR UPDATE USING (customer_id = (select auth.uid()));
+    FOR UPDATE USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can delete their own SEO keywords" ON seo_keywords;
 CREATE POLICY "Users can delete their own SEO keywords" ON seo_keywords
-    FOR DELETE USING (customer_id = (select auth.uid()));
+    FOR DELETE USING (user_id = (select auth.uid()));
 
 -- 9. Fix support_tickets table
 DROP POLICY IF EXISTS "Customers can view their own tickets" ON support_tickets;
 CREATE POLICY "Customers can view their own tickets" ON support_tickets
-    FOR SELECT USING (customer_id = (select auth.uid()));
+    FOR SELECT USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Customers can create their own tickets" ON support_tickets;
 CREATE POLICY "Customers can create their own tickets" ON support_tickets
-    FOR INSERT WITH CHECK (customer_id = (select auth.uid()));
+    FOR INSERT WITH CHECK (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Admins can view all tickets" ON support_tickets;
 CREATE POLICY "Admins can view all tickets" ON support_tickets
@@ -102,53 +102,53 @@ CREATE POLICY "Only authenticated users can view audit logs" ON audit_log
 -- 11. Fix websites table
 DROP POLICY IF EXISTS "Users can view their own websites" ON websites;
 CREATE POLICY "Users can view their own websites" ON websites
-    FOR SELECT USING (customer_id = (select auth.uid()));
+    FOR SELECT USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can insert their own websites" ON websites;
 CREATE POLICY "Users can insert their own websites" ON websites
-    FOR INSERT WITH CHECK (customer_id = (select auth.uid()));
+    FOR INSERT WITH CHECK (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can update their own websites" ON websites;
 CREATE POLICY "Users can update their own websites" ON websites
-    FOR UPDATE USING (customer_id = (select auth.uid()));
+    FOR UPDATE USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can delete their own websites" ON websites;
 CREATE POLICY "Users can delete their own websites" ON websites
-    FOR DELETE USING (customer_id = (select auth.uid()));
+    FOR DELETE USING (user_id = (select auth.uid()));
 
 -- 12. Fix platform_connections table
 DROP POLICY IF EXISTS "Users can view their own platform connections" ON platform_connections;
 CREATE POLICY "Users can view their own platform connections" ON platform_connections
-    FOR SELECT USING (customer_id = (select auth.uid()));
+    FOR SELECT USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can insert their own platform connections" ON platform_connections;
 CREATE POLICY "Users can insert their own platform connections" ON platform_connections
-    FOR INSERT WITH CHECK (customer_id = (select auth.uid()));
+    FOR INSERT WITH CHECK (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can update their own platform connections" ON platform_connections;
 CREATE POLICY "Users can update their own platform connections" ON platform_connections
-    FOR UPDATE USING (customer_id = (select auth.uid()));
+    FOR UPDATE USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can delete their own platform connections" ON platform_connections;
 CREATE POLICY "Users can delete their own platform connections" ON platform_connections
-    FOR DELETE USING (customer_id = (select auth.uid()));
+    FOR DELETE USING (user_id = (select auth.uid()));
 
 -- 13. Fix reviews table
 DROP POLICY IF EXISTS "Users can view their own reviews" ON reviews;
 CREATE POLICY "Users can view their own reviews" ON reviews
-    FOR SELECT USING (customer_id = (select auth.uid()));
+    FOR SELECT USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can insert their own reviews" ON reviews;
 CREATE POLICY "Users can insert their own reviews" ON reviews
-    FOR INSERT WITH CHECK (customer_id = (select auth.uid()));
+    FOR INSERT WITH CHECK (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can update their own reviews" ON reviews;
 CREATE POLICY "Users can update their own reviews" ON reviews
-    FOR UPDATE USING (customer_id = (select auth.uid()));
+    FOR UPDATE USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can delete their own reviews" ON reviews;
 CREATE POLICY "Users can delete their own reviews" ON reviews
-    FOR DELETE USING (customer_id = (select auth.uid()));
+    FOR DELETE USING (user_id = (select auth.uid()));
 
 -- 14. Fix developer_accounts table
 DROP POLICY IF EXISTS "Owner can view all developer accounts" ON developer_accounts;
@@ -162,28 +162,28 @@ CREATE POLICY "Owner can insert developer accounts" ON developer_accounts
 -- 15. Fix transactions table
 DROP POLICY IF EXISTS "Allow users to insert their own transactions" ON transactions;
 CREATE POLICY "Allow users to insert their own transactions" ON transactions
-    FOR INSERT WITH CHECK (customer_id = (select auth.uid()));
+    FOR INSERT WITH CHECK (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Allow users to select their own transactions" ON transactions;
 CREATE POLICY "Allow users to select their own transactions" ON transactions
-    FOR SELECT USING (customer_id = (select auth.uid()));
+    FOR SELECT USING (user_id = (select auth.uid()));
 
 -- 16. Fix user_banner_settings table
 DROP POLICY IF EXISTS "Users can view their own banner settings" ON user_banner_settings;
 CREATE POLICY "Users can view their own banner settings" ON user_banner_settings
-    FOR SELECT USING (customer_id = (select auth.uid()));
+    FOR SELECT USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can insert their own banner settings" ON user_banner_settings;
 CREATE POLICY "Users can insert their own banner settings" ON user_banner_settings
-    FOR INSERT WITH CHECK (customer_id = (select auth.uid()));
+    FOR INSERT WITH CHECK (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can update their own banner settings" ON user_banner_settings;
 CREATE POLICY "Users can update their own banner settings" ON user_banner_settings
-    FOR UPDATE USING (customer_id = (select auth.uid()));
+    FOR UPDATE USING (user_id = (select auth.uid()));
 
 DROP POLICY IF EXISTS "Users can delete their own banner settings" ON user_banner_settings;
 CREATE POLICY "Users can delete their own banner settings" ON user_banner_settings
-    FOR DELETE USING (customer_id = (select auth.uid()));
+    FOR DELETE USING (user_id = (select auth.uid()));
 
 -- Add audit log entry
 INSERT INTO audit_log (action, table_name, user_id, details)

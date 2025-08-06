@@ -40,7 +40,7 @@ SELECT
     suggested_title,
     created_at,
     user_id,
-    customer_id
+    user_id
 FROM article_previews 
 WHERE status = 'pending'
 ORDER BY created_at DESC

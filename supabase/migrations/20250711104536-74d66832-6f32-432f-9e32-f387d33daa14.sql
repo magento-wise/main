@@ -8,7 +8,7 @@ BEGIN
   IF NEW.status = 'approved' AND OLD.status != 'approved' THEN
     -- Create a full article record
     INSERT INTO articles (
-      customer_id,
+      user_id,
       title,
       video_id,
       channel_name,
@@ -17,7 +17,7 @@ BEGIN
       queued_for_generation_at,
       status
     ) VALUES (
-      (SELECT id FROM customers WHERE user_id = NEW.user_id LIMIT 1),  -- Fixed: use 'id' instead of 'customer_id'
+      (SELECT id FROM customers WHERE user_id = NEW.user_id LIMIT 1),  -- Fixed: use 'id' instead of 'user_id'
       NEW.suggested_title,
       NEW.video_id,
       NEW.channel_name,
@@ -33,14 +33,14 @@ BEGIN
     -- Create notification for article generation
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       NEW.user_id,
-      (SELECT id FROM customers WHERE user_id = NEW.user_id LIMIT 1),  -- Fixed: use 'id' instead of 'customer_id'
+      (SELECT id FROM customers WHERE user_id = NEW.user_id LIMIT 1),  -- Fixed: use 'id' instead of 'user_id'
       'article_generation',
       'Article Queued for Generation',
       'Your approved preview "' || NEW.suggested_title || '" has been queued for full article generation.',

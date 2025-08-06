@@ -50,7 +50,7 @@ END $$;
 -- Create comprehensive function fixes
 
 -- Fix should_send_error_alert function
-CREATE OR REPLACE FUNCTION public.should_send_error_alert(p_channel_id text, p_customer_id uuid)
+CREATE OR REPLACE FUNCTION public.should_send_error_alert(p_channel_id text, p_user_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 SET search_path = ''
@@ -65,7 +65,7 @@ BEGIN
     last_monitoring_error
   INTO last_alert_sent, current_error
   FROM public.youtube_channels
-  WHERE channel_id = p_channel_id AND customer_id = p_customer_id;
+  WHERE channel_id = p_channel_id AND user_id = p_user_id;
   
   -- Send alert if:
   -- 1. Never sent an alert before, OR
@@ -90,7 +90,7 @@ DECLARE
   user_id_var UUID;
 BEGIN
   -- Get the user_id for this customer
-  SELECT user_id INTO user_id_var FROM public.customers WHERE id = NEW.customer_id;
+  SELECT user_id INTO user_id_var FROM public.customers WHERE id = NEW.user_id;
   
   -- Stage 1: When article content is generated, move to awaiting final approval
   IF NEW.content IS NOT NULL AND (OLD.content IS NULL OR OLD.content = '') THEN
@@ -100,14 +100,14 @@ BEGIN
     -- Create notification for final approval needed
     INSERT INTO public.notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'final_approval',
       'Article Ready for Final Review',
       'Your article "' || NEW.title || '" is ready for final approval.',

@@ -24,7 +24,7 @@ SELECT
     'article_previews' as table_name,
     COUNT(*) as total_records,
     COUNT(DISTINCT user_id) as unique_users,
-    COUNT(DISTINCT customer_id) as unique_customers,
+    COUNT(DISTINCT user_id) as unique_customers,
     COUNT(DISTINCT status) as unique_statuses,
     status,
     COUNT(*) as count_per_status
@@ -36,7 +36,7 @@ ORDER BY count_per_status DESC;
 SELECT 
     'articles' as table_name,
     COUNT(*) as total_records,
-    COUNT(DISTINCT customer_id) as unique_customers,
+    COUNT(DISTINCT user_id) as unique_customers,
     COUNT(DISTINCT workflow_stage) as unique_stages,
     workflow_stage,
     status,
@@ -48,14 +48,14 @@ ORDER BY workflow_stage, status;
 -- 5. Check for specific user data (replace with actual user_id)
 SELECT 
     'user_data' as info,
-    c.id as customer_id,
+    c.id as user_id,
     c.user_id,
     c.full_name,
     COUNT(DISTINCT ap.id) as preview_count,
     COUNT(DISTINCT a.id) as article_count
 FROM customers c
-LEFT JOIN article_previews ap ON c.id = ap.customer_id OR c.user_id = ap.user_id
-LEFT JOIN articles a ON c.id = a.customer_id
+LEFT JOIN article_previews ap ON c.id = ap.user_id OR c.user_id = ap.user_id
+LEFT JOIN articles a ON c.id = a.user_id
 WHERE c.user_id = 'your-user-id-here' -- Replace with actual user_id
 GROUP BY c.id, c.user_id, c.full_name;
 
@@ -67,7 +67,7 @@ SELECT
     status,
     created_at,
     CASE 
-        WHEN customer_id IS NOT NULL THEN 'customer_id'
+        WHEN user_id IS NOT NULL THEN 'user_id'
         WHEN user_id IS NOT NULL THEN 'user_id'
         ELSE 'no_id'
     END as id_type

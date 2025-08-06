@@ -59,7 +59,7 @@ SELECT
     yc.created_at,
     c.user_id = auth.uid() as is_current_user
 FROM youtube_channels yc
-JOIN customers c ON c.id = yc.customer_id
+JOIN customers c ON c.id = yc.user_id
 WHERE c.user_id = auth.uid()
 ORDER BY yc.created_at DESC;
 
@@ -73,7 +73,7 @@ FROM youtube_channels;
 -- 8. Check customer relationship
 SELECT 
     '🏢 CUSTOMER RELATIONSHIP' as check_type,
-    c.id as customer_id,
+    c.id as user_id,
     c.user_id,
     c.user_id = auth.uid() as is_current_user,
     c.full_name,
@@ -88,7 +88,7 @@ SELECT
     video_title,
     status,
     user_id,
-    customer_id,
+    user_id,
     created_at
 FROM article_previews
 ORDER BY created_at DESC

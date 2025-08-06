@@ -17,7 +17,7 @@ DELETE FROM article_previews
 WHERE id IN (
     SELECT id FROM (
         SELECT id, 
-               ROW_NUMBER() OVER (PARTITION BY video_id, customer_id ORDER BY created_at DESC) as rn
+               ROW_NUMBER() OVER (PARTITION BY video_id, user_id ORDER BY created_at DESC) as rn
         FROM article_previews 
         WHERE video_id IS NOT NULL
     ) t 
@@ -50,13 +50,13 @@ AND created_at < NOW() - INTERVAL '2 hours';
 
 -- 6. ENSURE YOUTUBE CHANNELS HAVE PROPER CUSTOMER_ID
 UPDATE youtube_channels 
-SET customer_id = (
+SET user_id = (
     SELECT c.id 
     FROM customers c 
     WHERE c.user_id = youtube_channels.user_id 
     LIMIT 1
 )
-WHERE customer_id IS NULL;
+WHERE user_id IS NULL;
 
 -- 7. RESET MONITORING STATUS FOR ACTIVE CHANNELS
 UPDATE youtube_channels 
@@ -95,10 +95,10 @@ CREATE INDEX IF NOT EXISTS idx_article_previews_video_id_status
 ON article_previews(video_id, status);
 
 CREATE INDEX IF NOT EXISTS idx_article_previews_customer_status 
-ON article_previews(customer_id, status);
+ON article_previews(user_id, status);
 
 CREATE INDEX IF NOT EXISTS idx_youtube_channels_customer_active 
-ON youtube_channels(customer_id, active_status, monitoring_status);
+ON youtube_channels(user_id, active_status, monitoring_status);
 
 -- 12. LOG THE FIX OPERATION
 INSERT INTO audit_log (

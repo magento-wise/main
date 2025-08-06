@@ -2,7 +2,7 @@
 -- Complete remaining function security fixes and WordPress credential encryption
 
 -- Fix remaining functions with mutable search paths
-CREATE OR REPLACE FUNCTION public.increment_preview_usage(p_user_id uuid, p_customer_id uuid)
+CREATE OR REPLACE FUNCTION public.increment_preview_usage(p_user_id uuid, p_user_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -19,8 +19,8 @@ BEGIN
   
   -- If no record exists, create one
   IF current_usage IS NULL THEN
-    INSERT INTO public.daily_banner_previews (user_id, customer_id, date, previews_used)
-    VALUES (p_user_id, p_customer_id, CURRENT_DATE, 0);
+    INSERT INTO public.daily_banner_previews (user_id, user_id, date, previews_used)
+    VALUES (p_user_id, p_user_id, CURRENT_DATE, 0);
     current_usage := 0;
   END IF;
   
@@ -85,7 +85,7 @@ END;
 $function$;
 
 -- Create function to safely decrypt WordPress credentials for use
-CREATE OR REPLACE FUNCTION public.get_wordpress_credentials(p_customer_id uuid, p_user_id uuid)
+CREATE OR REPLACE FUNCTION public.get_wordpress_credentials(p_user_id uuid, p_user_id uuid)
 RETURNS TABLE(wordpress_url text, wordpress_username text, wordpress_password text)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -97,7 +97,7 @@ BEGIN
   -- Verify user owns this customer record
   SELECT * INTO customer_record
   FROM public.customers
-  WHERE id = p_customer_id AND user_id = p_user_id;
+  WHERE id = p_user_id AND user_id = p_user_id;
   
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Access denied: Customer not found or access not authorized';

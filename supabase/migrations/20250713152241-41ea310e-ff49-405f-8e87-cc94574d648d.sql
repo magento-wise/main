@@ -15,7 +15,7 @@ BEGIN
     NEW.workflow_stage := 'awaiting_banner_approval';
     
     -- Get the user_id for this customer
-    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.customer_id;
+    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.user_id;
     
     -- Trigger automatic banner generation
     PERFORM net.http_post(
@@ -27,7 +27,7 @@ BEGIN
       body := jsonb_build_object(
         'prompt', COALESCE(NEW.title, 'Professional article banner'),
         'articleId', NEW.id::text,
-        'customerId', NEW.customer_id::text,
+        'customerId', NEW.user_id::text,
         'userId', user_id_var::text
       )
     );
@@ -35,14 +35,14 @@ BEGIN
     -- Create a notification for banner generation
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'banner_generation',
       'Banner Generation Started',
       'Automatic banner generation has started for your approved article: ' || NEW.title,
@@ -68,19 +68,19 @@ BEGIN
   -- For now, we'll trigger it when workflow_stage is manually set to 'publishing'
   IF NEW.workflow_stage = 'publishing' AND OLD.workflow_stage != 'publishing' THEN
     -- Get the user_id for this customer
-    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.customer_id;
+    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.user_id;
     
     -- Add to publishing queue
     INSERT INTO publishing_queue (
       article_id,
-      customer_id,
+      user_id,
       user_id,
       scheduled_date,
       publish_method,
       status
     ) VALUES (
       NEW.id,
-      NEW.customer_id,
+      NEW.user_id,
       user_id_var,
       CASE 
         WHEN NEW.auto_publish_enabled AND NEW.scheduled_publish_date IS NOT NULL 
@@ -97,14 +97,14 @@ BEGIN
     -- Create notification for publishing queue
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'publishing_queue',
       'Article Added to Publishing Queue',
       'Your article "' || NEW.title || '" has been added to the publishing queue.',

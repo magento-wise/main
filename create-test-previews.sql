@@ -1,7 +1,7 @@
 -- Create test previews for debugging empty Content Pipeline tabs
 -- This will help us understand why the tabs are empty
 
--- First, let's check what customer_id we should use
+-- First, let's check what user_id we should use
 SELECT 
   id,
   full_name,
@@ -23,7 +23,7 @@ INSERT INTO article_previews (
   video_url,
   status,
   user_id,
-  customer_id,
+  user_id,
   created_at
 ) VALUES 
 (
@@ -81,7 +81,7 @@ SELECT
   video_title,
   status,
   created_at,
-  customer_id
+  user_id
 FROM article_previews 
 WHERE video_title LIKE '%Test Video%'
 ORDER BY created_at DESC; 

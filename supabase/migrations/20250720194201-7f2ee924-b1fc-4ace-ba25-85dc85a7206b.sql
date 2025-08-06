@@ -34,13 +34,13 @@ SET
   articles_generated = (
     SELECT COUNT(*) 
     FROM public.articles a 
-    JOIN public.customers c ON a.customer_id = c.id
+    JOIN public.customers c ON a.user_id = c.id
     WHERE c.user_id = youtube_channels.user_id
   ),
   last_check_articles_count = (
     SELECT COUNT(*) 
     FROM public.articles a 
-    JOIN public.customers c ON a.customer_id = c.id
+    JOIN public.customers c ON a.user_id = c.id
     WHERE c.user_id = youtube_channels.user_id
   ),
   updated_at = NOW()

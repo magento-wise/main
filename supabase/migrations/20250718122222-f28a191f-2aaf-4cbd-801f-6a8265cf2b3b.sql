@@ -5,12 +5,12 @@
 WITH duplicate_groups AS (
   SELECT 
     video_id, 
-    customer_id,
+    user_id,
     (array_agg(id ORDER BY created_at))[1] as keep_article_id,
     array_agg(id ORDER BY created_at) as all_article_ids
   FROM articles 
   WHERE video_id IS NOT NULL 
-  GROUP BY video_id, customer_id 
+  GROUP BY video_id, user_id 
   HAVING COUNT(*) > 1
 ),
 articles_to_delete AS (
@@ -26,12 +26,12 @@ WHERE article_previews.generation_article_id = articles_to_delete.delete_id;
 WITH duplicate_groups AS (
   SELECT 
     video_id, 
-    customer_id,
+    user_id,
     (array_agg(id ORDER BY created_at))[1] as keep_article_id,
     array_agg(id ORDER BY created_at) as all_article_ids
   FROM articles 
   WHERE video_id IS NOT NULL 
-  GROUP BY video_id, customer_id 
+  GROUP BY video_id, user_id 
   HAVING COUNT(*) > 1
 ),
 articles_to_delete AS (
@@ -47,12 +47,12 @@ WHERE article_banners.article_id = articles_to_delete.delete_id;
 WITH duplicate_groups AS (
   SELECT 
     video_id, 
-    customer_id,
+    user_id,
     (array_agg(id ORDER BY created_at))[1] as keep_article_id,
     array_agg(id ORDER BY created_at) as all_article_ids
   FROM articles 
   WHERE video_id IS NOT NULL 
-  GROUP BY video_id, customer_id 
+  GROUP BY video_id, user_id 
   HAVING COUNT(*) > 1
 ),
 articles_to_delete AS (
@@ -68,12 +68,12 @@ WHERE publishing_queue.article_id = articles_to_delete.delete_id;
 WITH duplicate_groups AS (
   SELECT 
     video_id, 
-    customer_id,
+    user_id,
     (array_agg(id ORDER BY created_at))[1] as keep_article_id,
     array_agg(id ORDER BY created_at) as all_article_ids
   FROM articles 
   WHERE video_id IS NOT NULL 
-  GROUP BY video_id, customer_id 
+  GROUP BY video_id, user_id 
   HAVING COUNT(*) > 1
 ),
 articles_to_delete AS (
@@ -89,12 +89,12 @@ WHERE processing_events.article_id = articles_to_delete.delete_id;
 WITH duplicate_groups AS (
   SELECT 
     video_id, 
-    customer_id,
+    user_id,
     (array_agg(id ORDER BY created_at))[1] as keep_article_id,
     array_agg(id ORDER BY created_at) as all_article_ids
   FROM articles 
   WHERE video_id IS NOT NULL 
-  GROUP BY video_id, customer_id 
+  GROUP BY video_id, user_id 
   HAVING COUNT(*) > 1
 )
 DELETE FROM articles 

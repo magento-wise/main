@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS public.processing (
   
   -- Core processing info
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  customer_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
   processing_type TEXT NOT NULL, -- 'article_generation', 'banner_creation', 'video_processing', 'channel_scan', 'enhancement'
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'processing', 'completed', 'failed', 'cancelled')),
   priority INTEGER DEFAULT 5 CHECK (priority BETWEEN 1 AND 10),
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS public.processing (
 
 -- Add indexes for efficient queries
 CREATE INDEX idx_processing_user_id ON processing(user_id);
-CREATE INDEX idx_processing_customer_id ON processing(customer_id);
+CREATE INDEX idx_processing_user_id ON processing(user_id);
 CREATE INDEX idx_processing_status ON processing(status);
 CREATE INDEX idx_processing_type ON processing(processing_type);
 CREATE INDEX idx_processing_created_at ON processing(created_at);
@@ -190,7 +190,7 @@ $$;
 
 -- Insert some sample data for testing
 INSERT INTO processing (
-  user_id, customer_id, processing_type, status, priority, 
+  user_id, user_id, processing_type, status, priority, 
   progress_percentage, current_step, total_steps, current_step_number,
   started_at, created_at
 ) 
@@ -231,7 +231,7 @@ SELECT
   ap.suggested_title as preview_title
 FROM processing p
 JOIN auth.users u ON p.user_id = u.id
-JOIN customers c ON p.customer_id = c.id
+JOIN customers c ON p.user_id = c.id
 LEFT JOIN articles a ON p.article_id = a.id
 LEFT JOIN article_previews ap ON p.preview_id = ap.id
 ORDER BY p.priority DESC, p.created_at ASC;

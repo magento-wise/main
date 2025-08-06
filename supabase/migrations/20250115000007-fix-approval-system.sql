@@ -1,4 +1,4 @@
--- Fix Article Approval System - Remove customer_id dependency
+-- Fix Article Approval System - Remove user_id dependency
 -- This migration fixes the "Failed to approve article Enhanced approval failed due to system error"
 
 -- Step 1: Update approve_preview_unified function to use user_id only
@@ -19,7 +19,7 @@ DECLARE
   result_data JSONB;
   audit_id UUID;
 BEGIN
-  -- Create audit log entry (removed customer_id)
+  -- Create audit log entry (removed user_id)
   INSERT INTO approval_audit_log (
     preview_id,
     user_id,
@@ -111,7 +111,7 @@ BEGIN
     last_processing_error = NULL
   WHERE id = p_preview_id;
 
-  -- Create article record using user_id instead of customer_id
+  -- Create article record using user_id instead of user_id
   INSERT INTO articles (
     user_id,
     preview_id,
@@ -180,7 +180,7 @@ EXCEPTION
 END;
 $$;
 
--- Step 2: Update approval_audit_log table to remove customer_id dependency
+-- Step 2: Update approval_audit_log table to remove user_id dependency
 -- Add new columns if they don't exist
 ALTER TABLE approval_audit_log 
 ADD COLUMN IF NOT EXISTS source text,

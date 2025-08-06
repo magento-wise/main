@@ -36,11 +36,11 @@ BEGIN
   -- Get customer record - explicitly using public schema
   EXECUTE 'SELECT * FROM public.customers WHERE id = $1'
   INTO customer_record
-  USING preview_record.customer_id;
+  USING preview_record.user_id;
 
   -- Check if customer exists
   IF customer_record IS NULL THEN
-    RAISE EXCEPTION 'Customer with id % not found', preview_record.customer_id;
+    RAISE EXCEPTION 'Customer with id % not found', preview_record.user_id;
   END IF;
 
   -- Update the preview status - explicitly using public schema
@@ -51,7 +51,7 @@ BEGIN
 
   -- Create article record - explicitly using public schema
   EXECUTE 'INSERT INTO public.articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -63,7 +63,7 @@ BEGIN
   ) RETURNING id'
   INTO new_article_id
   USING 
-    preview_record.customer_id,
+    preview_record.user_id,
     preview_id,
     preview_record.suggested_title,
     preview_record.video_id;

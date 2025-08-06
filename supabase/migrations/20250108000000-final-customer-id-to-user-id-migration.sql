@@ -1,7 +1,7 @@
 -- Final Customer ID to User ID Migration
--- This migration completes the transition from customer_id to user_id
+-- This migration completes the transition from user_id to user_id
 -- Date: 2025-01-08
--- Purpose: Complete the systematic migration and remove customer_id columns
+-- Purpose: Complete the systematic migration and remove user_id columns
 
 -- Step 1: Ensure all tables have user_id columns
 -- Add user_id to any tables that might still be missing it
@@ -42,70 +42,70 @@ UPDATE public.user_prompt_overrides
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = user_prompt_overrides.customer_id
+  WHERE c.id = user_prompt_overrides.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate user_banner_settings.user_id
 UPDATE public.user_banner_settings 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = user_banner_settings.customer_id
+  WHERE c.id = user_banner_settings.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate banner_generation_prompts.user_id
 UPDATE public.banner_generation_prompts 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = banner_generation_prompts.customer_id
+  WHERE c.id = banner_generation_prompts.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate banner_analytics.user_id
 UPDATE public.banner_analytics 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = banner_analytics.customer_id
+  WHERE c.id = banner_analytics.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate processing_events.user_id
 UPDATE public.processing_events 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = processing_events.customer_id
+  WHERE c.id = processing_events.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate channel_preferences.user_id
 UPDATE public.channel_preferences 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = channel_preferences.customer_id
+  WHERE c.id = channel_preferences.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Populate historical_processing_log.user_id
 UPDATE public.historical_processing_log 
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = historical_processing_log.customer_id
+  WHERE c.id = historical_processing_log.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Step 3: Make user_id NOT NULL for all tables
 -- This ensures data integrity
@@ -295,20 +295,20 @@ CREATE POLICY "Users can delete their own processing logs"
   ON public.historical_processing_log FOR DELETE 
   USING (user_id = auth.uid());
 
--- Step 6: Remove customer_id columns (OPTIONAL - Commented out for safety)
+-- Step 6: Remove user_id columns (OPTIONAL - Commented out for safety)
 -- Uncomment these lines after verifying the migration works correctly
 
--- ALTER TABLE public.user_prompt_overrides DROP COLUMN IF EXISTS customer_id;
--- ALTER TABLE public.user_banner_settings DROP COLUMN IF EXISTS customer_id;
--- ALTER TABLE public.banner_generation_prompts DROP COLUMN IF EXISTS customer_id;
--- ALTER TABLE public.banner_analytics DROP COLUMN IF EXISTS customer_id;
--- ALTER TABLE public.processing_events DROP COLUMN IF EXISTS customer_id;
--- ALTER TABLE public.channel_preferences DROP COLUMN IF EXISTS customer_id;
--- ALTER TABLE public.historical_processing_log DROP COLUMN IF EXISTS customer_id;
+-- ALTER TABLE public.user_prompt_overrides DROP COLUMN IF EXISTS user_id;
+-- ALTER TABLE public.user_banner_settings DROP COLUMN IF EXISTS user_id;
+-- ALTER TABLE public.banner_generation_prompts DROP COLUMN IF EXISTS user_id;
+-- ALTER TABLE public.banner_analytics DROP COLUMN IF EXISTS user_id;
+-- ALTER TABLE public.processing_events DROP COLUMN IF EXISTS user_id;
+-- ALTER TABLE public.channel_preferences DROP COLUMN IF EXISTS user_id;
+-- ALTER TABLE public.historical_processing_log DROP COLUMN IF EXISTS user_id;
 
 -- Step 7: Create a function to verify migration completion
 CREATE OR REPLACE FUNCTION public.verify_user_id_migration()
-RETURNS TABLE(table_name text, has_user_id boolean, has_customer_id boolean, user_id_count bigint, customer_id_count bigint)
+RETURNS TABLE(table_name text, has_user_id boolean, has_user_id boolean, user_id_count bigint, user_id_count bigint)
 LANGUAGE plpgsql
 AS $$
 BEGIN
@@ -316,51 +316,51 @@ BEGIN
   SELECT 
     'user_prompt_overrides'::text as table_name,
     EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'user_prompt_overrides' AND column_name = 'user_id') as has_user_id,
-    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'user_prompt_overrides' AND column_name = 'customer_id') as has_customer_id,
+    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'user_prompt_overrides' AND column_name = 'user_id') as has_user_id,
     (SELECT COUNT(*) FROM user_prompt_overrides WHERE user_id IS NOT NULL) as user_id_count,
-    (SELECT COUNT(*) FROM user_prompt_overrides WHERE customer_id IS NOT NULL) as customer_id_count
+    (SELECT COUNT(*) FROM user_prompt_overrides WHERE user_id IS NOT NULL) as user_id_count
   UNION ALL
   SELECT 
     'user_banner_settings'::text,
     EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'user_banner_settings' AND column_name = 'user_id'),
-    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'user_banner_settings' AND column_name = 'customer_id'),
+    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'user_banner_settings' AND column_name = 'user_id'),
     (SELECT COUNT(*) FROM user_banner_settings WHERE user_id IS NOT NULL),
-    (SELECT COUNT(*) FROM user_banner_settings WHERE customer_id IS NOT NULL)
+    (SELECT COUNT(*) FROM user_banner_settings WHERE user_id IS NOT NULL)
   UNION ALL
   SELECT 
     'banner_generation_prompts'::text,
     EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'banner_generation_prompts' AND column_name = 'user_id'),
-    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'banner_generation_prompts' AND column_name = 'customer_id'),
+    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'banner_generation_prompts' AND column_name = 'user_id'),
     (SELECT COUNT(*) FROM banner_generation_prompts WHERE user_id IS NOT NULL),
-    (SELECT COUNT(*) FROM banner_generation_prompts WHERE customer_id IS NOT NULL)
+    (SELECT COUNT(*) FROM banner_generation_prompts WHERE user_id IS NOT NULL)
   UNION ALL
   SELECT 
     'banner_analytics'::text,
     EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'banner_analytics' AND column_name = 'user_id'),
-    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'banner_analytics' AND column_name = 'customer_id'),
+    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'banner_analytics' AND column_name = 'user_id'),
     (SELECT COUNT(*) FROM banner_analytics WHERE user_id IS NOT NULL),
-    (SELECT COUNT(*) FROM banner_analytics WHERE customer_id IS NOT NULL)
+    (SELECT COUNT(*) FROM banner_analytics WHERE user_id IS NOT NULL)
   UNION ALL
   SELECT 
     'processing_events'::text,
     EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'processing_events' AND column_name = 'user_id'),
-    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'processing_events' AND column_name = 'customer_id'),
+    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'processing_events' AND column_name = 'user_id'),
     (SELECT COUNT(*) FROM processing_events WHERE user_id IS NOT NULL),
-    (SELECT COUNT(*) FROM processing_events WHERE customer_id IS NOT NULL)
+    (SELECT COUNT(*) FROM processing_events WHERE user_id IS NOT NULL)
   UNION ALL
   SELECT 
     'channel_preferences'::text,
     EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'channel_preferences' AND column_name = 'user_id'),
-    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'channel_preferences' AND column_name = 'customer_id'),
+    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'channel_preferences' AND column_name = 'user_id'),
     (SELECT COUNT(*) FROM channel_preferences WHERE user_id IS NOT NULL),
-    (SELECT COUNT(*) FROM channel_preferences WHERE customer_id IS NOT NULL)
+    (SELECT COUNT(*) FROM channel_preferences WHERE user_id IS NOT NULL)
   UNION ALL
   SELECT 
     'historical_processing_log'::text,
     EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'historical_processing_log' AND column_name = 'user_id'),
-    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'historical_processing_log' AND column_name = 'customer_id'),
+    EXISTS(SELECT 1 FROM information_schema.columns WHERE table_name = 'historical_processing_log' AND column_name = 'user_id'),
     (SELECT COUNT(*) FROM historical_processing_log WHERE user_id IS NOT NULL),
-    (SELECT COUNT(*) FROM historical_processing_log WHERE customer_id IS NOT NULL);
+    (SELECT COUNT(*) FROM historical_processing_log WHERE user_id IS NOT NULL);
 END;
 $$;
 
@@ -370,5 +370,5 @@ VALUES (
   'final-customer-id-to-user-id-migration',
   NOW(),
   'completed',
-  'Successfully migrated all tables from customer_id to user_id. All tables now use user_id for data access and RLS policies.'
+  'Successfully migrated all tables from user_id to user_id. All tables now use user_id for data access and RLS policies.'
 ); 

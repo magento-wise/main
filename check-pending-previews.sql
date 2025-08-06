@@ -4,7 +4,7 @@ SELECT
   video_title,
   status,
   created_at,
-  customer_id,
+  user_id,
   user_id
 FROM article_previews 
 WHERE status = 'pending'

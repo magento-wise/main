@@ -83,7 +83,7 @@ async function testYouTubeMonitor() {
     // Get a test channel
     const { data: channels, error: channelError } = await supabase
       .from('youtube_channels')
-      .select('channel_id, customer_id, customers!inner(user_id)')
+      .select('channel_id, user_id, customers!inner(user_id)')
       .eq('is_active', true)
       .limit(1);
     
@@ -99,7 +99,7 @@ async function testYouTubeMonitor() {
     const { data, error } = await supabase.functions.invoke('youtube-monitor', {
       body: {
         channelId: testChannel.channel_id,
-        customerId: testChannel.customer_id,
+        customerId: testChannel.user_id,
         userId: testChannel.customers.user_id,
         test: true // Test mode - should return quickly
       }
@@ -147,7 +147,7 @@ async function testArticleGeneration() {
 
     // Create a test preview for article generation
     const testPreview = {
-      customer_id: customerId,
+      user_id: customerId,
       user_id: user.id,
       video_id: 'test_video_123',
       channel_name: 'Test Channel',
@@ -178,7 +178,7 @@ async function testArticleGeneration() {
       body: {
         preview_ids: [preview.id],
         user_id: user.id,
-        customer_id: customerId
+        user_id: customerId
       }
     });
 
@@ -235,7 +235,7 @@ async function testClaudeEnhancement() {
     // Get an existing article to test enhancement
     const { data: articles, error: articleError } = await supabase
       .from('articles')
-      .select('id, title, content, customer_id')
+      .select('id, title, content, user_id')
       .eq('user_id', user.id)
       .limit(1);
 
@@ -252,7 +252,7 @@ async function testClaudeEnhancement() {
       body: {
         article_id: testArticle.id,
         user_id: user.id,
-        customer_id: testArticle.customer_id
+        user_id: testArticle.user_id
       }
     });
 

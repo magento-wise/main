@@ -65,7 +65,7 @@ BEGIN
     IF user_id_var IS NULL THEN
       SELECT c.user_id INTO user_id_var 
       FROM public.customers c 
-      WHERE c.id = NEW.customer_id;
+      WHERE c.id = NEW.user_id;
     END IF;
     
     -- If we have a user_id, trigger the generation
@@ -73,7 +73,7 @@ BEGIN
       -- Prepare the payload for the edge function
       request_payload := jsonb_build_object(
         'user_id', user_id_var::text,
-        'customer_id', NEW.customer_id::text,
+        'user_id', NEW.user_id::text,
         'article_id', NEW.id::text,
         'trigger', 'automatic',
         'workflow_stage', NEW.workflow_stage

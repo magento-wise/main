@@ -1,4 +1,4 @@
--- Fix the create_preview_notification trigger function to use user_id instead of customer_id
+-- Fix the create_preview_notification trigger function to use user_id instead of user_id
 CREATE OR REPLACE FUNCTION public.create_preview_notification()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -7,7 +7,7 @@ DECLARE
   customer_user_id UUID;
   customer_record_id UUID;
 BEGIN
-  -- Get the customer_id for this user_id
+  -- Get the user_id for this user_id
   SELECT id INTO customer_record_id 
   FROM customers 
   WHERE user_id = NEW.user_id;
@@ -15,7 +15,7 @@ BEGIN
   -- Create notification
   INSERT INTO notifications (
     user_id,
-    customer_id,
+    user_id,
     type,
     title,
     message,

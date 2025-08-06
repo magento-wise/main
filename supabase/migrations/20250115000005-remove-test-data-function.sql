@@ -22,10 +22,10 @@ WHERE email = 'test@example.com'
 
 -- Step 3: Clean up any orphaned data
 DELETE FROM articles 
-WHERE customer_id NOT IN (SELECT id FROM customers);
+WHERE user_id NOT IN (SELECT id FROM customers);
 
 DELETE FROM article_previews 
-WHERE customer_id NOT IN (SELECT id FROM customers);
+WHERE user_id NOT IN (SELECT id FROM customers);
 
 -- Step 4: Verify cleanup
 DO $$

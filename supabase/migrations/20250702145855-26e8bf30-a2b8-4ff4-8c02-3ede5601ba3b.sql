@@ -4,9 +4,9 @@ DROP POLICY IF EXISTS "Users can create their own article previews" ON public.ar
 DROP POLICY IF EXISTS "Users can update their own article previews" ON public.article_previews;
 DROP POLICY IF EXISTS "Users can delete their own article previews" ON public.article_previews;
 
--- Now we can safely drop the customer_id column and add user_id
+-- Now we can safely drop the user_id column and add user_id
 ALTER TABLE public.article_previews 
-DROP COLUMN customer_id,
+DROP COLUMN user_id,
 ADD COLUMN user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE;
 
 -- Create new policies using user_id directly

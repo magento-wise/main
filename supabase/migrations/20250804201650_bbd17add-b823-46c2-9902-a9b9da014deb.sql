@@ -11,11 +11,11 @@ DECLARE
 BEGIN
   -- Process up to 5 stuck articles
   FOR stuck_article IN 
-    SELECT a.id, a.title, a.customer_id, a.preview_id,
+    SELECT a.id, a.title, a.user_id, a.preview_id,
            c.user_id,
            ap.summary, ap.video_id, ap.strategic_fit, ap.strategic_value
     FROM articles a
-    JOIN customers c ON c.id = a.customer_id
+    JOIN customers c ON c.id = a.user_id
     LEFT JOIN article_previews ap ON ap.id = a.preview_id
     WHERE a.workflow_stage = 'generating_full_article'
     AND a.status = 'pending'

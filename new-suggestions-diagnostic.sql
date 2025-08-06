@@ -20,7 +20,7 @@ SELECT
     status,
     created_at,
     user_id,
-    customer_id,
+    user_id,
     video_id,
     generation_article_id
 FROM article_previews 
@@ -50,7 +50,7 @@ SELECT
     title,
     workflow_stage,
     created_at,
-    customer_id
+    user_id
 FROM articles 
 WHERE workflow_stage = 'queued_for_generation'
 ORDER BY created_at DESC
@@ -104,7 +104,7 @@ SELECT
     title,
     workflow_stage,
     created_at,
-    customer_id,
+    user_id,
     ROUND(EXTRACT(EPOCH FROM (NOW() - created_at))/3600, 2) as hours_stuck
 FROM articles 
 WHERE workflow_stage IN ('queued_for_generation', 'generating_banner')

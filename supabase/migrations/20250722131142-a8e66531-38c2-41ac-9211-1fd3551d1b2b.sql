@@ -8,7 +8,7 @@ AS $$
 DECLARE
   result JSON;
   article_id_var UUID;
-  customer_id_var UUID;
+  user_id_var UUID;
   preview_record RECORD;
   existing_article_id UUID;
 BEGIN
@@ -20,9 +20,9 @@ BEGIN
   END IF;
   
   -- Get customer ID
-  SELECT id INTO customer_id_var FROM public.customers WHERE user_id = preview_record.user_id;
+  SELECT id INTO user_id_var FROM public.customers WHERE user_id = preview_record.user_id;
   
-  IF customer_id_var IS NULL THEN
+  IF user_id_var IS NULL THEN
     RAISE EXCEPTION 'Customer not found for user: %', preview_record.user_id;
   END IF;
   
@@ -30,7 +30,7 @@ BEGIN
   SELECT id INTO existing_article_id 
   FROM public.articles 
   WHERE video_id = preview_record.video_id 
-    AND customer_id = customer_id_var 
+    AND user_id = user_id_var 
   LIMIT 1;
   
   IF existing_article_id IS NOT NULL THEN
@@ -49,7 +49,7 @@ BEGIN
   ELSE
     -- Create new article with preview_id properly linked
     INSERT INTO public.articles (
-      customer_id,
+      user_id,
       title,
       video_id,
       workflow_stage,
@@ -57,7 +57,7 @@ BEGIN
       status,
       preview_id
     ) VALUES (
-      customer_id_var,
+      user_id_var,
       preview_record.suggested_title,
       preview_record.video_id,
       'queued_for_generation',

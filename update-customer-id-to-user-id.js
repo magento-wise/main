@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Script to update all customer_id references to user_id in the codebase
+ * Script to update all user_id references to user_id in the codebase
  * This script will help standardize the codebase after the database migration
  */
 
@@ -74,68 +74,68 @@ const filesToUpdate = [
 // Patterns to replace
 const replacements = [
   // Database queries
-  { from: /\.eq\('customer_id', customer\.id\)/g, to: ".eq('user_id', user.id)" },
-  { from: /\.eq\('customer_id', customerId\)/g, to: ".eq('user_id', userId)" },
-  { from: /\.eq\('customer_id', customerData\.id\)/g, to: ".eq('user_id', userData.id)" },
-  { from: /\.eq\('customer_id', user\.id\)/g, to: ".eq('user_id', user.id)" },
-  { from: /\.eq\('customer_id', userData\.id\)/g, to: ".eq('user_id', userData.id)" },
+  { from: /\.eq\('user_id', customer\.id\)/g, to: ".eq('user_id', user.id)" },
+  { from: /\.eq\('user_id', customerId\)/g, to: ".eq('user_id', userId)" },
+  { from: /\.eq\('user_id', customerData\.id\)/g, to: ".eq('user_id', userData.id)" },
+  { from: /\.eq\('user_id', user\.id\)/g, to: ".eq('user_id', user.id)" },
+  { from: /\.eq\('user_id', userData\.id\)/g, to: ".eq('user_id', userData.id)" },
   
   // Object properties
-  { from: /customer_id: customer\.id/g, to: "user_id: user.id" },
-  { from: /customer_id: customerId/g, to: "user_id: userId" },
-  { from: /customer_id: customerData\.id/g, to: "user_id: userData.id" },
-  { from: /customer_id: user\.id/g, to: "user_id: user.id" },
-  { from: /customer_id: userData\.id/g, to: "user_id: userData.id" },
-  { from: /customer_id: article\.customer_id/g, to: "user_id: article.user_id" },
+  { from: /user_id: customer\.id/g, to: "user_id: user.id" },
+  { from: /user_id: customerId/g, to: "user_id: userId" },
+  { from: /user_id: customerData\.id/g, to: "user_id: userData.id" },
+  { from: /user_id: user\.id/g, to: "user_id: user.id" },
+  { from: /user_id: userData\.id/g, to: "user_id: userData.id" },
+  { from: /user_id: article\.user_id/g, to: "user_id: article.user_id" },
   
   // Type definitions
-  { from: /customer_id: string/g, to: "user_id: string" },
-  { from: /customer_id: string \| null/g, to: "user_id: string | null" },
-  { from: /customer_id\?: string/g, to: "user_id?: string" },
-  { from: /customer_id\?: string \| null/g, to: "user_id?: string | null" },
+  { from: /user_id: string/g, to: "user_id: string" },
+  { from: /user_id: string \| null/g, to: "user_id: string | null" },
+  { from: /user_id\?: string/g, to: "user_id?: string" },
+  { from: /user_id\?: string \| null/g, to: "user_id?: string | null" },
   
   // Variable names
   { from: /customerId/g, to: "userId" },
-  { from: /customer_id/g, to: "user_id" },
+  { from: /user_id/g, to: "user_id" },
   
   // Comments
-  { from: /\/\/ customer_id/g, to: "// user_id" },
-  { from: /\/\* customer_id \*\//g, to: "/* user_id */" },
+  { from: /\/\/ user_id/g, to: "// user_id" },
+  { from: /\/\* user_id \*\//g, to: "/* user_id */" },
   
   // Filter strings
-  { from: /filter: `customer_id=eq\.\${customerId}`/g, to: "filter: `user_id=eq.${userId}`" },
-  { from: /filter: `customer_id=in\.\(\${user\.id\}\)`/g, to: "filter: `user_id=in.(${user.id})`" },
+  { from: /filter: `user_id=eq\.\${customerId}`/g, to: "filter: `user_id=eq.${userId}`" },
+  { from: /filter: `user_id=in\.\(\${user\.id\}\)`/g, to: "filter: `user_id=in.(${user.id})`" },
   
   // Function parameters
-  { from: /p_customer_id uuid/g, to: "p_user_id uuid" },
-  { from: /customer_id_var UUID/g, to: "user_id_var UUID" },
+  { from: /p_user_id uuid/g, to: "p_user_id uuid" },
+  { from: /user_id_var UUID/g, to: "user_id_var UUID" },
   
   // SQL references
-  { from: /NEW\.customer_id/g, to: "NEW.user_id" },
-  { from: /customer_id_var/g, to: "user_id_var" },
+  { from: /NEW\.user_id/g, to: "NEW.user_id" },
+  { from: /user_id_var/g, to: "user_id_var" },
   
   // Array destructuring
-  { from: /customer_id,/g, to: "user_id," },
+  { from: /user_id,/g, to: "user_id," },
   
   // Template literals
-  { from: /\$\{channel\.customer_id\}/g, to: "${channel.user_id}" },
-  { from: /\$\{article\.customer_id\}/g, to: "${article.user_id}" },
+  { from: /\$\{channel\.user_id\}/g, to: "${channel.user_id}" },
+  { from: /\$\{article\.user_id\}/g, to: "${article.user_id}" },
   
   // Object keys in queries
-  { from: /customers!youtube_channels_customer_id_fkey/g, to: "customers!youtube_channels_user_id_fkey" },
+  { from: /customers!youtube_channels_user_id_fkey/g, to: "customers!youtube_channels_user_id_fkey" },
   
   // Console logs
-  { from: /console\.log\('.*customer_id.*'/g, to: (match) => match.replace(/customer_id/g, 'user_id') },
+  { from: /console\.log\('.*user_id.*'/g, to: (match) => match.replace(/user_id/g, 'user_id') },
   
   // Error messages
-  { from: /'Missing customer_id/g, to: "'Missing user_id" },
-  { from: /'Article.*has null customer_id'/g, to: "'Article has null user_id'" },
+  { from: /'Missing user_id/g, to: "'Missing user_id" },
+  { from: /'Article.*has null user_id'/g, to: "'Article has null user_id'" },
   
   // Index names
-  { from: /idx_.*_customer_id/g, to: (match) => match.replace(/_customer_id/g, '_user_id') },
+  { from: /idx_.*_user_id/g, to: (match) => match.replace(/_user_id/g, '_user_id') },
   
   // Foreign key names
-  { from: /_customer_id_fkey/g, to: "_user_id_fkey" }
+  { from: /_user_id_fkey/g, to: "_user_id_fkey" }
 ];
 
 // Function to update a single file
@@ -178,7 +178,7 @@ function updateFile(filePath) {
 
 // Function to update all files
 function updateAllFiles() {
-  console.log('🔄 Starting customer_id to user_id conversion...\n');
+  console.log('🔄 Starting user_id to user_id conversion...\n');
   
   let updatedCount = 0;
   let totalFiles = filesToUpdate.length;
@@ -254,7 +254,7 @@ Options:
   --dry-run, -d    Show what would be changed without making changes
   --help, -h       Show this help message
 
-This script updates all customer_id references to user_id in the codebase
+This script updates all user_id references to user_id in the codebase
 to match the database standardization migration.
   `);
 } else {

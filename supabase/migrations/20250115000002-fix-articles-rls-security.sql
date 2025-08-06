@@ -17,9 +17,9 @@ UPDATE public.articles
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = articles.customer_id
+  WHERE c.id = articles.user_id
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Make user_id NOT NULL after population
 ALTER TABLE public.articles 

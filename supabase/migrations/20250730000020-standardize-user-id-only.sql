@@ -1,5 +1,5 @@
 -- Standardize all tables to use user_id only
--- This migration removes the duplication between user_id and customer_id
+-- This migration removes the duplication between user_id and user_id
 
 -- Step 1: Add user_id to articles table if it doesn't exist
 ALTER TABLE public.articles 
@@ -10,9 +10,9 @@ UPDATE public.articles
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = articles.customer_id
+  WHERE c.id = articles.user_id
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Step 3: Make user_id NOT NULL in articles
 ALTER TABLE public.articles 
@@ -27,9 +27,9 @@ UPDATE public.youtube_channels
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = youtube_channels.customer_id
+  WHERE c.id = youtube_channels.user_id
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Step 6: Make user_id NOT NULL in youtube_channels
 ALTER TABLE public.youtube_channels 
@@ -44,9 +44,9 @@ UPDATE public.article_previews
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = article_previews.customer_id
+  WHERE c.id = article_previews.user_id
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- Step 9: Make user_id NOT NULL in article_previews
 ALTER TABLE public.article_previews 
@@ -124,7 +124,7 @@ CREATE INDEX IF NOT EXISTS idx_articles_user_id ON public.articles(user_id);
 CREATE INDEX IF NOT EXISTS idx_article_previews_user_id ON public.article_previews(user_id);
 CREATE INDEX IF NOT EXISTS idx_youtube_channels_user_id ON public.youtube_channels(user_id);
 
--- Step 12: Update functions to use user_id instead of customer_id
+-- Step 12: Update functions to use user_id instead of user_id
 -- Update the get_user_effective_limits function
 CREATE OR REPLACE FUNCTION public.get_user_effective_limits(p_user_id uuid)
 RETURNS TABLE(
@@ -204,9 +204,9 @@ END;
 $$;
 
 -- Step 13: Add comments to document the standardization
-COMMENT ON COLUMN public.articles.user_id IS 'Standardized user reference - use this instead of customer_id';
-COMMENT ON COLUMN public.article_previews.user_id IS 'Standardized user reference - use this instead of customer_id';
-COMMENT ON COLUMN public.youtube_channels.user_id IS 'Standardized user reference - use this instead of customer_id';
+COMMENT ON COLUMN public.articles.user_id IS 'Standardized user reference - use this instead of user_id';
+COMMENT ON COLUMN public.article_previews.user_id IS 'Standardized user reference - use this instead of user_id';
+COMMENT ON COLUMN public.youtube_channels.user_id IS 'Standardized user reference - use this instead of user_id';
 
 -- Step 14: Create a view for backward compatibility (optional)
 CREATE OR REPLACE VIEW public.articles_with_user_info AS
@@ -217,18 +217,18 @@ SELECT
 FROM public.articles a
 LEFT JOIN public.customers c ON a.user_id = c.user_id;
 
--- Step 15: Update any existing triggers or functions that reference customer_id
+-- Step 15: Update any existing triggers or functions that reference user_id
 -- This will be done in separate migrations if needed
 
 -- Step 16: Add a note about the migration
 DO $$
 BEGIN
   RAISE NOTICE 'Migration completed: All tables now use user_id as the primary user reference';
-  RAISE NOTICE 'customer_id columns are kept for backward compatibility but should not be used in new code';
+  RAISE NOTICE 'user_id columns are kept for backward compatibility but should not be used in new code';
 END $$; 
 
 -- Standardize article_previews table to use user_id only
--- Remove customer_id and add user_name for better user identification
+-- Remove user_id and add user_name for better user identification
 
 -- Step 1: Add user_name column to article_previews
 ALTER TABLE public.article_previews 
@@ -271,16 +271,16 @@ CREATE POLICY "Users can delete their own article previews"
   FOR DELETE 
   USING (user_id = auth.uid());
 
--- Step 4: Remove customer_id column from article_previews
+-- Step 4: Remove user_id column from article_previews
 ALTER TABLE public.article_previews 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
 -- Step 5: Update indexes to use user_id
-DROP INDEX IF EXISTS idx_article_previews_customer_id;
+DROP INDEX IF EXISTS idx_article_previews_user_id;
 CREATE INDEX IF NOT EXISTS idx_article_previews_user_id ON public.article_previews(user_id);
 CREATE INDEX IF NOT EXISTS idx_article_previews_user_name ON public.article_previews(user_name);
 
--- Step 6: Update any functions that reference customer_id in article_previews
+-- Step 6: Update any functions that reference user_id in article_previews
 -- This will be handled by the application code updates
 
 -- Step 7: Add comment for documentation

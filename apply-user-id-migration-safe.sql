@@ -27,10 +27,10 @@ UPDATE public.articles
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = articles.customer_id
+  WHERE c.id = articles.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- STEP 5: Add user_id to youtube_channels table (safe operation)
 ALTER TABLE public.youtube_channels 
@@ -41,10 +41,10 @@ UPDATE public.youtube_channels
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = youtube_channels.customer_id
+  WHERE c.id = youtube_channels.user_id
   LIMIT 1
 )
-WHERE user_id IS NULL AND customer_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
 -- STEP 7: Create indexes for user_id (safe operation)
 CREATE INDEX IF NOT EXISTS idx_articles_user_id ON public.articles(user_id);
@@ -95,23 +95,23 @@ CREATE POLICY "Users can update own youtube channels" ON public.youtube_channels
 DROP POLICY IF EXISTS "Users can delete own youtube channels" ON public.youtube_channels;
 CREATE POLICY "Users can delete own youtube channels" ON public.youtube_channels FOR DELETE USING (user_id = auth.uid());
 
--- STEP 11: Remove customer_id from article_previews (safe operation)
+-- STEP 11: Remove user_id from article_previews (safe operation)
 -- This is the most critical step - do this last
 ALTER TABLE public.article_previews 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- STEP 12: Remove customer_id from articles (safe operation)
+-- STEP 12: Remove user_id from articles (safe operation)
 ALTER TABLE public.articles 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- STEP 13: Remove customer_id from youtube_channels (safe operation)
+-- STEP 13: Remove user_id from youtube_channels (safe operation)
 ALTER TABLE public.youtube_channels 
-DROP COLUMN IF EXISTS customer_id;
+DROP COLUMN IF EXISTS user_id;
 
--- STEP 14: Drop old customer_id indexes (safe operation)
-DROP INDEX IF EXISTS idx_article_previews_customer_id;
-DROP INDEX IF EXISTS idx_articles_customer_id;
-DROP INDEX IF EXISTS idx_youtube_channels_customer_id;
+-- STEP 14: Drop old user_id indexes (safe operation)
+DROP INDEX IF EXISTS idx_article_previews_user_id;
+DROP INDEX IF EXISTS idx_articles_user_id;
+DROP INDEX IF EXISTS idx_youtube_channels_user_id;
 
 -- STEP 15: Update function to use user_id (safe operation)
 CREATE OR REPLACE FUNCTION public.increment_preview_usage(p_user_id uuid)

@@ -4,11 +4,11 @@
 -- Clean duplicate articles with 'Generated Article' title
 DELETE FROM articles 
 WHERE title = 'Generated Article' 
-AND customer_id = '93785ad9-e914-42ec-953e-e355fd4f2bf2'
+AND user_id = '93785ad9-e914-42ec-953e-e355fd4f2bf2'
 AND id NOT IN (
   SELECT MIN(id) FROM (
     SELECT id FROM articles 
-    WHERE customer_id = '93785ad9-e914-42ec-953e-e355fd4f2bf2'
+    WHERE user_id = '93785ad9-e914-42ec-953e-e355fd4f2bf2'
     AND video_id IS NOT NULL
     GROUP BY video_id
   ) subquery

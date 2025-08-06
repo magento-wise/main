@@ -5,24 +5,24 @@
 DO $$
 DECLARE
     target_user_id UUID;
-    target_customer_id UUID;
+    target_user_id UUID;
 BEGIN
     -- Get the user_id for yacov@ygl.co.il
     SELECT id INTO target_user_id 
     FROM auth.users 
     WHERE email = 'yacov@ygl.co.il';
     
-    -- Get the customer_id for this user
-    SELECT id INTO target_customer_id 
+    -- Get the user_id for this user
+    SELECT id INTO target_user_id 
     FROM customers 
     WHERE user_id = target_user_id;
     
     -- Only proceed if we found the user
-    IF target_user_id IS NOT NULL AND target_customer_id IS NOT NULL THEN
+    IF target_user_id IS NOT NULL AND target_user_id IS NOT NULL THEN
         
         -- Clean up articles table
         DELETE FROM articles 
-        WHERE customer_id = target_customer_id;
+        WHERE user_id = target_user_id;
         
         -- Clean up article_previews table
         DELETE FROM article_previews 
@@ -30,7 +30,7 @@ BEGIN
         
         -- Clean up processing_events table
         DELETE FROM processing_events 
-        WHERE customer_id = target_customer_id;
+        WHERE user_id = target_user_id;
         
         -- Clean up the new processing table
         DELETE FROM processing 
@@ -78,7 +78,7 @@ BEGIN
         WHERE user_id = target_user_id;
         
         -- Log the cleanup
-        RAISE NOTICE 'Cleaned up all article data for user yacov@ygl.co.il (user_id: %, customer_id: %)', target_user_id, target_customer_id;
+        RAISE NOTICE 'Cleaned up all article data for user yacov@ygl.co.il (user_id: %, user_id: %)', target_user_id, target_user_id;
         
     ELSE
         RAISE NOTICE 'User yacov@ygl.co.il not found or no customer record exists';
@@ -90,7 +90,7 @@ SELECT
     'articles' as table_name,
     COUNT(*) as remaining_count
 FROM articles a
-JOIN customers c ON a.customer_id = c.id
+JOIN customers c ON a.user_id = c.id
 WHERE c.user_id IN (SELECT id FROM auth.users WHERE email = 'yacov@ygl.co.il')
 
 UNION ALL
@@ -107,7 +107,7 @@ SELECT
     'processing_events' as table_name,
     COUNT(*) as remaining_count
 FROM processing_events pe
-JOIN customers c ON pe.customer_id = c.id
+JOIN customers c ON pe.user_id = c.id
 WHERE c.user_id IN (SELECT id FROM auth.users WHERE email = 'yacov@ygl.co.il')
 
 UNION ALL

@@ -155,7 +155,7 @@ END;
 $function$;
 
 -- Fix calculate_business_priority_score function
-CREATE OR REPLACE FUNCTION public.calculate_business_priority_score(p_customer_plan text, p_customer_ltv numeric, p_urgency_level text, p_created_at timestamp without time zone, p_customer_id uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION public.calculate_business_priority_score(p_customer_plan text, p_customer_ltv numeric, p_urgency_level text, p_created_at timestamp without time zone, p_user_id uuid DEFAULT NULL::uuid)
 RETURNS integer
 LANGUAGE plpgsql
 SET search_path = ''
@@ -200,7 +200,7 @@ BEGIN
   time_bonus := LEAST(hours_waiting::INTEGER, 48); -- Cap at 48 hours
 
   -- Customer retention risk (simplified logic)
-  IF p_customer_id IS NOT NULL THEN
+  IF p_user_id IS NOT NULL THEN
     -- Check if customer has had recent issues or complaints
     SELECT CASE 
       WHEN COUNT(*) > 2 THEN 25 -- High risk customer
@@ -208,7 +208,7 @@ BEGIN
       ELSE 0 
     END INTO retention_bonus
     FROM public.support_tickets 
-    WHERE customer_id = p_customer_id 
+    WHERE user_id = p_user_id 
     AND created_at > NOW() - INTERVAL '30 days'
     AND priority IN ('high', 'urgent');
   END IF;

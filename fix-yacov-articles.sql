@@ -10,7 +10,7 @@ SELECT
     MIN(created_at) as oldest,
     MAX(created_at) as newest
 FROM articles 
-WHERE customer_id IN (
+WHERE user_id IN (
     SELECT id FROM customers WHERE user_id = (
         SELECT id FROM auth.users WHERE email = 'yacov@ygl.co.il' LIMIT 1
     )
@@ -28,7 +28,7 @@ WHERE workflow_stage IN ('queued_for_generation', 'generating_full_article')
     AND content IS NOT NULL 
     AND content != ''
     AND content != 'null'
-    AND customer_id IN (
+    AND user_id IN (
         SELECT id FROM customers WHERE user_id = (
             SELECT id FROM auth.users WHERE email = 'yacov@ygl.co.il' LIMIT 1
         )
@@ -43,7 +43,7 @@ SET
     full_article_generated_at = NULL
 WHERE workflow_stage IN ('queued_for_generation', 'generating_full_article')
     AND (content IS NULL OR content = '' OR content = 'null')
-    AND customer_id IN (
+    AND user_id IN (
         SELECT id FROM customers WHERE user_id = (
             SELECT id FROM auth.users WHERE email = 'yacov@ygl.co.il' LIMIT 1
         )
@@ -55,7 +55,7 @@ SET
     status = 'pending'
 WHERE workflow_stage IN ('queued_for_generation', 'generating_full_article')
     AND status = 'generating'
-    AND customer_id IN (
+    AND user_id IN (
         SELECT id FROM customers WHERE user_id = (
             SELECT id FROM auth.users WHERE email = 'yacov@ygl.co.il' LIMIT 1
         )
@@ -68,7 +68,7 @@ SELECT
     status,
     COUNT(*) as count
 FROM articles 
-WHERE customer_id IN (
+WHERE user_id IN (
     SELECT id FROM customers WHERE user_id = (
         SELECT id FROM auth.users WHERE email = 'yacov@ygl.co.il' LIMIT 1
     )
@@ -84,7 +84,7 @@ SELECT
 FROM articles 
 WHERE workflow_stage = 'queued_for_generation'
     AND status = 'pending'
-    AND customer_id IN (
+    AND user_id IN (
         SELECT id FROM customers WHERE user_id = (
             SELECT id FROM auth.users WHERE email = 'yacov@ygl.co.il' LIMIT 1
         )

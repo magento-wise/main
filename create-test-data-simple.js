@@ -71,7 +71,7 @@ async function createTestData() {
         video_url: `https://www.youtube.com/watch?v=test_video_${i}`,
         status: 'pending',
         user_id: userId,
-        customer_id: customerId
+        user_id: customerId
       });
     }
 
@@ -97,28 +97,28 @@ async function createTestData() {
     // Create test articles for different stages
     const testArticles = [
       {
-        customer_id: customerId,
+        user_id: customerId,
         title: 'Test Article 1 - Queued for Generation',
         content: 'This is a test article in queued_for_generation stage.',
         workflow_stage: 'queued_for_generation',
         status: 'pending'
       },
       {
-        customer_id: customerId,
+        user_id: customerId,
         title: 'Test Article 2 - Awaiting Final Approval',
         content: 'This is a test article in awaiting_final_approval stage.',
         workflow_stage: 'awaiting_final_approval',
         status: 'pending'
       },
       {
-        customer_id: customerId,
+        user_id: customerId,
         title: 'Test Article 3 - Queued for Publishing',
         content: 'This is a test article in queued_for_publishing stage.',
         workflow_stage: 'queued_for_publishing',
         status: 'pending'
       },
       {
-        customer_id: customerId,
+        user_id: customerId,
         title: 'Test Article 4 - Published',
         content: 'This is a test article in published stage.',
         workflow_stage: 'published',
@@ -146,7 +146,7 @@ async function createTestData() {
     console.log('✅ Created articles:', createdArticles.length);
 
     // Get final counts
-    const previewCountsResponse = await fetch(`${SUPABASE_URL}/rest/v1/article_previews?select=status&customer_id=eq.${customerId}`, {
+    const previewCountsResponse = await fetch(`${SUPABASE_URL}/rest/v1/article_previews?select=status&user_id=eq.${customerId}`, {
       headers: {
         'apikey': SUPABASE_ANON_KEY,
         'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
@@ -154,7 +154,7 @@ async function createTestData() {
       }
     });
 
-    const articleCountsResponse = await fetch(`${SUPABASE_URL}/rest/v1/articles?select=workflow_stage&customer_id=eq.${customerId}`, {
+    const articleCountsResponse = await fetch(`${SUPABASE_URL}/rest/v1/articles?select=workflow_stage&user_id=eq.${customerId}`, {
       headers: {
         'apikey': SUPABASE_ANON_KEY,
         'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
@@ -185,7 +185,7 @@ async function createTestData() {
 
     return {
       success: true,
-      customer_id: customerId,
+      user_id: customerId,
       previews_created: createdPreviews.length,
       articles_created: createdArticles.length,
       preview_status_counts: statusCounts,

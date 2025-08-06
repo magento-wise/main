@@ -8,14 +8,14 @@ AS $$
 DECLARE
   preview_record RECORD;
   user_id_var UUID;
-  customer_id_var UUID;
+  user_id_var UUID;
   result_data JSONB;
 BEGIN
   -- Get the preview record with user validation
-  SELECT ap.*, c.user_id as customer_user_id, c.id as customer_id 
+  SELECT ap.*, c.user_id as customer_user_id, c.id as user_id 
   INTO preview_record
   FROM public.article_previews ap
-  LEFT JOIN public.customers c ON ap.customer_id = c.id
+  LEFT JOIN public.customers c ON ap.user_id = c.id
   WHERE ap.id = preview_id
   AND ap.status = 'pending';
 
@@ -39,7 +39,7 @@ BEGIN
 
   -- Create article record in generation queue
   INSERT INTO public.articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -47,7 +47,7 @@ BEGIN
     status,
     queued_for_generation_at
   ) VALUES (
-    preview_record.customer_id,
+    preview_record.user_id,
     preview_id,
     preview_record.suggested_title,
     preview_record.video_id,

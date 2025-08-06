@@ -14,7 +14,7 @@ const testEdgeFunction = async () => {
       },
       body: JSON.stringify({
         channel_id: 'TEST_CHANNEL_ID',
-        customer_id: 'TEST_CUSTOMER_ID',
+        user_id: 'TEST_USER_ID',
         time_range_days: 90,
         channel_name: 'Test Channel',
         batch_mode: false,

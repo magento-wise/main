@@ -2,7 +2,7 @@
 
 /**
  * Database Migration Application Script
- * This script applies the final customer_id to user_id migration
+ * This script applies the final user_id to user_id migration
  */
 
 const { createClient } = require('@supabase/supabase-js');
@@ -79,10 +79,10 @@ async function applyMigration() {
           SET user_id = (
             SELECT c.user_id 
             FROM public.customers c 
-            WHERE c.id = ${table}.customer_id
+            WHERE c.id = ${table}.user_id
             LIMIT 1
           )
-          WHERE user_id IS NULL AND customer_id IS NOT NULL;
+          WHERE user_id IS NULL AND user_id IS NOT NULL;
         `
       });
 

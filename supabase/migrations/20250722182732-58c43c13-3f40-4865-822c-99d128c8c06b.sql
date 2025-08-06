@@ -9,7 +9,7 @@ WITH preview_data AS (
 ),
 customer_data AS (
   SELECT * FROM public.customers 
-  WHERE id = (SELECT customer_id FROM preview_data)
+  WHERE id = (SELECT user_id FROM preview_data)
 ),
 update_preview AS (
   UPDATE public.article_previews 
@@ -20,7 +20,7 @@ update_preview AS (
 ),
 inserted_article AS (
   INSERT INTO public.articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -29,7 +29,7 @@ inserted_article AS (
     queued_for_generation_at
   ) 
   SELECT 
-    customer_id,
+    user_id,
     id,
     suggested_title,
     video_id,

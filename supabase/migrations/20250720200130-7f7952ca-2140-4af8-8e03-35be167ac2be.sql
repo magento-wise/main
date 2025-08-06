@@ -44,6 +44,6 @@ UPDATE public.youtube_channels
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = youtube_channels.customer_id
+  WHERE c.id = youtube_channels.user_id
 )
 WHERE user_id IS NULL;

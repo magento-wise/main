@@ -3,7 +3,7 @@
 
 CREATE OR REPLACE FUNCTION public.approve_preview_unified(
   p_preview_id uuid,
-  p_customer_id uuid,
+  p_user_id uuid,
   p_user_id uuid,
   p_force_regenerate boolean DEFAULT false,
   p_priority text DEFAULT 'normal'
@@ -22,14 +22,14 @@ BEGIN
   -- Create audit log entry
   INSERT INTO approval_audit_log (
     preview_id,
-    customer_id,
+    user_id,
     user_id,
     approval_method,
     processing_started_at,
     priority
   ) VALUES (
     p_preview_id,
-    p_customer_id,
+    p_user_id,
     p_user_id,
     'unified',
     NOW(),
@@ -40,7 +40,7 @@ BEGIN
   SELECT * INTO preview_record
   FROM article_previews 
   WHERE id = p_preview_id 
-    AND customer_id = p_customer_id;
+    AND user_id = p_user_id;
 
   -- Check if preview exists
   IF NOT FOUND THEN
@@ -111,9 +111,9 @@ BEGIN
     last_processing_error = NULL
   WHERE id = p_preview_id;
 
-  -- Create article record with explicit customer_id from preview
+  -- Create article record with explicit user_id from preview
   INSERT INTO articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -122,7 +122,7 @@ BEGIN
     queued_for_generation_at,
     priority
   ) VALUES (
-    p_customer_id,
+    p_user_id,
     p_preview_id,
     preview_record.suggested_title,
     preview_record.video_id,
@@ -187,7 +187,7 @@ CREATE TABLE IF NOT EXISTS approval_audit_log (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   preview_id UUID REFERENCES article_previews(id) ON DELETE CASCADE,
   article_id UUID REFERENCES articles(id) ON DELETE CASCADE,
-  customer_id UUID,
+  user_id UUID,
   user_id UUID,
   approval_method TEXT DEFAULT 'unified',
   processing_started_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS approval_audit_log (
 
 -- Add indexes for performance
 CREATE INDEX IF NOT EXISTS idx_approval_audit_preview_id ON approval_audit_log(preview_id);
-CREATE INDEX IF NOT EXISTS idx_approval_audit_customer_id ON approval_audit_log(customer_id);
+CREATE INDEX IF NOT EXISTS idx_approval_audit_user_id ON approval_audit_log(user_id);
 CREATE INDEX IF NOT EXISTS idx_approval_audit_created_at ON approval_audit_log(created_at);
 CREATE INDEX IF NOT EXISTS idx_approval_audit_success ON approval_audit_log(success);
 

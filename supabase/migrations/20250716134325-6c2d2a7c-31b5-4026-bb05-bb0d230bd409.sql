@@ -128,7 +128,7 @@ WHERE EXISTS (SELECT 1 FROM public.owner_config);
 -- Create default banner template for all existing customers if none exists
 INSERT INTO public.banner_generation_prompts (
   user_id,
-  customer_id,
+  user_id,
   prompt_name,
   base_prompt_template,
   custom_instructions,
@@ -168,6 +168,6 @@ FROM public.customers c
 WHERE NOT EXISTS (
   SELECT 1 FROM public.banner_generation_prompts bgp 
   WHERE bgp.user_id = c.user_id 
-  AND bgp.customer_id = c.id
+  AND bgp.user_id = c.id
   AND bgp.is_active = true
 );

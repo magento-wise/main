@@ -2,7 +2,7 @@
 CREATE TABLE public.daily_banner_previews (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL,
-  customer_id UUID NOT NULL,
+  user_id UUID NOT NULL,
   date DATE NOT NULL DEFAULT CURRENT_DATE,
   previews_used INTEGER NOT NULL DEFAULT 0,
   last_preview_at TIMESTAMP WITH TIME ZONE,
@@ -16,7 +16,7 @@ CREATE TABLE public.daily_banner_previews (
 CREATE TABLE public.banner_analytics (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL,
-  customer_id UUID NOT NULL,
+  user_id UUID NOT NULL,
   banner_id UUID,
   article_title TEXT,
   generation_type TEXT NOT NULL DEFAULT 'production', -- 'preview' or 'production'
@@ -35,7 +35,7 @@ CREATE TABLE public.banner_analytics (
 CREATE TABLE public.banner_test_results (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL,
-  customer_id UUID NOT NULL,
+  user_id UUID NOT NULL,
   test_title TEXT NOT NULL,
   banner_url TEXT,
   banner_prompt TEXT,
@@ -159,7 +159,7 @@ END;
 $function$;
 
 -- Function to increment preview usage
-CREATE OR REPLACE FUNCTION public.increment_preview_usage(p_user_id UUID, p_customer_id UUID)
+CREATE OR REPLACE FUNCTION public.increment_preview_usage(p_user_id UUID, p_user_id UUID)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -176,8 +176,8 @@ BEGIN
   END IF;
   
   -- Insert or update preview usage
-  INSERT INTO public.daily_banner_previews (user_id, customer_id, date, previews_used, last_preview_at)
-  VALUES (p_user_id, p_customer_id, CURRENT_DATE, 1, now())
+  INSERT INTO public.daily_banner_previews (user_id, user_id, date, previews_used, last_preview_at)
+  VALUES (p_user_id, p_user_id, CURRENT_DATE, 1, now())
   ON CONFLICT (user_id, date) 
   DO UPDATE SET 
     previews_used = daily_banner_previews.previews_used + 1,

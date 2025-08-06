@@ -7,7 +7,7 @@ SET generation_article_id = (
   SELECT a.id 
   FROM articles a 
   WHERE a.video_id = article_previews.video_id 
-  AND a.customer_id IN (
+  AND a.user_id IN (
     SELECT c.id FROM customers c WHERE c.user_id = article_previews.user_id
   )
   LIMIT 1
@@ -16,7 +16,7 @@ WHERE generation_article_id IS NULL
 AND EXISTS (
   SELECT 1 FROM articles a 
   WHERE a.video_id = article_previews.video_id 
-  AND a.customer_id IN (
+  AND a.user_id IN (
     SELECT c.id FROM customers c WHERE c.user_id = article_previews.user_id
   )
 );
@@ -38,7 +38,7 @@ BEGIN
   -- When an article is created, try to link it to an existing pending preview
   IF NEW.workflow_stage = 'queued_for_generation' AND OLD.id IS NULL THEN
     -- Get the user_id for this customer
-    SELECT user_id INTO preview_user_id FROM customers WHERE id = NEW.customer_id;
+    SELECT user_id INTO preview_user_id FROM customers WHERE id = NEW.user_id;
     
     -- Update the first matching preview to link to this article
     UPDATE article_previews 

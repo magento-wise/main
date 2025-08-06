@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.youtube_api_keys (
 CREATE INDEX IF NOT EXISTS idx_youtube_channels_monitoring ON public.youtube_channels(monitoring_enabled, active_status) WHERE monitoring_enabled = true AND active_status = true;
 CREATE INDEX IF NOT EXISTS idx_content_queue_processing ON public.content_queue(status, scheduled_for, priority);
 CREATE INDEX IF NOT EXISTS idx_content_queue_customer ON public.content_queue(client_id, status);
-CREATE INDEX IF NOT EXISTS idx_articles_customer_status ON public.articles(customer_id, status, created_at);
+CREATE INDEX IF NOT EXISTS idx_articles_customer_status ON public.articles(user_id, status, created_at);
 
 -- Add system configuration table for global settings
 CREATE TABLE IF NOT EXISTS public.system_config (

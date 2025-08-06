@@ -22,7 +22,7 @@ async function findArticleUser() {
       .select(`
         id,
         title,
-        customer_id,
+        user_id,
         created_at,
         customers!inner(
           id,
@@ -46,7 +46,7 @@ async function findArticleUser() {
         console.log(`📄 Title: ${article.title}`);
         console.log(`🆔 Article ID: ${article.id}`);
         console.log(`📅 Created: ${article.created_at}`);
-        console.log(`👤 Customer ID: ${article.customer_id}`);
+        console.log(`👤 Customer ID: ${article.user_id}`);
         
         if (article.customers) {
           console.log(`📧 Customer Email: ${article.customers.email}`);
@@ -62,7 +62,7 @@ async function findArticleUser() {
         .select(`
           id,
           title,
-          customer_id,
+          user_id,
           created_at,
           customers!inner(
             id,
@@ -96,7 +96,7 @@ async function findArticleUser() {
         .select(`
           id,
           suggested_title,
-          customer_id,
+          user_id,
           created_at,
           customers!inner(
             id,
@@ -120,7 +120,7 @@ async function findArticleUser() {
           console.log(`📄 Title: ${preview.suggested_title}`);
           console.log(`🆔 Preview ID: ${preview.id}`);
           console.log(`📅 Created: ${preview.created_at}`);
-          console.log(`👤 Customer ID: ${preview.customer_id}`);
+          console.log(`👤 Customer ID: ${preview.user_id}`);
           
           if (preview.customers) {
             console.log(`📧 Customer Email: ${preview.customers.email}`);
@@ -135,7 +135,7 @@ async function findArticleUser() {
         .select(`
           id,
           suggested_title,
-          customer_id,
+          user_id,
           created_at,
           customers!inner(
             id,

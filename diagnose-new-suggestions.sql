@@ -103,6 +103,6 @@ SELECT
     c.automation_status,
     COUNT(yc.id) as active_channels
 FROM customers c
-LEFT JOIN youtube_channels yc ON c.id = yc.customer_id AND yc.active_status = true
+LEFT JOIN youtube_channels yc ON c.id = yc.user_id AND yc.active_status = true
 GROUP BY c.id, c.email, c.automation_status
 ORDER BY active_channels DESC; 

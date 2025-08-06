@@ -38,7 +38,7 @@ async function checkExistingData() {
       const previews = await previewsResponse.json();
       console.log('✅ Article previews found:', previews.length);
       previews.forEach((preview, index) => {
-        console.log(`  ${index + 1}. ID: ${preview.id}, Title: ${preview.video_title}, Status: ${preview.status}, Customer: ${preview.customer_id}`);
+        console.log(`  ${index + 1}. ID: ${preview.id}, Title: ${preview.video_title}, Status: ${preview.status}, Customer: ${preview.user_id}`);
       });
     } else {
       console.log('❌ Could not fetch article_previews:', previewsResponse.status);

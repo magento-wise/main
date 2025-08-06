@@ -3,7 +3,7 @@
 CREATE TABLE processing_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   article_id UUID REFERENCES articles(id),
-  customer_id UUID NOT NULL,
+  user_id UUID NOT NULL,
   event_type TEXT NOT NULL, -- 'transcript_extracted', 'ai_processing', 'enhancement_started', 'publishing', 'completed'
   progress_percentage INTEGER DEFAULT 0,
   estimated_completion TIMESTAMP WITH TIME ZONE,
@@ -13,7 +13,7 @@ CREATE TABLE processing_events (
 
 -- Add indexes for better query performance
 CREATE INDEX idx_processing_events_article_id ON processing_events(article_id);
-CREATE INDEX idx_processing_events_customer_id ON processing_events(customer_id);
+CREATE INDEX idx_processing_events_user_id ON processing_events(user_id);
 CREATE INDEX idx_processing_events_created_at ON processing_events(created_at);
 
 -- Enable RLS for security
@@ -23,7 +23,7 @@ ALTER TABLE processing_events ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can view their own processing events" 
   ON processing_events 
   FOR SELECT 
-  USING (auth.uid() IN (SELECT user_id FROM customers WHERE id = customer_id));
+  USING (auth.uid() IN (SELECT user_id FROM customers WHERE id = user_id));
 
 -- Add realtime for live updates
 ALTER PUBLICATION supabase_realtime ADD TABLE processing_events;

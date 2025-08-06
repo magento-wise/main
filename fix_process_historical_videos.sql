@@ -32,35 +32,35 @@ AND EXISTS (
   WHERE id = customers.user_id
 );
 
--- Also check the youtube_channels table to ensure customer_id is properly linked
+-- Also check the youtube_channels table to ensure user_id is properly linked
 SELECT 
   yc.channel_id,
   yc.channel_name,
-  yc.customer_id,
+  yc.user_id,
   c.user_id,
   c.name as customer_name
 FROM youtube_channels yc
-LEFT JOIN customers c ON yc.customer_id = c.id
+LEFT JOIN customers c ON yc.user_id = c.id
 WHERE c.user_id IS NULL;
 
--- Fix any youtube_channels that have invalid customer_id references
+-- Fix any youtube_channels that have invalid user_id references
 UPDATE youtube_channels 
-SET customer_id = (
+SET user_id = (
   SELECT c.id 
   FROM customers c 
   WHERE c.user_id = youtube_channels.user_id 
   LIMIT 1
 )
-WHERE customer_id IS NULL 
+WHERE user_id IS NULL 
 AND user_id IS NOT NULL;
 
 -- Verify the fix
 SELECT 
   yc.channel_id,
   yc.channel_name,
-  yc.customer_id,
+  yc.user_id,
   c.user_id,
   c.name as customer_name
 FROM youtube_channels yc
-LEFT JOIN customers c ON yc.customer_id = c.id
+LEFT JOIN customers c ON yc.user_id = c.id
 WHERE yc.channel_name = 'Marcin AI'; 

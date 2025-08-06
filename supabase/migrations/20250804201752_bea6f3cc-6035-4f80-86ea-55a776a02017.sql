@@ -12,10 +12,10 @@ DECLARE
 BEGIN
   -- Get stuck articles with better error handling
   FOR stuck_article IN 
-    SELECT a.id, a.title, a.customer_id, a.preview_id,
+    SELECT a.id, a.title, a.user_id, a.preview_id,
            c.user_id
     FROM articles a
-    JOIN customers c ON c.id = a.customer_id
+    JOIN customers c ON c.id = a.user_id
     WHERE a.workflow_stage = 'generating_full_article'
     AND a.status = 'pending'
     AND (a.content IS NULL OR a.content = '')

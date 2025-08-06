@@ -4,7 +4,7 @@ SET
   articles_generated = COALESCE((
     SELECT COUNT(*) 
     FROM public.articles a 
-    JOIN public.customers c ON a.customer_id = c.id
+    JOIN public.customers c ON a.user_id = c.id
     WHERE c.user_id = youtube_channels.user_id
   ), 0),
   updated_at = NOW();

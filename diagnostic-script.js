@@ -149,7 +149,7 @@ async function testYouTubeMonitor() {
         // Get a test channel
         const { data: channels } = await supabase
             .from('youtube_channels')
-            .select('channel_id, customer_id, customers!inner(user_id)')
+            .select('channel_id, user_id, customers!inner(user_id)')
             .eq('is_active', true)
             .limit(1);
 
@@ -165,7 +165,7 @@ async function testYouTubeMonitor() {
         const { data, error } = await supabase.functions.invoke('youtube-monitor', {
             body: {
                 channelId: testChannel.channel_id,
-                customerId: testChannel.customer_id,
+                customerId: testChannel.user_id,
                 userId: testChannel.customers.user_id,
                 test: true // Test mode
             }
@@ -207,7 +207,7 @@ async function testArticleGeneration() {
             body: {
                 preview_ids: [testPreview.id],
                 user_id: testPreview.user_id,
-                customer_id: testPreview.customer_id
+                user_id: testPreview.user_id
             }
         });
 

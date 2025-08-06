@@ -37,7 +37,7 @@ async function setupSystem() {
     // 2. Create a test YouTube channel
     console.log('\n📺 Creating test YouTube channel...');
     const testChannel = {
-      customer_id: customer.id,
+      user_id: customer.id,
       user_id: testCustomer.user_id,
       channel_id: 'UC_x5XG1OV2P6uZZ5FSM9Ttw', // Google Developers channel
       channel_name: 'Google Developers',

@@ -49,7 +49,7 @@ BEGIN
         ),
         body := jsonb_build_object(
           'user_id', user_id_var::text,
-          'customer_id', NEW.customer_id::text,
+          'user_id', NEW.user_id::text,
           'article_id', NEW.id::text
         )
       );

@@ -27,7 +27,7 @@ WHERE status = 'approved'
 -- (Uncomment if you want to create articles instead of resetting)
 /*
 INSERT INTO articles (
-  customer_id,
+  user_id,
   preview_id,
   title,
   video_id,
@@ -36,7 +36,7 @@ INSERT INTO articles (
   queued_for_generation_at
 )
 SELECT 
-  ap.customer_id,
+  ap.user_id,
   ap.id as preview_id,
   ap.suggested_title,
   ap.video_id,

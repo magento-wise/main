@@ -1,6 +1,6 @@
 -- Fix approval functions that reference non-existent priority column
 
--- Update approve_preview_unified function to use only user_id and remove customer_id references
+-- Update approve_preview_unified function to use only user_id and remove user_id references
 CREATE OR REPLACE FUNCTION public.approve_preview_unified(p_preview_id uuid, p_user_id uuid, p_force_regenerate boolean DEFAULT false, p_priority text DEFAULT 'normal'::text)
 RETURNS json
 LANGUAGE plpgsql
