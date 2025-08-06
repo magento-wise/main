@@ -41,13 +41,11 @@ export class ApprovalService {
       
       // Call the existing function that the database suggests
       console.log('🔧 ApprovalService: Calling approve_preview_safely with params:', {
-        p_preview_id: previewId,
-        p_user_id: userId
+        preview_id: previewId
       });
       
       const { data, error } = await supabase.rpc('approve_preview_safely', {
-        p_preview_id: previewId,
-        p_user_id: userId
+        preview_id: previewId
       });
       
       console.log('🔧 ApprovalService: Database response - data:', data, 'error:', error);
