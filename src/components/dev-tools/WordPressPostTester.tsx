@@ -303,19 +303,18 @@ const WordPressPostTester = () => {
           <Send className="w-5 h-5 mr-2" />
           WordPress POST API Tester
         </CardTitle>
-        <p className="text-gray-300 text-sm">
-          Comprehensive testing of WordPress REST API endpoints for publishing
-        </p>
       </CardHeader>
       
       <CardContent className="space-y-6">
         {/* Test Configuration */}
         <div className="space-y-4">
+          <h3 className="text-lg font-semibold text-white">Test Configuration</h3>
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="test-url" className="text-white">WordPress URL</Label>
+              <Label htmlFor="testWpUrl" className="text-white">WordPress URL</Label>
               <Input
-                id="test-url"
+                id="testWpUrl"
                 type="url"
                 placeholder="https://your-site.com"
                 value={wpUrl}
@@ -325,9 +324,9 @@ const WordPressPostTester = () => {
             </div>
             
             <div>
-              <Label htmlFor="test-username" className="text-white">Username</Label>
+              <Label htmlFor="testWpUsername" className="text-white">Username</Label>
               <Input
-                id="test-username"
+                id="testWpUsername"
                 type="text"
                 placeholder="admin"
                 value={wpUsername}
@@ -338,9 +337,9 @@ const WordPressPostTester = () => {
           </div>
 
           <div>
-            <Label htmlFor="test-password" className="text-white">Password</Label>
+            <Label htmlFor="testWpPassword" className="text-white">Password</Label>
             <Input
-              id="test-password"
+              id="testWpPassword"
               type="password"
               placeholder="Your WordPress password"
               value={wpPassword}
@@ -350,11 +349,11 @@ const WordPressPostTester = () => {
           </div>
 
           <div>
-            <Label htmlFor="test-title" className="text-white">Test Post Title</Label>
+            <Label htmlFor="testPostTitle" className="text-white">Test Post Title</Label>
             <Input
-              id="test-title"
+              id="testPostTitle"
               type="text"
-              placeholder="Test Post Title"
+              placeholder="Test Post - בדיקת חיבור"
               value={postTitle}
               onChange={(e) => setPostTitle(e.target.value)}
               className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
@@ -362,21 +361,20 @@ const WordPressPostTester = () => {
           </div>
 
           <div>
-            <Label htmlFor="test-content" className="text-white">Test Post Content</Label>
+            <Label htmlFor="testPostContent" className="text-white">Test Post Content</Label>
             <Textarea
-              id="test-content"
-              placeholder="Test post content..."
+              id="testPostContent"
+              placeholder="זהו פוסט בדיקה לוודא שה-API של WordPress עובד כראוי."
               value={postContent}
               onChange={(e) => setPostContent(e.target.value)}
-              className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
-              rows={4}
+              className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500 min-h-[100px]"
             />
           </div>
 
           <Button
             onClick={runPostTest}
             disabled={testing}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+            className="bg-blue-600 hover:bg-blue-700 text-white"
           >
             {testing ? (
               <>
@@ -386,7 +384,7 @@ const WordPressPostTester = () => {
             ) : (
               <>
                 <Send className="w-4 h-4 mr-2" />
-                Run WordPress API Tests
+                Run POST API Tests
               </>
             )}
           </Button>
@@ -395,21 +393,15 @@ const WordPressPostTester = () => {
         {/* Test Results */}
         {testResults.length > 0 && (
           <div className="space-y-4">
-            <h3 className="text-white font-medium flex items-center">
-              <Info className="w-4 h-4 mr-2" />
-              Test Results
-            </h3>
+            <h3 className="text-lg font-semibold text-white">Test Results</h3>
             
             <div className="space-y-3">
               {testResults.map((result, index) => (
-                <div
-                  key={index}
-                  className={`p-4 rounded-lg border ${
-                    result.success 
-                      ? 'bg-green-600/20 border-green-500/30' 
-                      : 'bg-red-600/20 border-red-500/30'
-                  }`}
-                >
+                <Card key={index} className={`p-4 ${
+                  result.success 
+                    ? 'bg-green-900/20 border-green-700/30' 
+                    : 'bg-red-900/20 border-red-700/30'
+                }`}>
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center space-x-2">
                       {result.success ? (
@@ -417,30 +409,59 @@ const WordPressPostTester = () => {
                       ) : (
                         <AlertCircle className="w-4 h-4 text-red-400" />
                       )}
-                      <span className="text-white font-medium">{result.testType}</span>
+                      <span className="font-medium text-white">{result.testType}</span>
                     </div>
                     {getResultBadge(result)}
                   </div>
                   
                   {result.success ? (
-                    <p className="text-green-200 text-sm">
-                      Status: {result.status} - Test completed successfully
-                    </p>
+                    <div className="text-sm text-gray-300">
+                      <p><strong>Status:</strong> {result.status}</p>
+                      {result.response && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-blue-300 hover:text-blue-200">
+                            View Response Details
+                          </summary>
+                          <pre className="mt-2 p-2 bg-gray-900/50 rounded text-xs overflow-x-auto">
+                            {JSON.stringify(result.response, null, 2)}
+                          </pre>
+                        </details>
+                      )}
+                    </div>
                   ) : (
-                    <div className="space-y-2">
-                      <p className="text-red-200 text-sm">
-                        Error: {result.error}
-                      </p>
-                      <p className="text-yellow-200 text-sm">
-                        Solution: {getSolution(result)}
-                      </p>
+                    <div className="text-sm text-gray-300">
+                      <p><strong>Error:</strong> {result.error}</p>
+                      {result.errorType && (
+                        <p><strong>Type:</strong> {result.errorType}</p>
+                      )}
+                      <div className="mt-2 p-2 bg-orange-900/30 rounded border border-orange-700/30">
+                        <p className="text-orange-200 text-xs">
+                          <strong>Solution:</strong> {getSolution(result)}
+                        </p>
+                      </div>
                     </div>
                   )}
-                </div>
+                </Card>
               ))}
             </div>
           </div>
         )}
+
+        {/* Help Section */}
+        <div className="bg-blue-900/20 border-blue-700/30 rounded-lg p-4">
+          <div className="flex items-start space-x-3">
+            <Info className="w-5 h-5 text-blue-400 mt-0.5" />
+            <div>
+              <h4 className="font-semibold text-blue-300 mb-2">About These Tests</h4>
+              <ul className="text-sm text-blue-200 space-y-1">
+                <li>• <strong>Authentication Check:</strong> Verifies Basic Auth is working</li>
+                <li>• <strong>Draft Creation:</strong> Tests creating draft posts</li>
+                <li>• <strong>Published Post:</strong> Tests publishing live posts</li>
+                <li>• <strong>Media Upload:</strong> Tests file upload capabilities</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

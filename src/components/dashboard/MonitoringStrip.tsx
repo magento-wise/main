@@ -163,7 +163,7 @@ const MonitoringStrip: React.FC = () => {
       const { data: articles } = await supabase
         .from('articles')
         .select('workflow_stage, status, created_at')
-        .eq('customer_id', customer.id);
+        .eq('user_id', user?.id);
 
       // Fetch article previews
       const { data: previews } = await supabase
@@ -175,7 +175,7 @@ const MonitoringStrip: React.FC = () => {
       const { data: youtubeChannels } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id);
+        .eq('user_id', user?.id);
 
       // Process system status - Use user-specific timestamp for new users
       const currentDate = new Date();
