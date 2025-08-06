@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useBillingPlan } from '@/hooks/useBillingPlan';
 import { toast } from '@/hooks/use-toast';
 
 
@@ -57,6 +58,7 @@ interface SmartAlert {
 
 const MonitoringStrip: React.FC = () => {
   const { user } = useAuth();
+  const { userLimits } = useBillingPlan();
   const navigate = useNavigate();
   const [isExpanded, setIsExpanded] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -323,34 +325,36 @@ const MonitoringStrip: React.FC = () => {
         {/* Compact Status Bar */}
         <div className="flex items-center justify-between" data-dev-id="monitoring-strip-status-bar">
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              {getStatusIcon(systemStatus.overall)}
-              <span className="font-medium text-white">
-                System Status: {systemStatus.overall === 'healthy' ? 'All Systems Operational' : 
-                                systemStatus.overall === 'warning' ? 'Minor Issues Detected' : 
-                                'System Issues Detected'}
-              </span>
-            </div>
-            
             <div className="flex items-center gap-6">
+              {/* Next YouTube Channel Monitor */}
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-blue-400" />
+                <Calendar className="w-4 h-4 text-blue-400" />
                 <span className="text-sm text-white">
-                  {pipelineStats.awaitingReview + pipelineStats.generationStage + pipelineStats.finalApproval + pipelineStats.publishingQueue} In Progress
+                  Next Monitor: {userLimits?.scan_frequency_minutes ? 
+                    `${Math.round(userLimits.scan_frequency_minutes / 60)}h` : '12h'}
                 </span>
               </div>
               
+              {/* YouTube Channels Usage */}
               <div className="flex items-center gap-2">
                 <Youtube className="w-4 h-4 text-red-400" />
                 <span className="text-sm text-white">
-                  {channels.filter(c => c.status === 'active').length}/{channels.length} Channels Active
+                  {channels.filter(c => c.status === 'active').length}/{userLimits?.max_channels || 2} Channels
                 </span>
               </div>
               
+              {/* Articles Usage */}
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-green-400" />
+                <BarChart3 className="w-4 h-4 text-green-400" />
                 <span className="text-sm text-white">
-                  Updated {formatTimeAgo(systemStatus.lastCheck)}
+                  Articles: {pipelineStats.awaitingReview + pipelineStats.generationStage + pipelineStats.finalApproval + pipelineStats.publishingQueue + pipelineStats.recentlyPublished}/{userLimits?.max_articles_per_month || 10}
+                </span>
+              </div>
+              
+              {/* Plan Name */}
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-white font-medium">
+                  {userLimits?.plan_name || 'Free'} Plan
                 </span>
               </div>
             </div>
