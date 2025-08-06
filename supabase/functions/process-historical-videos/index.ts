@@ -27,18 +27,27 @@ interface HistoricalProcessingStatus {
 
 // Helper function to get YouTube API key
 async function getYouTubeApiKey(supabase: any): Promise<string> {
+  console.log('🔍 Getting YouTube API key...')
+  
   const { data: apiKeys, error } = await supabase
     .from('youtube_api_keys')
-    .select('api_key, is_active')
+    .select('api_key, is_active, last_used_at')
     .eq('is_active', true)
     .order('last_used_at', { ascending: false })
     .limit(1)
     .single()
 
-  if (error || !apiKeys) {
+  if (error) {
+    console.error('❌ Error fetching YouTube API keys:', error)
+    throw new Error(`Failed to fetch YouTube API keys: ${error.message}`)
+  }
+
+  if (!apiKeys || !apiKeys.api_key) {
+    console.error('❌ No active YouTube API key found')
     throw new Error('No active YouTube API key found in youtube_api_keys table')
   }
 
+  console.log('✅ YouTube API key found and validated')
   return apiKeys.api_key
 }
 
@@ -157,6 +166,8 @@ serve(async (req) => {
     }
 
     // Get channel information
+    console.log('🔍 Getting channel information:', { channel_id, customer_id })
+    
     const { data: channel, error: channelError } = await supabase
       .from('youtube_channels')
       .select('*')
@@ -164,9 +175,17 @@ serve(async (req) => {
       .eq('customer_id', customer_id)
       .single()
 
-    if (channelError || !channel) {
-      throw new Error(`Channel not found: ${channelError?.message || 'Unknown error'}`)
+    if (channelError) {
+      console.error('❌ Channel lookup error:', channelError)
+      throw new Error(`Channel lookup failed: ${channelError.message}`)
     }
+
+    if (!channel) {
+      console.error('❌ Channel not found:', { channel_id, customer_id })
+      throw new Error(`Channel not found for channel_id: ${channel_id}, customer_id: ${customer_id}`)
+    }
+
+    console.log('✅ Channel found:', { channel_name: channel.channel_name, channel_id: channel.channel_id })
 
     // Check if historical processing is already in progress
     const metadata = channel.metadata as any
