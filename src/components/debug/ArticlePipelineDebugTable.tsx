@@ -2,10 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search, Youtube, Users, Wifi, WifiOff, Zap, Activity } from 'lucide-react';
+import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search, Youtube, Users, Wifi, WifiOff, Zap, Activity, BarChart3 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { ArticleWorkflowDashboard } from './ArticleWorkflowDashboard';
 
 interface StageData {
   name: string;
@@ -533,248 +535,270 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Real-time Status Header */}
-      <Card className="bg-white">
-        <CardContent className="p-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-2xl font-bold">Article Pipeline Debug</h1>
-              <p className="text-gray-600">
-                Last Updated: {pipelineData?.exportTimestamp ? 
-                  new Date(pipelineData.exportTimestamp).toLocaleString() : 
-                  'Never'
-                }
-              </p>
-              <p className="text-gray-600">
-                Total Articles: {pipelineData?.pipelineData?.totalArticles || 0}
-              </p>
-              <p className="text-gray-600">
-                User: {pipelineData?.user?.email}
-              </p>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <Button 
-                onClick={handleWorkflowStatusCheck}
-                variant="outline"
-                className="bg-blue-600 text-white hover:bg-blue-700"
-              >
-                <Search className="w-4 h-4 mr-2" />
-                Workflow Status
-              </Button>
-              
-              <Button 
-                onClick={fetchRealPipelineData}
-                variant="outline"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                ) : (
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                )}
-                Refresh
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Main Tabs */}
+      <Tabs defaultValue="dashboard" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="dashboard" className="flex items-center gap-2">
+            <BarChart3 className="w-4 h-4" />
+            Workflow Dashboard
+          </TabsTrigger>
+          <TabsTrigger value="debug-table" className="flex items-center gap-2">
+            <Database className="w-4 h-4" />
+            Debug Table
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Real-time Controls */}
-      <Card className="bg-white">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Switch
-                checked={realTimeConfig.autoRefresh}
-                onCheckedChange={(checked) => setRealTimeConfig(prev => ({ ...prev, autoRefresh: checked }))}
-              />
-              <span className="text-sm">Auto Refresh</span>
-            </div>
-            
-            <Select 
-              value={realTimeConfig.interval.toString()} 
-              onValueChange={(value) => setRealTimeConfig(prev => ({ ...prev, interval: parseInt(value) }))}
-            >
-              <SelectTrigger className="w-24">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="15">15s</SelectItem>
-                <SelectItem value="30">30s</SelectItem>
-                <SelectItem value="60">1m</SelectItem>
-                <SelectItem value="300">5m</SelectItem>
-              </SelectContent>
-            </Select>
-            
-            <div className="flex items-center gap-2 text-sm">
-              <Wifi className={`w-4 h-4 ${realTimeConfig.connectionStatus === 'connected' ? 'text-green-500' : 'text-red-500'}`} />
-              {realTimeConfig.connectionStatus}
-            </div>
-            
-            {realTimeConfig.lastUpdate && (
-              <div className="text-sm text-gray-500">
-                Last: {realTimeConfig.lastUpdate.toLocaleTimeString()}
+        {/* Workflow Dashboard Tab */}
+        <TabsContent value="dashboard">
+          <ArticleWorkflowDashboard />
+        </TabsContent>
+
+        {/* Debug Table Tab */}
+        <TabsContent value="debug-table">
+          {/* Real-time Status Header */}
+          <Card className="bg-white">
+            <CardContent className="p-6">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h1 className="text-2xl font-bold">Article Pipeline Debug</h1>
+                  <p className="text-gray-600">
+                    Last Updated: {pipelineData?.exportTimestamp ? 
+                      new Date(pipelineData.exportTimestamp).toLocaleString() : 
+                      'Never'
+                    }
+                  </p>
+                  <p className="text-gray-600">
+                    Total Articles: {pipelineData?.pipelineData?.totalArticles || 0}
+                  </p>
+                  <p className="text-gray-600">
+                    User: {pipelineData?.user?.email}
+                  </p>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <Button 
+                    onClick={handleWorkflowStatusCheck}
+                    variant="outline"
+                    className="bg-blue-600 text-white hover:bg-blue-700"
+                  >
+                    <Search className="w-4 h-4 mr-2" />
+                    Workflow Status
+                  </Button>
+                  
+                  <Button 
+                    onClick={fetchRealPipelineData}
+                    variant="outline"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    ) : (
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                    )}
+                    Refresh
+                  </Button>
+                </div>
               </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
 
-      {/* Real Pipeline Stages Table */}
-      <Card className="bg-white">
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Stage Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Current Count
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Database Table
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Field Condition
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Functions
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Last Article
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {pipelineData?.pipelineData?.stages?.map((stage, index) => (
-                  <React.Fragment key={stage.name}>
-                    <tr className={getStageRowClassName(stage, changes)}>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center">
-                          <button 
-                            onClick={() => toggleExpanded(stage.name)}
-                            className="mr-2 text-gray-400 hover:text-gray-600"
-                          >
-                            {expandedRows.has(stage.name) ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                          </button>
-                          <span className="font-medium">{stage.name}</span>
-                        </div>
-                      </td>
-                      
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center">
-                          <span className="text-lg font-semibold">{stage.articles_count}</span>
-                          {getCountChangeIndicator(stage.name, changes)}
-                        </div>
-                      </td>
-                      
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <code className="bg-gray-100 px-2 py-1 rounded text-sm">
-                          {stage.table_name}
-                        </code>
-                      </td>
-                      
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <code className="bg-blue-100 px-2 py-1 rounded text-sm">
-                          {stage.field_name}
-                        </code>
-                      </td>
-                      
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {getRealFunctionsForStage(stage.name)}
-                      </td>
-                      
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {getLastArticleTime(stage)}
-                      </td>
-                      
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {getRealStageStatus(stage)}
-                      </td>
-                      
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button 
-                          className="text-blue-600 hover:text-blue-900 mr-2"
-                          onClick={() => debugRealStage(stage)}
-                        >
-                          Debug
-                        </button>
-                        <button 
-                          className="text-green-600 hover:text-green-900"
-                          onClick={() => copyStageInfo(stage)}
-                        >
-                          Copy
-                        </button>
-                      </td>
+          {/* Real-time Controls */}
+          <Card className="bg-white">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={realTimeConfig.autoRefresh}
+                    onCheckedChange={(checked) => setRealTimeConfig(prev => ({ ...prev, autoRefresh: checked }))}
+                  />
+                  <span className="text-sm">Auto Refresh</span>
+                </div>
+                
+                <Select 
+                  value={realTimeConfig.interval.toString()} 
+                  onValueChange={(value) => setRealTimeConfig(prev => ({ ...prev, interval: parseInt(value) }))}
+                >
+                  <SelectTrigger className="w-24">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="15">15s</SelectItem>
+                    <SelectItem value="30">30s</SelectItem>
+                    <SelectItem value="60">1m</SelectItem>
+                    <SelectItem value="300">5m</SelectItem>
+                  </SelectContent>
+                </Select>
+                
+                <div className="flex items-center gap-2 text-sm">
+                  <Wifi className={`w-4 h-4 ${realTimeConfig.connectionStatus === 'connected' ? 'text-green-500' : 'text-red-500'}`} />
+                  {realTimeConfig.connectionStatus}
+                </div>
+                
+                {realTimeConfig.lastUpdate && (
+                  <div className="text-sm text-gray-500">
+                    Last: {realTimeConfig.lastUpdate.toLocaleTimeString()}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Real Pipeline Stages Table */}
+          <Card className="bg-white">
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        Stage Name
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        Current Count
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        Database Table
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        Field Condition
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        Functions
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        Last Article
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        Status
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                        Actions
+                      </th>
                     </tr>
-                    
-                    {/* Expanded Row - Show REAL Article Data */}
-                    {expandedRows.has(stage.name) && (
-                      <tr>
-                        <td colSpan="8" className="px-6 py-4 bg-gray-50">
-                          <div className="space-y-4">
-                            {/* Real Process Info */}
-                            <div>
-                              <h4 className="font-semibold mb-2">Process Flow:</h4>
-                              {getRealProcessInfo(stage.name)?.process?.map((step, idx) => (
-                                <div key={idx} className="text-sm mb-1">
-                                  {idx + 1}. {step}
-                                </div>
-                              ))}
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {pipelineData?.pipelineData?.stages?.map((stage, index) => (
+                      <React.Fragment key={stage.name}>
+                        <tr className={getStageRowClassName(stage, changes)}>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <button 
+                                onClick={() => toggleExpanded(stage.name)}
+                                className="mr-2 text-gray-400 hover:text-gray-600"
+                              >
+                                {expandedRows.has(stage.name) ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                              </button>
+                              <span className="font-medium">{stage.name}</span>
                             </div>
-                            
-                            {/* Real Articles in This Stage */}
-                            {stage.articles?.length > 0 && (
-                              <div>
-                                <h4 className="font-semibold mb-2">
-                                  Articles in Stage ({stage.articles.length}):
-                                </h4>
-                                <div className="max-h-60 overflow-y-auto">
-                                  {stage.articles.slice(0, 10).map(article => (
-                                    <div key={article.id} className="bg-white p-3 rounded border mb-2">
-                                      <div className="font-medium text-sm">{article.title}</div>
-                                      <div className="text-xs text-gray-500 mt-1">
-                                        ID: {article.id} | 
-                                        Status: {article.status} | 
-                                        Created: {new Date(article.created_at).toLocaleString()}
-                                      </div>
-                                      <div className="text-xs text-gray-500">
-                                        Workflow Stage: {article.workflow_stage} | 
-                                        Has Content: {article.has_content ? 'Yes' : 'No'}
-                                      </div>
+                          </td>
+                          
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <span className="text-lg font-semibold">{stage.articles_count}</span>
+                              {getCountChangeIndicator(stage.name, changes)}
+                            </div>
+                          </td>
+                          
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <code className="bg-gray-100 px-2 py-1 rounded text-sm">
+                              {stage.table_name}
+                            </code>
+                          </td>
+                          
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <code className="bg-blue-100 px-2 py-1 rounded text-sm">
+                              {stage.field_name}
+                            </code>
+                          </td>
+                          
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            {getRealFunctionsForStage(stage.name)}
+                          </td>
+                          
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {getLastArticleTime(stage)}
+                          </td>
+                          
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            {getRealStageStatus(stage)}
+                          </td>
+                          
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <button 
+                              className="text-blue-600 hover:text-blue-900 mr-2"
+                              onClick={() => debugRealStage(stage)}
+                            >
+                              Debug
+                            </button>
+                            <button 
+                              className="text-green-600 hover:text-green-900"
+                              onClick={() => copyStageInfo(stage)}
+                            >
+                              Copy
+                            </button>
+                          </td>
+                        </tr>
+                        
+                        {/* Expanded Row - Show REAL Article Data */}
+                        {expandedRows.has(stage.name) && (
+                          <tr>
+                            <td colSpan="8" className="px-6 py-4 bg-gray-50">
+                              <div className="space-y-4">
+                                {/* Real Process Info */}
+                                <div>
+                                  <h4 className="font-semibold mb-2">Process Flow:</h4>
+                                  {getRealProcessInfo(stage.name)?.process?.map((step, idx) => (
+                                    <div key={idx} className="text-sm mb-1">
+                                      {idx + 1}. {step}
                                     </div>
                                   ))}
                                 </div>
+                                
+                                {/* Real Articles in This Stage */}
+                                {stage.articles?.length > 0 && (
+                                  <div>
+                                    <h4 className="font-semibold mb-2">
+                                      Articles in Stage ({stage.articles.length}):
+                                    </h4>
+                                    <div className="max-h-60 overflow-y-auto">
+                                      {stage.articles.slice(0, 10).map(article => (
+                                        <div key={article.id} className="bg-white p-3 rounded border mb-2">
+                                          <div className="font-medium text-sm">{article.title}</div>
+                                          <div className="text-xs text-gray-500 mt-1">
+                                            ID: {article.id} | 
+                                            Status: {article.status} | 
+                                            Created: {new Date(article.created_at).toLocaleString()}
+                                          </div>
+                                          <div className="text-xs text-gray-500">
+                                            Workflow Stage: {article.workflow_stage} | 
+                                            Has Content: {article.has_content ? 'Yes' : 'No'}
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                                
+                                {/* Real Conditions */}
+                                <div>
+                                  <h4 className="font-semibold mb-2">Stage Conditions:</h4>
+                                  {getRealProcessInfo(stage.name)?.conditions?.map((condition, idx) => (
+                                    <div key={idx} className="text-sm text-gray-600">• {condition}</div>
+                                  ))}
+                                </div>
                               </div>
-                            )}
-                            
-                            {/* Real Conditions */}
-                            <div>
-                              <h4 className="font-semibold mb-2">Stage Conditions:</h4>
-                              {getRealProcessInfo(stage.name)?.conditions?.map((condition, idx) => (
-                                <div key={idx} className="text-sm text-gray-600">• {condition}</div>
-                              ))}
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }; 
