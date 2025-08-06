@@ -33,7 +33,7 @@ interface PublishingQueueArticle {
   id: string;
   title: string;
   content: string;
-  customer_id: string;
+  user_id: string;
   status: string;
   workflow_stage: string;
   created_at: string;
@@ -47,7 +47,6 @@ interface PublishingQueueArticle {
 interface PublishingQueueItem {
   id: string;
   article_id: string;
-  customer_id: string;
   user_id: string;
   scheduled_date: string;
   publish_method: string;
@@ -109,7 +108,7 @@ export const CompactPublishingQueue: React.FC = () => {
       const { data, error } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customerData.id)
+        .eq('user_id', user?.id)
         .or('workflow_stage.eq.publishing,workflow_stage.eq.queued_for_publishing,workflow_stage.eq.paused')
         .order('final_approval_at', { ascending: true });
 
@@ -123,7 +122,6 @@ export const CompactPublishingQueue: React.FC = () => {
       const transformedItems = (data || []).map(article => ({
         id: article.id.toString(),
         article_id: article.id.toString(),
-        customer_id: article.customer_id,
         user_id: user?.id || '',
         scheduled_date: article.scheduled_publish_date || null, // Only use scheduled_publish_date, not fallback
         publish_method: article.auto_publish_enabled ? 'auto' : 'manual',
