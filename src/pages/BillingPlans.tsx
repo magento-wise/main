@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Settings, DollarSign, Clock, Users, FileText, Plus, Edit, Trash2, User, Eye, CheckCircle, AlertCircle } from 'lucide-react';
@@ -19,6 +20,7 @@ interface BillingPlan {
   price_usd: number;
   description: string;
   scan_frequency_minutes: number;
+  scan_frequency: string;
   max_channels: number;
   max_articles_per_month: number;
   max_users: number;
@@ -36,6 +38,7 @@ interface UserPlanData {
   max_channels: number;
   max_articles_per_month: number;
   scan_frequency_minutes: number;
+  scan_frequency: string;
   current_channels: number;
   current_articles_this_month: number;
   created_at: string;
@@ -53,11 +56,21 @@ const BillingPlans = () => {
     price_usd: 0,
     description: '',
     scan_frequency_minutes: 360,
+    scan_frequency: 'Every 6 hours',
     max_channels: 5,
     max_articles_per_month: 50,
     max_users: 1,
     active: true,
   });
+
+  const scanFrequencyOptions = [
+    { label: 'Real-time', value: 'Real-time', minutes: 5 },
+    { label: 'Every 30 minutes', value: 'Every 30 minutes', minutes: 30 },
+    { label: 'Every hour', value: 'Every hour', minutes: 60 },
+    { label: 'Every 6 hours', value: 'Every 6 hours', minutes: 360 },
+    { label: 'Every 12 hours', value: 'Every 12 hours', minutes: 720 },
+    { label: 'Daily', value: 'Daily', minutes: 1440 },
+  ];
 
   useEffect(() => {
     fetchPlans();
@@ -167,6 +180,7 @@ const BillingPlans = () => {
       price_usd: 0,
       description: '',
       scan_frequency_minutes: 360,
+      scan_frequency: 'Every 6 hours',
       max_channels: 5,
       max_articles_per_month: 50,
       max_users: 1,
@@ -216,6 +230,7 @@ const BillingPlans = () => {
       price_usd: plan.price_usd,
       description: plan.description || '',
       scan_frequency_minutes: plan.scan_frequency_minutes,
+      scan_frequency: plan.scan_frequency || 'Every 6 hours',
       max_channels: plan.max_channels,
       max_articles_per_month: plan.max_articles_per_month,
       max_users: plan.max_users,
@@ -341,14 +356,29 @@ const BillingPlans = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="scan_frequency">Scan Frequency (minutes)</Label>
-                <Input
-                  id="scan_frequency"
-                  type="number"
-                  min="1"
-                  value={formData.scan_frequency_minutes}
-                  onChange={(e) => setFormData({ ...formData, scan_frequency_minutes: parseInt(e.target.value) || 360 })}
-                />
+                <Label htmlFor="scan_frequency">Scan Frequency</Label>
+                <Select
+                  value={formData.scan_frequency}
+                  onValueChange={(value) => {
+                    const option = scanFrequencyOptions.find(opt => opt.value === value);
+                    setFormData({ 
+                      ...formData, 
+                      scan_frequency: value,
+                      scan_frequency_minutes: option?.minutes || 360
+                    });
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select scan frequency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {scanFrequencyOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
@@ -461,7 +491,7 @@ const BillingPlans = () => {
                       <TableCell>
                         <div className="flex items-center">
                           <Clock className="w-4 h-4 mr-1" />
-                          {formatFrequency(plan.scan_frequency_minutes)}
+                          {plan.scan_frequency || formatFrequency(plan.scan_frequency_minutes)}
                         </div>
                       </TableCell>
                       <TableCell>
