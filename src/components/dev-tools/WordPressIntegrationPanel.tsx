@@ -254,73 +254,69 @@ const WordPressIntegrationPanel = () => {
           WordPress Integration
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Connect your WordPress site for automated publishing
+          Connect and manage your WordPress site integration
         </CardDescription>
       </CardHeader>
       
       <CardContent className="space-y-6">
         {/* Connection Status */}
-        <div className="flex items-center justify-between p-4 rounded-lg bg-gray-700/30 border border-gray-600">
+        <div className="flex items-center justify-between p-4 bg-gray-700/50 rounded-lg border border-gray-600">
           <div className="flex items-center space-x-3">
             {credentials.status === 'connected' ? (
               <CheckCircle className="w-5 h-5 text-green-400" />
             ) : (
-              <AlertCircle className="w-5 h-5 text-yellow-400" />
+              <AlertCircle className="w-5 h-5 text-orange-400" />
             )}
             <div>
-              <p className="text-white font-medium">
-                {credentials.status === 'connected' ? 'Connected' : 'Not Connected'}
-              </p>
-              <p className="text-gray-300 text-sm">
-                {credentials.status === 'connected' 
-                  ? credentials.wordpress_url 
-                  : 'Connect your WordPress site to enable publishing'
-                }
+              <h3 className="font-semibold text-white">Connection Status</h3>
+              <p className="text-sm text-gray-300">
+                {credentials.status === 'connected' ? 'Connected to WordPress' : 'Not connected'}
               </p>
             </div>
           </div>
-          
-          <Badge variant={credentials.status === 'connected' ? "default" : "secondary"}>
-            {credentials.status === 'connected' ? 'Active' : 'Inactive'}
+          <Badge variant={credentials.status === 'connected' ? 'default' : 'secondary'}>
+            {credentials.status === 'connected' ? 'Connected' : 'Disconnected'}
           </Badge>
         </div>
 
-        {/* Connection Form */}
+        {/* Credentials Form */}
         <div className="space-y-4">
+          <h3 className="text-lg font-semibold text-white">WordPress Credentials</h3>
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="wp-url" className="text-white">WordPress URL</Label>
+              <Label htmlFor="wpUrl" className="text-white">WordPress URL</Label>
               <Input
-                id="wp-url"
+                id="wpUrl"
                 type="url"
                 placeholder="https://your-site.com"
                 value={credentials.wordpress_url}
-                onChange={(e) => setCredentials(prev => ({ ...prev, wordpress_url: e.target.value }))}
+                onChange={(e) => setCredentials({...credentials, wordpress_url: e.target.value})}
                 className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
               />
             </div>
             
             <div>
-              <Label htmlFor="wp-username" className="text-white">Username</Label>
+              <Label htmlFor="wpUsername" className="text-white">Username</Label>
               <Input
-                id="wp-username"
+                id="wpUsername"
                 type="text"
                 placeholder="admin"
                 value={credentials.wordpress_username}
-                onChange={(e) => setCredentials(prev => ({ ...prev, wordpress_username: e.target.value }))}
+                onChange={(e) => setCredentials({...credentials, wordpress_username: e.target.value})}
                 className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
               />
             </div>
           </div>
 
           <div>
-            <Label htmlFor="wp-password" className="text-white">Password</Label>
+            <Label htmlFor="wpPassword" className="text-white">Password</Label>
             <Input
-              id="wp-password"
+              id="wpPassword"
               type="password"
               placeholder="Your WordPress password"
               value={credentials.wordpress_password}
-              onChange={(e) => setCredentials(prev => ({ ...prev, wordpress_password: e.target.value }))}
+              onChange={(e) => setCredentials({...credentials, wordpress_password: e.target.value})}
               className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
             />
           </div>
@@ -338,12 +334,12 @@ const WordPressIntegrationPanel = () => {
                 </>
               ) : (
                 <>
-                  <Globe className="w-4 h-4 mr-2" />
+                  <Rocket className="w-4 h-4 mr-2" />
                   Connect
                 </>
               )}
             </Button>
-
+            
             {credentials.status === 'connected' && (
               <Button
                 onClick={handleDisconnect}
@@ -358,31 +354,18 @@ const WordPressIntegrationPanel = () => {
 
         <Separator className="bg-gray-600" />
 
-        {/* Publishing Form */}
+        {/* Content Publishing */}
         {credentials.status === 'connected' && (
           <div className="space-y-4">
-            <div className="flex items-center space-x-2">
-              <Rocket className="w-5 h-5 text-green-400" />
-              <h3 className="text-white font-medium">Publish Content</h3>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger>
-                    <HelpCircle className="w-4 h-4 text-gray-400" />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p className="text-sm">Publish content directly to your WordPress site</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-
+            <h3 className="text-lg font-semibold text-white">Test Content Publishing</h3>
+            
             <div className="space-y-4">
               <div>
-                <Label htmlFor="post-title" className="text-white">Post Title</Label>
+                <Label htmlFor="postTitle" className="text-white">Post Title</Label>
                 <Input
-                  id="post-title"
+                  id="postTitle"
                   type="text"
-                  placeholder="Enter post title"
+                  placeholder="Test Post Title"
                   value={postTitle}
                   onChange={(e) => setPostTitle(e.target.value)}
                   className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
@@ -390,22 +373,21 @@ const WordPressIntegrationPanel = () => {
               </div>
 
               <div>
-                <Label htmlFor="post-content" className="text-white">Post Content</Label>
+                <Label htmlFor="postContent" className="text-white">Post Content</Label>
                 <Textarea
-                  id="post-content"
+                  id="postContent"
                   placeholder="Enter your post content here..."
                   value={postContent}
                   onChange={(e) => setPostContent(e.target.value)}
-                  className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
-                  rows={6}
+                  className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500 min-h-[100px]"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="post-tags" className="text-white">Tags (comma separated)</Label>
+                  <Label htmlFor="postTags" className="text-white">Tags (comma separated)</Label>
                   <Input
-                    id="post-tags"
+                    id="postTags"
                     type="text"
                     placeholder="tag1, tag2, tag3"
                     value={postTags}
@@ -413,11 +395,11 @@ const WordPressIntegrationPanel = () => {
                     className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
                   />
                 </div>
-
+                
                 <div>
-                  <Label htmlFor="post-category" className="text-white">Category</Label>
+                  <Label htmlFor="postCategory" className="text-white">Category</Label>
                   <Input
-                    id="post-category"
+                    id="postCategory"
                     type="text"
                     placeholder="Uncategorized"
                     value={postCategory}
@@ -429,8 +411,8 @@ const WordPressIntegrationPanel = () => {
 
               <Button
                 onClick={handlePublish}
-                disabled={isPublishing}
-                className="w-full bg-green-600 hover:bg-green-700 text-white"
+                disabled={isPublishing || !postTitle || !postContent}
+                className="bg-green-600 hover:bg-green-700 text-white"
               >
                 {isPublishing ? (
                   <>
@@ -440,13 +422,29 @@ const WordPressIntegrationPanel = () => {
                 ) : (
                   <>
                     <Rocket className="w-4 h-4 mr-2" />
-                    Publish to WordPress
+                    Publish Test Post
                   </>
                 )}
               </Button>
             </div>
           </div>
         )}
+
+        {/* Help Section */}
+        <div className="bg-blue-900/20 border-blue-700/30 rounded-lg p-4">
+          <div className="flex items-start space-x-3">
+            <HelpCircle className="w-5 h-5 text-blue-400 mt-0.5" />
+            <div>
+              <h4 className="font-semibold text-blue-300 mb-2">Need Help?</h4>
+              <ul className="text-sm text-blue-200 space-y-1">
+                <li>• Make sure your WordPress site has Basic Auth plugin installed</li>
+                <li>• Verify your WordPress credentials are correct</li>
+                <li>• Check that your WordPress site is accessible</li>
+                <li>• Ensure your user has publishing permissions</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

@@ -7,7 +7,7 @@ import { toast } from '@/hooks/use-toast';
 export interface ArticleBanner {
   id?: string;
   article_id: string;
-  customer_id: string;
+  user_id: string;
   banner_url?: string;
   banner_prompt?: string;
   ai_service_used?: string;
@@ -46,8 +46,9 @@ export const useArticleBanners = () => {
       // Verify the article belongs to this user before creating banner
       const { data: articleData, error: articleError } = await supabase
         .from('articles')
-        .select('id, customer_id, title')
+        .select('id, user_id, title')
         .eq('id', articleId)
+        .eq('user_id', user.id)
         .single();
 
       if (articleError || !articleData) {
@@ -57,7 +58,7 @@ export const useArticleBanners = () => {
       const bannerRecord = {
         ...bannerData,
         article_id: articleId,
-        customer_id: articleData.customer_id
+        user_id: user.id
       };
 
       // Check if banner already exists for this article
@@ -65,7 +66,7 @@ export const useArticleBanners = () => {
         .from('article_banners')
         .select('id')
         .eq('article_id', articleId)
-        .eq('customer_id', articleData.customer_id)
+        .eq('user_id', user.id)
         .maybeSingle();
 
       let result;
@@ -112,7 +113,7 @@ export const useArticleBanners = () => {
         .from('article_banners')
         .update(updates)
         .eq('id', bannerId)
-        .eq('customer_id', (await supabase.from('customers').select('id').eq('user_id', user?.id).single()).data?.id)
+        .eq('user_id', user?.id)
         .select()
         .single();
 
@@ -136,15 +137,6 @@ export const useArticleBanners = () => {
     if (!user || !articleId) return null;
 
     try {
-      // Get customer ID first
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-      
-      if (!customer) return null;
-
       const { data, error } = await supabase
         .from('article_banners')
         .select(`
@@ -155,7 +147,7 @@ export const useArticleBanners = () => {
           )
         `)
         .eq('article_id', articleId)
-        .eq('customer_id', customer.id)
+        .eq('user_id', user.id)
         .maybeSingle();
 
       if (error) throw error;
@@ -171,15 +163,6 @@ export const useArticleBanners = () => {
     if (!user) return [];
 
     try {
-      // Get customer ID first
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-      
-      if (!customer) return [];
-
       const { data, error } = await supabase
         .from('article_banners')
         .select(`
@@ -190,7 +173,7 @@ export const useArticleBanners = () => {
             status
           )
         `)
-        .eq('customer_id', customer.id)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -206,20 +189,11 @@ export const useArticleBanners = () => {
     if (!user || !articleId) return false;
 
     try {
-      // Get customer ID first
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-      
-      if (!customer) return false;
-
       const { data, error } = await supabase
         .from('article_banners')
         .select('id')
         .eq('article_id', articleId)
-        .eq('customer_id', customer.id)
+        .eq('user_id', user.id)
         .eq('generation_status', 'completed')
         .maybeSingle();
 

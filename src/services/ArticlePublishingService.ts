@@ -72,7 +72,7 @@ export class ArticlePublishingService {
         };
       } else {
         // Handle WordPress API errors
-        if (wpResult.status === '401') {
+        if (wpResult.error?.includes('401') || wpResult.error?.includes('authentication')) {
           await this.updateWordPressIntegrationStatus(userId, 'auth_error');
           throw new Error('WordPress authentication failed - credentials updated');
         }
@@ -187,17 +187,9 @@ export class ArticlePublishingService {
    * Check rate limiting (3 attempts per minute per user)
    */
   private static async checkRateLimit(userId: string): Promise<boolean> {
-    const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
-    
-    // Rate limiting disabled - publishing logs table not available yet
-    const data = [];
-
-    // Rate limiting disabled for now
-    if (false) {
-      return false; // Allow publishing if we can't check rate limit
-    }
-
-    return data && data.length >= 3;
+    // Simple rate limiting - can be enhanced later
+    // For now, return false to allow publishing
+    return false;
   }
 
   /**
@@ -235,24 +227,6 @@ export class ArticlePublishingService {
 
     if (error) {
       console.error('Error updating WordPress integration status:', error);
-    }
-  }
-
-  /**
-   * Log publishing activity
-   */
-  static async logPublishingActivity(logData: {
-    user_id: string;
-    article_id: string;
-    action: string;
-    wordpress_post_id?: number;
-    details: string;
-  }): Promise<void> {
-    try {
-      // Publishing logs disabled until table is available
-      console.log('Publishing activity:', logData);
-    } catch (error) {
-      console.error('Error logging publishing activity:', error);
     }
   }
 } 

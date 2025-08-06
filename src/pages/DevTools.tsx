@@ -18,6 +18,8 @@ import { ProcessingDiagnostics } from '@/components/dev-tools/ProcessingDiagnost
 import { ThumbnailManager } from '@/components/thumbnail/ThumbnailManager';
 import { SupabaseStatus } from '@/components/dev-tools/SupabaseStatus';
 import { ManualArticleGenerator } from '@/components/dev-tools/ManualArticleGenerator';
+import { YouTubeApiKeyDiagnostic } from '@/components/debug/YouTubeApiKeyDiagnostic';
+import { AccessDiagnostic } from '@/components/debug/AccessDiagnostic';
 
 interface ConnectionResult {
   success: boolean;
@@ -230,6 +232,12 @@ const DevTools = () => {
 
           {/* Thumbnail Manager */}
           <ThumbnailManager />
+
+          {/* NEW: YouTube API Key Diagnostic */}
+          <YouTubeApiKeyDiagnostic />
+
+          {/* NEW: Access Diagnostic */}
+          <AccessDiagnostic />
 
           {/* WordPress Simple Connection Test */}
           <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">
