@@ -340,7 +340,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
            {/* Content Grid */}
            {!isLoading && previews.length > 0 && (
              <div className="w-full">
-               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-6">
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5 4xl:grid-cols-6 5xl:grid-cols-7 gap-4">
               {previews.map((preview) => {
                 const isProcessing = processingIds.has(preview.id);
                 const isCompleted = completedIds.has(preview.id);
