@@ -5,8 +5,7 @@
 UPDATE articles 
 SET 
   status = 'generating',
-  workflow_stage = 'generating_content',
-  updated_at = NOW()
+  workflow_stage = 'generating_content'
 WHERE status = 'generating' 
   AND workflow_stage = 'queued_for_generation'
   AND full_article_generated_at IS NULL;
@@ -39,8 +38,7 @@ SELECT
   COUNT(*) as count
 FROM articles 
 WHERE status = 'generating' 
-  AND workflow_stage = 'generating_content'
-  AND updated_at >= NOW() - INTERVAL '5 minutes';
+  AND workflow_stage = 'generating_content';
 
 -- Step 4: Show specific fixed articles
 SELECT 
@@ -52,5 +50,4 @@ SELECT
 FROM articles 
 WHERE status = 'generating' 
   AND workflow_stage = 'generating_content'
-  AND updated_at >= NOW() - INTERVAL '5 minutes'
-ORDER BY updated_at DESC; 
+ORDER BY created_at DESC; 

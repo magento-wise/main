@@ -17,7 +17,6 @@ SELECT
   status,
   workflow_stage,
   created_at,
-  updated_at,
   CASE 
     WHEN status = 'generating' AND workflow_stage = 'generating_content' THEN 'FIXED'
     WHEN status = 'generating' AND workflow_stage = 'queued_for_generation' THEN 'STILL STUCK'
@@ -42,7 +41,7 @@ WHERE id IN (
   '6eec77c8-7926-4ba5-9584-b50e507f15c6',
   'b1cbb6d0-59a6-4a2a-95d8-add6bfba0628'
 )
-ORDER BY updated_at DESC;
+ORDER BY created_at DESC;
 
 -- Check processing events
 SELECT 
