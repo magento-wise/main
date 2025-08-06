@@ -1566,6 +1566,8 @@ const AuthorityDashboard = () => {
                               target.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
                             }
                           }} />
+                                {/* Gray-black gradient overlay on 50% of height for YouTube thumbnails */}
+                                {!item.featured_image_url && <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-900/40 to-black/80"></div>}
                                 {/* Banner indicator for stages with banner */}
                                  {activeStage === 'awaiting_final_approval' && item.featured_image_url && <div className="absolute top-2 right-2">
                                     <Button

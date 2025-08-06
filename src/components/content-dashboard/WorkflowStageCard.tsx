@@ -209,6 +209,8 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                              e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
                            }}
                          />
+                         {/* Gray-black gradient overlay on 50% of height */}
+                         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-900/40 to-black/80 rounded-lg"></div>
                          <div className="absolute inset-0 bg-black/20 rounded-lg flex items-center justify-center">
                            <div className="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">
                              Banner Generating...

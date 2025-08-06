@@ -397,6 +397,8 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                                   e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`;
                                 }}
                               />
+                              {/* Gray-black gradient overlay on 50% of height */}
+                              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-900/40 to-black/80 rounded-lg"></div>
                               <button
                                 onClick={() => window.open(`https://www.youtube.com/watch?v=${preview.video_id}`, '_blank')}
                                 className="absolute top-2 right-2 bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1 rounded-full transition-colors duration-200 cursor-pointer flex items-center gap-1"
