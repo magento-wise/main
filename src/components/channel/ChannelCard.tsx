@@ -1231,13 +1231,35 @@ const ChannelCard = ({
         supabase
       } = await import('@/integrations/supabase/client');
       const {
-        error
-      } = await supabase.from('youtube_channels').delete().eq('id', channel.id);
+        useAuth
+      } = await import('@/hooks/useAuth');
+      
+      // Get current user
+      const { user } = useAuth();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
+      // Use the new complete removal function
+      const { data: removalResult, error } = await supabase.rpc('remove_channel_complete', {
+        p_user_id: user.id,
+        p_channel_id: channel.channel_id,
+        p_channel_name: channel.channel_name,
+        p_channel_url: channel.channel_url
+      });
+
       if (error) throw error;
+
+      // Show success message with cleanup details
+      const cleanupResult = removalResult?.cleanup_result;
+      const previewsDeleted = cleanupResult?.previews_deleted || 0;
+      const articlesDeleted = cleanupResult?.articles_deleted || 0;
+      const videosDeleted = cleanupResult?.videos_deleted || 0;
+
       onRemove(channel.id);
       toast({
         title: "Channel removed",
-        description: "Channel has been removed from your content sources"
+        description: `${channel.channel_name} removed and tracked. ${previewsDeleted} previews, ${articlesDeleted} articles, and ${videosDeleted} videos cleaned up.`
       });
     } catch (error: any) {
       console.error('Error removing channel:', error);

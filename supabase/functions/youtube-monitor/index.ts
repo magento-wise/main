@@ -657,12 +657,11 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
   console.log(`🔍 Parameters: customerId=${customerId}, userId=${userId}, manual=${manual}, forceLatest=${forceLatest}`)
 
   try {
-    // Get all active channels for the customer
+    // Get all active channels for the customer (excluding removed channels)
     const { data: channels, error: channelsError } = await supabase
-      .from('youtube_channels')
-      .select('*')
-      .eq('user_id', customerId)
-      .eq('active_status', true)
+      .rpc('get_active_channels_excluding_removed', {
+        p_user_id: userId
+      })
 
     if (channelsError) {
       console.error('❌ Error fetching channels:', channelsError)

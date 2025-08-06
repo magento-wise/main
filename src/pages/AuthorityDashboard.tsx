@@ -561,7 +561,7 @@ const AuthorityDashboard = () => {
     }
   };
 
-  // Enhanced channel removal with selective article cleanup
+  // Enhanced channel removal with removed channels tracking
   const handleRemoveChannel = async (channelName: string) => {
     if (!channelName) {
       toast({
@@ -577,39 +577,32 @@ const AuthorityDashboard = () => {
       const {
         data: channels,
         error: findError
-              } = await supabase.from('youtube_channels').select('id, channel_name').eq('channel_name', channelName).eq('user_id', customerId);
+      } = await supabase.from('youtube_channels').select('id, channel_id, channel_name, channel_url').eq('channel_name', channelName).eq('user_id', customerId);
       if (findError) throw findError;
       if (!channels || channels.length === 0) {
         throw new Error(`Channel "${channelName}" not found in your account`);
       }
-      const channelId = channels[0].id;
+      const channel = channels[0];
 
-      // Step 2: Count and remove ONLY "Awaiting Review" articles from this channel
-      const {
-        data: awaitingReviewArticles,
-        error: countError
-      } = await supabase.from('article_previews').select('id').eq('status', 'pending').eq('user_id', user?.id);
-      if (countError) throw countError;
-      const awaitingReviewCount = awaitingReviewArticles?.length || 0;
+      // Step 2: Use the new complete removal function
+      const { data: removalResult, error: removalError } = await supabase.rpc('remove_channel_complete', {
+        p_user_id: user?.id,
+        p_channel_id: channel.channel_id,
+        p_channel_name: channel.channel_name,
+        p_channel_url: channel.channel_url
+      });
 
-      // Step 3: Remove only "Awaiting Review" articles from this channel
-      if (awaitingReviewCount > 0) {
-        const {
-          error: deleteArticlesError
-        } = await supabase.from('article_previews').delete().eq('status', 'pending').eq('user_id', user?.id);
-        if (deleteArticlesError) throw deleteArticlesError;
-      }
+      if (removalError) throw removalError;
 
-      // Step 4: Remove the channel from monitoring
-      const {
-        error: deleteChannelError
-      } = await supabase.from('youtube_channels').delete().eq('id', channelId);
-      if (deleteChannelError) throw deleteChannelError;
+      // Step 3: Show success message with cleanup details
+      const cleanupResult = removalResult?.cleanup_result;
+      const previewsDeleted = cleanupResult?.previews_deleted || 0;
+      const articlesDeleted = cleanupResult?.articles_deleted || 0;
+      const videosDeleted = cleanupResult?.videos_deleted || 0;
 
-      // Step 5: Show success message with details
       toast({
         title: "Channel removed successfully",
-        description: `${channelName} removed. ${awaitingReviewCount} pending articles cleared. Approved articles will continue processing.`
+        description: `${channelName} removed and tracked. ${previewsDeleted} previews, ${articlesDeleted} articles, and ${videosDeleted} videos cleaned up.`
       });
 
       // Real-time subscriptions will handle data updates automatically
