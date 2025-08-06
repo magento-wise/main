@@ -436,6 +436,9 @@ const ChannelCard = ({
     if (processingStatus && processingStatus.lastRange !== getTimeRangeLabel(newTimeRange)) {
       setProcessingStatus(null);
     }
+    
+    // Recalculate estimated video count for the new time range
+    estimateVideoCount();
   };
 
   const getTimeRangeLabel = (range: string) => {
