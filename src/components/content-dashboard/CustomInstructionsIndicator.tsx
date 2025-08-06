@@ -34,7 +34,6 @@ const CustomInstructionsIndicator: React.FC<CustomInstructionsIndicatorProps> = 
           .from('user_prompt_overrides')
           .select('id')
           .eq('user_id', userId)
-          .eq('customer_id', customerId)
           .eq('prompt_type', 'content_generation')
           .eq('is_active', true)
           .eq('metadata->>article_id', articleId)
