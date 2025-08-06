@@ -89,22 +89,40 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         throw new Error('User not authenticated');
       }
       
-      // Fetch data from all relevant tables
+      console.log('🔍 Fetching data for user:', currentUser.id);
+      
+      // Fetch data with proper user filtering and simplified queries
       const [
         { data: articlePreviews, error: previewsError },
-        { data: articles, error: articlesError },
-        { data: customers, error: customersError }
+        { data: articles, error: articlesError }
       ] = await Promise.all([
-        supabase.from('article_previews').select('*').order('created_at', { ascending: false }),
-        supabase.from('articles').select('*').order('created_at', { ascending: false }),
-        supabase.from('customers').select('*').order('created_at', { ascending: false })
+        supabase
+          .from('article_previews')
+          .select('id, suggested_title, status, created_at, user_id')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('articles')
+          .select('id, title, workflow_stage, status, created_at, user_id')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false })
       ]);
       
-      if (previewsError) throw new Error(`Error fetching previews: ${previewsError.message}`);
-      if (articlesError) throw new Error(`Error fetching articles: ${articlesError.message}`);
-      if (customersError) throw new Error(`Error fetching customers: ${customersError.message}`);
+      if (previewsError) {
+        console.error('❌ Error fetching previews:', previewsError);
+        throw new Error(`Error fetching previews: ${previewsError.message}`);
+      }
+      if (articlesError) {
+        console.error('❌ Error fetching articles:', articlesError);
+        throw new Error(`Error fetching articles: ${articlesError.message}`);
+      }
       
-      // Process data into pipeline stages
+      console.log('✅ Data fetched successfully:', {
+        previews: articlePreviews?.length || 0,
+        articles: articles?.length || 0
+      });
+      
+      // Process data into pipeline stages with fallback approach
       const stages: StageData[] = [
         {
           name: 'New Suggestions',
@@ -198,6 +216,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         connectionStatus: 'connected'
       }));
       
+      console.log('✅ Real pipeline data fetched:', {
+        totalArticles: currentData.pipelineData.totalArticles,
+        stages: currentData.pipelineData.stages.map(s => ({ name: s.name, count: s.articles_count }))
+      });
+      
     } catch (error) {
       console.error('❌ Error fetching pipeline data:', error);
       setError(error instanceof Error ? error.message : 'Unknown error occurred');
@@ -208,11 +231,6 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-      
-      console.log('✅ Real pipeline data fetched:', {
-        totalArticles: currentData.pipelineData.totalArticles,
-        stages: currentData.pipelineData.stages.map(s => ({ name: s.name, count: s.articles_count }))
-      });
   }, [pipelineData]);
 
   // Detect real changes between snapshots
@@ -412,6 +430,45 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     navigator.clipboard.writeText(info);
   };
 
+  // Debug function to analyze table structure
+  const debugTableStructure = async () => {
+    try {
+      console.log('🔍 Debugging table structure...');
+      const { supabase } = await import('@/integrations/supabase/client');
+      
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) {
+        throw new Error('User not authenticated');
+      }
+      
+      // Check table structure and data
+      const [
+        { data: previewsCount, error: previewsError },
+        { data: articlesCount, error: articlesError },
+        { data: userArticles, error: userArticlesError }
+      ] = await Promise.all([
+        supabase.from('article_previews').select('*', { count: 'exact', head: true }),
+        supabase.from('articles').select('*', { count: 'exact', head: true }),
+        supabase.from('articles').select('id, user_id').eq('user_id', currentUser.id)
+      ]);
+      
+      console.log('📊 Table structure analysis:', {
+        totalPreviews: previewsCount?.length || 0,
+        totalArticles: articlesCount?.length || 0,
+        userArticles: userArticles?.length || 0,
+        previewsError: previewsError?.message,
+        articlesError: articlesError?.message,
+        userArticlesError: userArticlesError?.message
+      });
+      
+      alert(`Table Analysis Complete!\nTotal Previews: ${previewsCount?.length || 0}\nTotal Articles: ${articlesCount?.length || 0}\nUser Articles: ${userArticles?.length || 0}`);
+      
+    } catch (error) {
+      console.error('❌ Table structure debug failed:', error);
+      alert(`Debug failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  };
+
   // Workflow status check
   const handleWorkflowStatusCheck = async () => {
     try {
@@ -576,6 +633,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                 </div>
                 
                 <div className="flex items-center gap-2">
+                  <Button 
+                    onClick={debugTableStructure}
+                    variant="outline"
+                    className="bg-yellow-600 text-white hover:bg-yellow-700"
+                  >
+                    <Database className="w-4 h-4 mr-2" />
+                    Debug Tables
+                  </Button>
+                  
                   <Button 
                     onClick={handleWorkflowStatusCheck}
                     variant="outline"
