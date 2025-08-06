@@ -75,7 +75,7 @@ const Dashboard = () => {
     articlesThisMonth: 0,
     keywordsRanking: 0
   });
-  const [customerId, setCustomerId] = useState<string>('');
+  const [userId, setUserId] = useState<string>('');
   const [authorityLevel, setAuthorityLevel] = useState(0);
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
@@ -95,7 +95,7 @@ const Dashboard = () => {
             .single();
           
           if (customer) {
-            setCustomerId(customer.id);
+            setUserId(user.id);
             setUserName(customer.full_name || user.email?.split('@')[0] || 'User');
             
             // Check if user has completed setup (YouTube channels OR strategy OR articles/previews)
