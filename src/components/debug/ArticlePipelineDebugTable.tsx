@@ -1539,7 +1539,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent className="bg-slate-700 border-slate-600">
                   {isLoadingUsers ? (
-                    <SelectItem value="" disabled>
+                    <SelectItem value="loading" disabled>
                       <div className="flex items-center gap-2">
                         <Loader2 className="w-4 h-4 animate-spin" />
                         Loading users...
