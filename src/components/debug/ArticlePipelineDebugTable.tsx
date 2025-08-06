@@ -1551,26 +1551,20 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                       <div className="flex flex-col items-center gap-2">
                         <div className="flex items-center gap-2">
                           <Icon className={`w-4 h-4 ${stage.color}`} />
-                          <div className="text-white font-medium text-center">
-                            {stage.name.split(' ').map((word, index) => (
-                              <div key={index} className="leading-tight">
-                                {word}
-                              </div>
-                            ))}
+                          <div className="text-white font-medium text-center leading-tight">
+                            {stage.name}
                           </div>
                         </div>
-                        <Badge className={`${stage.bgColor} ${stage.color} border-0`}>
-                          {articles.length}
-                        </Badge>
+                        <div className="flex items-center justify-center mt-1">
+                          <Badge className={`${stage.bgColor} ${stage.color} border-0`}>
+                            {articles.length}
+                          </Badge>
+                        </div>
                         <div className="text-white font-mono text-xs">
                           {stage.table_name} Table
                         </div>
-                        <div className="text-white font-mono text-xs text-center">
-                          {stage.field_name.split(' = ').map((part, index) => (
-                            <div key={index} className="leading-tight">
-                              {part}
-                            </div>
-                          ))}
+                        <div className="text-white font-mono text-xs text-center leading-tight">
+                          {stage.field_name}
                         </div>
                         {/* Debug: Show actual workflow_stage values */}
                         {stage.name === 'Queued for Generation' && (
