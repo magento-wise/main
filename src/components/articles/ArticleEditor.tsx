@@ -49,7 +49,7 @@ interface Article {
   video_url?: string;
   // Banner info comes from banner relationship
   featured_image_url?: string;
-  customer_id: string;
+  user_id: string;
 }
 
 interface ArticleEditorProps {
@@ -57,7 +57,7 @@ interface ArticleEditorProps {
   onSave?: (article: Article) => void;
   onCancel?: () => void;
   mode?: 'create' | 'edit' | 'preview';
-  customerId: string;
+  userId: string;
 }
 
 const ArticleEditor: React.FC<ArticleEditorProps> = ({
@@ -65,7 +65,7 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
   onSave,
   onCancel,
   mode = 'edit',
-  customerId
+  userId
 }) => {
   const [formData, setFormData] = useState({
     title: article?.title || '',
@@ -129,7 +129,7 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
         const { data, error } = await supabase
           .from('articles')
           .insert({
-            customer_id: customerId,
+            user_id: userId,
             title: formData.title,
             content: formData.content,
             excerpt: formData.excerpt,

@@ -96,22 +96,11 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
       console.log('Authenticated user:', user.email);
 
-      // Get customer_id first, then query youtube_channels
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError || !customer) {
-        throw new Error('Customer not found for user');
-      }
-
-      // Get user's YouTube channels using customer_id
+      // Get user's YouTube channels directly using user_id
       const channelsResult = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
       
       const { data: channels, error: channelsError } = channelsResult;
@@ -428,7 +417,7 @@ Make the content valuable, engaging, and actionable for readers.`;
         const { data: articleData, error: articleError } = await supabase
           .from('articles')
           .insert({
-            customer_id: customer.id,
+            user_id: userId,
             title: title,
             excerpt: excerpt,
             content: articleContent,

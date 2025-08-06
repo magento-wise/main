@@ -27,7 +27,7 @@ interface Article {
   content: string;
   excerpt: string;
   status: string;
-  customer_id: string;
+  user_id: string;
   created_at: string;
   published_at?: string;
   wordpress_post_id?: number;
@@ -58,12 +58,12 @@ interface PublishingItem {
 }
 
 interface EnhancedPublishingWorkflowProps {
-  customerId: string;
+  userId: string;
   onRefresh?: () => void;
 }
 
 const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({ 
-  customerId, 
+  userId, 
   onRefresh 
 }) => {
   const { user } = useAuth();
@@ -102,7 +102,7 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
             wordpress_post_id
           )
         `)
-        .eq('customer_id', customerId)
+        .eq('user_id', userId)
         .in('status', ['pending', 'processing', 'banner_generating'])
         .order('priority', { ascending: true })
         .order('created_at', { ascending: true });
