@@ -73,6 +73,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [currentTime, setCurrentTime] = useState(new Date()); // For live timer updates
   const [isTriggeringYouTube, setIsTriggeringYouTube] = useState(false); // For YouTube monitoring trigger
   const [showAllArticles, setShowAllArticles] = useState(false); // New state for showing all articles
+  const [cronJobsData, setCronJobsData] = useState<Record<string, any[]>>({}); // Real cron jobs data
   
   // Check if there are any issues that require showing the triggers row
   const hasPipelineIssues = () => {
@@ -688,7 +689,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
   useEffect(() => {
     fetchAllArticles();
-    const interval = setInterval(fetchAllArticles, 60000); // Update every 1 minute
+    fetchCronJobsData(); // Fetch real cron jobs data
+    const interval = setInterval(() => {
+      fetchAllArticles();
+      fetchCronJobsData(); // Refresh cron jobs data
+    }, 60000); // Update every 1 minute
     return () => clearInterval(interval);
   }, [user?.id]);
 
@@ -1025,7 +1030,31 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   };
 
   // New function to get cron job information for each stage
+  // Function to fetch real cron job data from database
+  const fetchCronJobsData = async () => {
+    if (!user?.id) return;
+
+    try {
+      // For now, we'll use a fallback approach since cron_jobs table doesn't exist
+      // In the future, this can be connected to a real cron jobs table
+      console.log('ℹ️ Cron jobs table not available - using fallback data');
+      
+      // Set empty data to indicate no real cron jobs are configured
+      setCronJobsData({});
+    } catch (error) {
+      console.error('Error fetching cron jobs data:', error);
+    }
+  };
+
   const getStageCronInfo = (stageName: string) => {
+    const realJobs = cronJobsData[stageName] || [];
+    
+    // If we have real data, use it
+    if (realJobs.length > 0) {
+      return { jobs: realJobs };
+    }
+    
+    // Fallback to mock data if no real data available
     const now = new Date();
     
     switch (stageName) {
@@ -1035,9 +1064,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             {
               name: 'youtube-monitoring-schedule',
               schedule: '0 */6 * * *',
-              status: 'active',
-              lastRun: new Date(now.getTime() - 2 * 60 * 60 * 1000), // 2 hours ago
-              nextRun: new Date(now.getTime() + 4 * 60 * 60 * 1000)  // 4 hours from now
+              status: 'inactive', // Mark as inactive since no real data
+              lastRun: null,
+              nextRun: null,
+              error_count: 0,
+              success_count: 0
             }
           ]
         };
@@ -1047,16 +1078,20 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             {
               name: 'process-queued-articles-schedule',
               schedule: '*/5 * * * *',
-              status: 'active',
-              lastRun: new Date(now.getTime() - 2 * 60 * 1000), // 2 minutes ago
-              nextRun: new Date(now.getTime() + 3 * 60 * 1000)  // 3 minutes from now
+              status: 'inactive',
+              lastRun: null,
+              nextRun: null,
+              error_count: 0,
+              success_count: 0
             },
             {
               name: 'auto-fix-stuck-articles',
               schedule: '*/15 * * * *',
-              status: 'active',
-              lastRun: new Date(now.getTime() - 10 * 60 * 1000), // 10 minutes ago
-              nextRun: new Date(now.getTime() + 5 * 60 * 1000)  // 5 minutes from now
+              status: 'inactive',
+              lastRun: null,
+              nextRun: null,
+              error_count: 0,
+              success_count: 0
             }
           ]
         };
@@ -1066,9 +1101,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             {
               name: 'refresh-stuck-articles-backup',
               schedule: '*/10 * * * *',
-              status: 'active',
-              lastRun: new Date(now.getTime() - 5 * 60 * 1000), // 5 minutes ago
-              nextRun: new Date(now.getTime() + 5 * 60 * 1000)  // 5 minutes from now
+              status: 'inactive',
+              lastRun: null,
+              nextRun: null,
+              error_count: 0,
+              success_count: 0
             }
           ]
         };
@@ -1078,9 +1115,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             {
               name: 'auto-fix-stuck-articles',
               schedule: '*/15 * * * *',
-              status: 'active',
-              lastRun: new Date(now.getTime() - 10 * 60 * 1000), // 10 minutes ago
-              nextRun: new Date(now.getTime() + 5 * 60 * 1000)  // 5 minutes from now
+              status: 'inactive',
+              lastRun: null,
+              nextRun: null,
+              error_count: 0,
+              success_count: 0
             }
           ]
         };
@@ -1090,9 +1129,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             {
               name: 'auto-banner-generation',
               schedule: '*/10 * * * *',
-              status: 'active',
-              lastRun: new Date(now.getTime() - 3 * 60 * 1000), // 3 minutes ago
-              nextRun: new Date(now.getTime() + 7 * 60 * 1000)  // 7 minutes from now
+              status: 'inactive',
+              lastRun: null,
+              nextRun: null,
+              error_count: 0,
+              success_count: 0
             }
           ]
         };
@@ -1102,9 +1143,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             {
               name: 'smart-publishing-scheduler',
               schedule: '*/30 * * * *',
-              status: 'active',
-              lastRun: new Date(now.getTime() - 15 * 60 * 1000), // 15 minutes ago
-              nextRun: new Date(now.getTime() + 15 * 60 * 1000)  // 15 minutes from now
+              status: 'inactive',
+              lastRun: null,
+              nextRun: null,
+              error_count: 0,
+              success_count: 0
             }
           ]
         };
@@ -1766,46 +1809,55 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                   <div className="font-medium">{job.name}</div>
                                   <div className="text-xs opacity-75">Schedule: {job.schedule}</div>
                                   <div className="text-xs opacity-75">
-                                    <div>Last: {(() => {
-                                      const diffInSeconds = Math.floor((currentTime.getTime() - job.lastRun.getTime()) / 1000);
-                                      if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
-                                      if (diffInSeconds < 3600) {
-                                        const minutes = Math.floor(diffInSeconds / 60);
-                                        const seconds = diffInSeconds % 60;
-                                        return `${minutes}:${seconds.toString().padStart(2, '0')} ago`;
-                                      }
-                                      const hours = Math.floor(diffInSeconds / 3600);
-                                      const minutes = Math.floor((diffInSeconds % 3600) / 60);
-                                      return `${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')} ago`;
-                                    })()}</div>
-                                    <div>Next: {(() => {
-                                      const diffInSeconds = Math.floor((job.nextRun.getTime() - currentTime.getTime()) / 1000);
-                                      if (diffInSeconds <= 0) return 'Now';
-                                      if (diffInSeconds < 60) return `in ${diffInSeconds}s`;
-                                      if (diffInSeconds < 3600) {
-                                        const minutes = Math.floor(diffInSeconds / 60);
-                                        const seconds = diffInSeconds % 60;
-                                        return `in ${minutes}:${seconds.toString().padStart(2, '0')}`;
-                                      }
-                                      const hours = Math.floor(diffInSeconds / 3600);
-                                      const minutes = Math.floor((diffInSeconds % 3600) / 60);
-                                      return `in ${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')}`;
-                                    })()}</div>
-                                    <div className="text-green-400 text-xs">🕐 Live</div>
+                                    {job.lastRun ? (
+                                      <>
+                                        <div>Last: {(() => {
+                                          const diffInSeconds = Math.floor((currentTime.getTime() - job.lastRun.getTime()) / 1000);
+                                          if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
+                                          if (diffInSeconds < 3600) {
+                                            const minutes = Math.floor(diffInSeconds / 60);
+                                            const seconds = diffInSeconds % 60;
+                                            return `${minutes}:${seconds.toString().padStart(2, '0')} ago`;
+                                          }
+                                          const hours = Math.floor(diffInSeconds / 3600);
+                                          const minutes = Math.floor((diffInSeconds % 3600) / 60);
+                                          return `${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')} ago`;
+                                        })()}</div>
+                                        <div>Next: {(() => {
+                                          const diffInSeconds = Math.floor((job.nextRun.getTime() - currentTime.getTime()) / 1000);
+                                          if (diffInSeconds <= 0) return 'Now';
+                                          if (diffInSeconds < 60) return `in ${diffInSeconds}s`;
+                                          if (diffInSeconds < 3600) {
+                                            const minutes = Math.floor(diffInSeconds / 60);
+                                            const seconds = diffInSeconds % 60;
+                                            return `in ${minutes}:${seconds.toString().padStart(2, '0')}`;
+                                          }
+                                          const hours = Math.floor(diffInSeconds / 3600);
+                                          const minutes = Math.floor((diffInSeconds % 3600) / 60);
+                                          return `in ${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')}`;
+                                        })()}</div>
+                                        <div className="text-green-400 text-xs">🕐 Live</div>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <div className="text-red-400 text-xs">❌ No real data</div>
+                                        <div className="text-red-300 text-xs">Mock countdown</div>
+                                      </>
+                                    )}
                                   </div>
                                   
                                   {/* Reset Cron Job Button */}
-                                                                  <Button
-                                  onClick={() => {
-                                    console.log(`🖱️ Reset Cron button clicked for: ${job.name}, ${stage.name}`);
-                                    handleCronReset(job.name, stage.name);
-                                  }}
-                                  variant="outline"
-                                  size="sm"
-                                  className="mt-1 w-full text-xs border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
-                                >
-                                  Reset Cron
-                                </Button>
+                                  <Button
+                                    onClick={() => {
+                                      console.log(`🖱️ Reset Cron button clicked for: ${job.name}, ${stage.name}`);
+                                      handleCronReset(job.name, stage.name);
+                                    }}
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-1 w-full text-xs border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+                                  >
+                                    Reset Cron
+                                  </Button>
                                 </div>
                               )) || (
                                 <div className="text-slate-500 text-xs italic text-center">No cron jobs</div>
