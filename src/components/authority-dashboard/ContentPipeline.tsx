@@ -1862,7 +1862,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
           {/* Pipeline Grid */}
           <div 
-            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-7 4xl:grid-cols-8 5xl:grid-cols-9 gap-4 p-6 rounded-lg transition-all duration-500 ${
+            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-7 4xl:grid-cols-8 5xl:grid-cols-9 gap-4 p-6 rounded-lg transition-all duration-500 items-start ${
               focusedStage === 'review' ? 'bg-orange-500/10 border border-orange-500/20' :
               focusedStage === 'final_approval' ? 'bg-yellow-500/10 border border-yellow-500/20' :
               focusedStage === 'banner_approval' ? 'bg-purple-500/10 border border-purple-500/20' :
@@ -1878,7 +1878,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               return (
                 <div 
                   key={stageKey} 
-                  className="space-y-3"
+                  className="space-y-3 h-full flex flex-col"
                   ref={(el) => {stageRefs.current[stageKey] = el}}
                   role="region"
                   aria-label={`${stage.name} stage with ${stage.items.length} items`}
@@ -1956,7 +1956,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
                    {/* Stage Items */}
                    <div 
-                     className="space-y-2 min-h-[100px] transition-all duration-500 ease-in-out" 
+                     className="space-y-2 min-h-[100px] flex-1 transition-all duration-500 ease-in-out" 
                      role="list" 
                      aria-label={`Items in ${stage.name}`}
                    >
