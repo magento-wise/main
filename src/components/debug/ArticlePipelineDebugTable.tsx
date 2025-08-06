@@ -530,10 +530,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.log('📊 Total articles in table:', totalArticlesCount);
       }
       
-      // Fetch articles without user filter for debugging
+      // Fetch articles with user filter for real data
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
-        .select('id, title, workflow_stage, status, created_at, content')
+        .select('id, title, workflow_stage, status, created_at, content, user_id')
+        .eq('user_id', user.id)
         .limit(showAllArticles ? 200 : 50); // Fetch more articles when showing all
 
       if (articlesError) {
@@ -550,7 +551,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       
       const { data: queuedArticles, error: queuedError } = await supabase
         .from('articles')
-        .select('id, title, workflow_stage, status, created_at, content')
+        .select('id, title, workflow_stage, status, created_at, content, user_id')
+        .eq('user_id', user.id)
         .eq('workflow_stage', 'queued_for_generation')
         .limit(showAllArticles ? 100 : 20); // Fetch more queued articles when showing all
 
@@ -1035,14 +1037,39 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     if (!user?.id) return;
 
     try {
-      // For now, we'll use a fallback approach since cron_jobs table doesn't exist
-      // In the future, this can be connected to a real cron jobs table
-      console.log('ℹ️ Cron jobs table not available - using fallback data');
+      // Try to fetch real cron jobs data from the database
+      console.log('🔍 Fetching real cron jobs data...');
       
-      // Set empty data to indicate no real cron jobs are configured
-      setCronJobsData({});
+      // Check if cron_jobs table exists and fetch real data
+      const { data: cronJobs, error } = await supabase
+        .from('cron_jobs')
+        .select('*')
+        .eq('user_id', user.id);
+
+      if (error) {
+        console.log('ℹ️ Cron jobs table not available - using empty data');
+        setCronJobsData({});
+      } else if (cronJobs && cronJobs.length > 0) {
+        console.log('✅ Found real cron jobs data:', cronJobs.length, 'jobs');
+        
+        // Group cron jobs by stage
+        const groupedJobs: Record<string, any[]> = {};
+        cronJobs.forEach(job => {
+          const stage = job.stage || 'unknown';
+          if (!groupedJobs[stage]) {
+            groupedJobs[stage] = [];
+          }
+          groupedJobs[stage].push(job);
+        });
+        
+        setCronJobsData(groupedJobs);
+      } else {
+        console.log('ℹ️ No cron jobs found - using empty data');
+        setCronJobsData({});
+      }
     } catch (error) {
       console.error('Error fetching cron jobs data:', error);
+      setCronJobsData({});
     }
   };
 
@@ -1054,106 +1081,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       return { jobs: realJobs };
     }
     
-    // Fallback to mock data if no real data available
-    const now = new Date();
-    
-    switch (stageName) {
-      case 'New Suggestions':
-        return {
-          jobs: [
-            {
-              name: 'youtube-monitoring-schedule',
-              schedule: '0 */6 * * *',
-              status: 'inactive', // Mark as inactive since no real data
-              lastRun: null,
-              nextRun: null,
-              error_count: 0,
-              success_count: 0
-            }
-          ]
-        };
-      case 'Queued for Generation':
-        return {
-          jobs: [
-            {
-              name: 'process-queued-articles-schedule',
-              schedule: '*/5 * * * *',
-              status: 'inactive',
-              lastRun: null,
-              nextRun: null,
-              error_count: 0,
-              success_count: 0
-            },
-            {
-              name: 'auto-fix-stuck-articles',
-              schedule: '*/15 * * * *',
-              status: 'inactive',
-              lastRun: null,
-              nextRun: null,
-              error_count: 0,
-              success_count: 0
-            }
-          ]
-        };
-      case 'Generating Full Article':
-        return {
-          jobs: [
-            {
-              name: 'refresh-stuck-articles-backup',
-              schedule: '*/10 * * * *',
-              status: 'inactive',
-              lastRun: null,
-              nextRun: null,
-              error_count: 0,
-              success_count: 0
-            }
-          ]
-        };
-      case 'Awaiting Final Approval':
-        return {
-          jobs: [
-            {
-              name: 'auto-fix-stuck-articles',
-              schedule: '*/15 * * * *',
-              status: 'inactive',
-              lastRun: null,
-              nextRun: null,
-              error_count: 0,
-              success_count: 0
-            }
-          ]
-        };
-      case 'Generating Banner':
-        return {
-          jobs: [
-            {
-              name: 'auto-banner-generation',
-              schedule: '*/10 * * * *',
-              status: 'inactive',
-              lastRun: null,
-              nextRun: null,
-              error_count: 0,
-              success_count: 0
-            }
-          ]
-        };
-      case 'Queued for Publishing':
-        return {
-          jobs: [
-            {
-              name: 'smart-publishing-scheduler',
-              schedule: '*/30 * * * *',
-              status: 'inactive',
-              lastRun: null,
-              nextRun: null,
-              error_count: 0,
-              success_count: 0
-            }
-          ]
-        };
-      default:
-        return { jobs: [] };
-    }
+    // Return empty array if no real data available
+    return { jobs: [] };
   };
 
   // Function to handle stage reset
@@ -1835,7 +1764,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                     ) : (
                                       <>
                                         <div className="text-red-400 text-xs">❌ No real data</div>
-                                        <div className="text-red-300 text-xs">Mock countdown</div>
+                                        <div className="text-red-300 text-xs">No data</div>
                                       </>
                                     )}
                                   </div>
