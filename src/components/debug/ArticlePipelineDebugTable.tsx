@@ -531,7 +531,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       // Fetch articles without user filter for debugging
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
-        .select('id, title, workflow_stage, status, created_at')
+        .select('id, title, workflow_stage, status, created_at, content')
         .limit(50); // Limit for debugging
 
       if (articlesError) {
@@ -548,7 +548,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       
       const { data: queuedArticles, error: queuedError } = await supabase
         .from('articles')
-        .select('id, title, workflow_stage, status, created_at')
+        .select('id, title, workflow_stage, status, created_at, content')
         .eq('workflow_stage', 'queued_for_generation')
         .limit(20); // Limit for debugging
 
@@ -702,11 +702,17 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleTimeString('he-IL', { 
+    const time = date.toLocaleTimeString('he-IL', { 
       hour: '2-digit', 
       minute: '2-digit',
       hour12: false 
     });
+    const dateStr = date.toLocaleDateString('he-IL', { 
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+    return `${dateStr} ${time}`;
   };
 
   const formatDateTime = (dateString: string) => {
