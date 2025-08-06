@@ -45,18 +45,8 @@ export const useBannerPreviewLimits = () => {
     if (!user) return false;
 
     try {
-      // Get customer_id
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError) throw customerError;
-
       const { data, error } = await supabase.rpc('increment_preview_usage', {
-        p_user_id: user.id,
-        p_customer_id: customerData.id
+        p_user_id: user.id
       });
 
       if (error) throw error;

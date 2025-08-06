@@ -29,7 +29,7 @@ export const SystemHealthIndicator: React.FC = () => {
         supabase.from('articles').select('id', {
           count: 'exact',
           head: true
-        }).eq('customer_id', customer.id).eq('status', 'rejected'),
+        }).eq('user_id', user.id).eq('status', 'rejected'),
         supabase.from('article_previews').select('id', {
           count: 'exact',
           head: true

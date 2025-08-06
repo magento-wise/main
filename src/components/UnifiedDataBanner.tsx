@@ -156,7 +156,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
       const { data: articles } = await supabase
         .from('articles')
         .select('workflow_stage, status, created_at')
-        .eq('customer_id', customer.id);
+        .eq('user_id', userId);
 
       // Get article previews
       const { data: previews } = await supabase

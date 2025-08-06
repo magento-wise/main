@@ -128,18 +128,8 @@ export const useBannerAnalytics = () => {
     if (!user) return;
 
     try {
-      // Get customer_id
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError) throw customerError;
-
       await supabase.from('banner_analytics').insert([{
         user_id: user.id,
-        customer_id: customerData.id,
         ...data
       }]);
 

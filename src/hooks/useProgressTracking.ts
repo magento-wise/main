@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 interface ProcessingEvent {
   id: string;
   article_id: string;
-  customer_id: string;
+  user_id: string;
   event_type: string;
   progress_percentage: number;
   estimated_completion: string | null;
@@ -19,7 +19,7 @@ interface QueueStatus {
   totalInQueue: number;
 }
 
-export const useProgressTracking = (articleId?: string, customerId?: string) => {
+export const useProgressTracking = (articleId?: string, userId?: string) => {
   const [events, setEvents] = useState<ProcessingEvent[]>([]);
   const [queueStatus, setQueueStatus] = useState<QueueStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -42,20 +42,20 @@ export const useProgressTracking = (articleId?: string, customerId?: string) => 
     }
   };
 
-  // Fetch queue status for customer
-  const fetchQueueStatus = async (customerId: string) => {
+  // Fetch queue status for user
+  const fetchQueueStatus = async (userId: string) => {
     try {
       const { data, error } = await supabase
         .from('content_queue')
         .select('*')
-        .eq('client_id', customerId)
+        .eq('user_id', userId)
         .eq('status', 'pending')
         .order('scheduled_for', { ascending: true });
 
       if (error) throw error;
 
       const totalInQueue = data?.length || 0;
-      const position = data?.findIndex(item => item.client_id === customerId) + 1 || 0;
+      const position = data?.findIndex(item => item.user_id === userId) + 1 || 0;
       const estimatedWaitTime = position * 5; // Rough estimate: 5 minutes per article
 
       return {
@@ -72,7 +72,7 @@ export const useProgressTracking = (articleId?: string, customerId?: string) => 
   // Add a new processing event
   const addProgressEvent = async (
     articleId: string,
-    customerId: string,
+    userId: string,
     eventType: string,
     progressPercentage: number,
     estimatedCompletion?: string,
@@ -83,7 +83,7 @@ export const useProgressTracking = (articleId?: string, customerId?: string) => 
         .from('processing_events')
         .insert({
           article_id: articleId,
-          customer_id: customerId,
+          user_id: userId,
           event_type: eventType,
           progress_percentage: progressPercentage,
           estimated_completion: estimatedCompletion,
@@ -112,8 +112,8 @@ export const useProgressTracking = (articleId?: string, customerId?: string) => 
           setEvents(progressData);
         }
 
-        if (customerId) {
-          const queueData = await fetchQueueStatus(customerId);
+        if (userId) {
+          const queueData = await fetchQueueStatus(userId);
           setQueueStatus(queueData);
         }
       } catch (err) {
@@ -146,7 +146,7 @@ export const useProgressTracking = (articleId?: string, customerId?: string) => 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [articleId, customerId]);
+  }, [articleId, userId]);
 
   return {
     events,
@@ -155,7 +155,7 @@ export const useProgressTracking = (articleId?: string, customerId?: string) => 
     error,
     addProgressEvent,
     refetch: () => {
-      if (articleId || customerId) {
+      if (articleId || userId) {
         setIsLoading(true);
         const loadData = async () => {
           try {
@@ -163,8 +163,8 @@ export const useProgressTracking = (articleId?: string, customerId?: string) => 
               const progressData = await fetchArticleProgress(articleId);
               setEvents(progressData);
             }
-            if (customerId) {
-              const queueData = await fetchQueueStatus(customerId);
+            if (userId) {
+              const queueData = await fetchQueueStatus(userId);
               setQueueStatus(queueData);
             }
           } catch (err) {
