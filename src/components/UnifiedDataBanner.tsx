@@ -67,6 +67,8 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
     }
   }, [userId]);
 
+
+
   // Refresh data when page is refreshed or component mounts
   useEffect(() => {
     const handlePageRefresh = () => {
@@ -135,7 +137,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [data, loadBannerData]);
+  }, [data]);
 
   const loadBannerData = async () => {
     try {
