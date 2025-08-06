@@ -39,15 +39,12 @@ export class ApprovalService {
     try {
       console.log(`🎯 ApprovalService: Starting approval for preview ${previewId}`);
       
-      // Single atomic database call - using only user_id
-      console.log('🔧 ApprovalService: Calling approve_preview_unified with params:', {
+      // Call the existing function that the database suggests
+      console.log('🔧 ApprovalService: Calling approve_preview_safely with params:', {
         p_preview_id: previewId,
-        p_user_id: userId,
-        p_source: 'approval_service',
-        p_session_id: null
+        p_user_id: userId
       });
       
-      // Try the existing function that the database suggests
       const { data, error } = await supabase.rpc('approve_preview_safely', {
         p_preview_id: previewId,
         p_user_id: userId
