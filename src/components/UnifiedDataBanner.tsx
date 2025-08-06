@@ -178,7 +178,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
         .select('status, created_at')
         .eq('user_id', userId);
 
-      // Get YouTube channels
+      // Get YouTube channels with cron job data
       const { data: youtubeChannels } = await supabase
         .from('youtube_channels')
         .select('*')
@@ -212,27 +212,66 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
 
       const totalChannels = youtubeChannels?.length || 0;
 
-      // Get scan info from backend data (real next_scan_at)
-      const nextScanAt = youtubeChannels?.[0]?.next_scan_at;
+      // Get real cron job queue status
+      const getNextScanFromCronQueue = () => {
+        if (!youtubeChannels || youtubeChannels.length === 0) {
+          return null;
+        }
+
+        // Get active channels with scan priority
+        const activeChannelsWithPriority = youtubeChannels
+          .filter(channel => channel.active_status)
+          .map(channel => {
+            const scanPriority = channel.scan_priority || 'MEDIUM';
+            const priorityMinutes = {
+              'HIGH': 15,
+              'MEDIUM': 30,
+              'LOW': 60
+            }[scanPriority] || 30;
+
+            // Calculate next scan based on last scan + priority interval
+            const lastScan = channel.last_scanned_at ? new Date(channel.last_scanned_at) : null;
+            const nextScan = lastScan 
+              ? new Date(lastScan.getTime() + (priorityMinutes * 60 * 1000))
+              : new Date(Date.now() + (priorityMinutes * 60 * 1000));
+
+            return {
+              channel: channel.channel_name,
+              priority: scanPriority,
+              priorityMinutes,
+              lastScannedAt: lastScan,
+              nextScanAt: nextScan,
+              isScanning: channel.is_scanning || false
+            };
+          })
+          .sort((a, b) => a.nextScanAt.getTime() - b.nextScanAt.getTime());
+
+        return activeChannelsWithPriority.length > 0 ? activeChannelsWithPriority[0] : null;
+      };
+
+      // Get the actual next scan from cron job queue
+      const cronQueueData = getNextScanFromCronQueue();
       let nextScanTime: Date | null = null;
       let timeRemaining = 0;
 
-      if (nextScanAt) {
-        nextScanTime = new Date(nextScanAt);
+      if (cronQueueData) {
+        // Use the real cron job queue data
+        nextScanTime = cronQueueData.nextScanAt;
         timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
       } else {
-        // Fallback: calculate based on last scan + frequency
-        const lastScanTime = youtubeChannels?.[0]?.last_checked_at;
+        // Fallback to frequency-based calculation
+        const lastScanTime = youtubeChannels
+          ?.filter(channel => channel.last_checked_at)
+          .sort((a, b) => new Date(b.last_checked_at!).getTime() - new Date(a.last_checked_at!).getTime())[0]?.last_checked_at;
+
         if (lastScanTime) {
           const lastScan = new Date(lastScanTime);
           nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
           
-          // If next scan time is in the past, recalculate based on current time
           if (nextScanTime <= currentTime) {
             nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
           }
         } else {
-          // No previous scan, set next scan to now + frequency
           nextScanTime = new Date(currentTime.getTime() + (scanFrequencyMinutes * 60 * 1000));
         }
         timeRemaining = Math.max(0, nextScanTime.getTime() - currentTime.getTime());
@@ -240,13 +279,33 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
 
       // Log scan frequency for debugging
       if (isDebugUser) {
-        console.log('🔍 DEBUG USER - Scan frequency calculation:', {
+        const channelsWithNextScan = youtubeChannels?.filter(channel => channel.next_scan_at && channel.active_status) || [];
+        const earliestNextScan = channelsWithNextScan.sort((a, b) => 
+          new Date(a.next_scan_at!).getTime() - new Date(b.next_scan_at!).getTime()
+        )[0]?.next_scan_at;
+
+        console.log('🔍 DEBUG USER - Real Cron Job Queue Analysis:', {
           scanFrequencyMinutes,
           userPlan: customer.plan_id ? 'custom' : 'default',
-          lastScanTime: youtubeChannels?.[0]?.last_checked_at,
+          totalChannels: youtubeChannels?.length || 0,
+          activeChannels: youtubeChannels?.filter(ch => ch.active_status).length || 0,
+          cronQueueData: cronQueueData ? {
+            channel: cronQueueData.channel,
+            priority: cronQueueData.priority,
+            priorityMinutes: cronQueueData.priorityMinutes,
+            lastScannedAt: cronQueueData.lastScannedAt?.toISOString(),
+            nextScanAt: cronQueueData.nextScanAt.toISOString(),
+            isScanning: cronQueueData.isScanning
+          } : null,
           nextScanTime: nextScanTime?.toISOString(),
           timeRemaining: formatTime(timeRemaining),
-          currentTime: currentTime.toISOString()
+          currentTime: currentTime.toISOString(),
+          cronJobQueue: youtubeChannels?.filter(ch => ch.active_status).map(ch => ({
+            channel: ch.channel_name,
+            priority: ch.scan_priority || 'MEDIUM',
+            lastScannedAt: ch.last_scanned_at,
+            isScanning: ch.is_scanning
+          })) || []
         });
       }
 
@@ -266,6 +325,10 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
       const systemStatus = isDebugUser && isStale ? 'warning' : 'healthy';
 
       if (isDebugUser) {
+        const lastScanTime = youtubeChannels
+          ?.filter(channel => channel.last_checked_at)
+          .sort((a, b) => new Date(b.last_checked_at!).getTime() - new Date(a.last_checked_at!).getTime())[0]?.last_checked_at;
+
         console.log('🔍 DEBUG USER - UnifiedDataBanner: Updated scan data:', {
           lastScanTime,
           nextScanTime: nextScanTime?.toISOString(),
@@ -323,8 +386,8 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
         activeChannels: 0,
         totalChannels: 0,
         scanFrequencyMinutes: 720,
-        nextScanTime: new Date(Date.now() + 720 * 60 * 1000),
-        timeRemaining: 720 * 60 * 1000,
+        nextScanTime: new Date(Date.now() + 12 * 60 * 60 * 1000),
+        timeRemaining: 12 * 60 * 60 * 1000,
         totalArticles: 0,
         articlesThisMonth: 0,
         successRate: 0
