@@ -184,7 +184,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     refetchInterval: 3000, // Check every 3 seconds for completion status
   });
 
-  // Approve preview mutation
+  // Approve preview mutation with Claude enhancement
   const approveMutation = useMutation({
     mutationFn: async (previewId: string) => {
       setApprovingId(previewId);
@@ -196,13 +196,13 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
       if (!preview) throw new Error('Preview not found');
 
-      // Use unified approval service
-      const { ApprovalService } = await import('@/services/ApprovalService');
+      // Use enhanced approval service with Claude AI enhancement
+      const { EnhancedApprovalService } = await import('@/services/EnhancedApprovalService');
       
-      const result = await ApprovalService.approvePreview({
+      const result = await EnhancedApprovalService.approveAndEnhance({
         previewId,
         userId: preview.user_id,
-        autoGenerate: true
+        enableClaudeEnhancement: true
       });
 
       if (!result.success) {
@@ -221,8 +221,8 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       
       // Show success toast with enhanced message
       showSuccessToast(
-        'Article Approved! 🎉',
-        "We're generating your full article now. Watch for the blinking indicator!"
+        'Article Approved & Enhanced! 🎉',
+        "We're generating your enhanced article with Claude AI. Watch for the blinking indicator!"
       );
       
       // Add to processing context immediately to show Live Processing Card
@@ -551,12 +551,12 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                               {approvingId === preview.id ? (
                                 <>
                                   <Zap className="h-4 w-4 mr-2 animate-spin" />
-                                  Approving...
+                                  Approving & Enhancing...
                                 </>
                               ) : (
                                 <>
                                   <Check className="h-4 w-4 mr-2" />
-                                  Approve
+                                  Approve & Enhance
                                 </>
                               )}
                             </Button>
