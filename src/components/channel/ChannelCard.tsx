@@ -198,27 +198,47 @@ const ChannelCard = ({
     if (!channel.channel_id) return 0;
     
     try {
-      // For now, we'll use a conservative estimate based on typical posting patterns
-      // In the future, we could call a YouTube API function to get actual recent video count
-      
+      // Use channel-specific data for estimation
       const actualVideoCount = channel.video_count || 0;
+      const subscriberCount = channel.subscriber_count || 0;
       
-      let estimatedCount = 0;
+      // Calculate posting frequency based on channel size and total videos
+      let postingFrequency = 0;
       
-      if (days <= 7) {
-        // Last Week - most channels post 1-3 videos per week
-        estimatedCount = Math.min(3, Math.max(1, Math.round(actualVideoCount * 0.02)));
-      } else if (days <= 30) {
-        // Last Month - moderate estimate
-        estimatedCount = Math.min(10, Math.max(2, Math.round(actualVideoCount * 0.08)));
+      if (subscriberCount > 1000000) {
+        // Large channels (1M+ subscribers) - high posting frequency
+        postingFrequency = 0.15; // 15% of total videos in recent period
+      } else if (subscriberCount > 100000) {
+        // Medium channels (100K-1M subscribers) - moderate posting frequency
+        postingFrequency = 0.12; // 12% of total videos in recent period
+      } else if (subscriberCount > 10000) {
+        // Small channels (10K-100K subscribers) - lower posting frequency
+        postingFrequency = 0.08; // 8% of total videos in recent period
       } else {
-        // For longer periods, use the existing estimation logic
-        estimatedCount = Math.min(50, Math.max(5, Math.round(actualVideoCount * 0.3)));
+        // Very small channels (<10K subscribers) - very low posting frequency
+        postingFrequency = 0.05; // 5% of total videos in recent period
       }
+      
+      // Adjust for time period
+      let timeMultiplier = 1;
+      if (days <= 7) {
+        timeMultiplier = 0.25; // Last Week - 25% of monthly rate
+      } else if (days <= 30) {
+        timeMultiplier = 1; // Last Month - full rate
+      } else if (days <= 90) {
+        timeMultiplier = 2.5; // Last 3 Months - 2.5x monthly rate
+      } else {
+        timeMultiplier = 6; // All Time - 6x monthly rate
+      }
+      
+      let estimatedCount = Math.round(actualVideoCount * postingFrequency * timeMultiplier);
+      
+      // Ensure minimum and maximum bounds
+      estimatedCount = Math.max(1, Math.min(estimatedCount, 100));
       
       // Apply Shorts exclusion if enabled
       if (durationSettings.exclude_shorts) {
-        console.log('Shorts exclusion enabled in getRecentVideoCount - reducing estimate');
+        console.log(`Channel ${channel.channel_name}: Shorts exclusion enabled - reducing estimate`);
         // Reduce by 40% to account for excluded Shorts
         estimatedCount = Math.max(1, Math.round(estimatedCount * 0.6));
       }
@@ -243,10 +263,12 @@ const ChannelCard = ({
         durationFilterPercentage = 0.3;
       }
       
-      console.log(`getRecentVideoCount: Duration filtering ${Math.round(durationFilterPercentage * 100)}% (${minDurationMinutes}-${maxDurationMinutes} min)`);
+      console.log(`Channel ${channel.channel_name}: Duration filtering ${Math.round(durationFilterPercentage * 100)}% (${minDurationMinutes}-${maxDurationMinutes} min)`);
       
       // Apply duration filtering
       estimatedCount = Math.max(1, Math.round(estimatedCount * durationFilterPercentage));
+      
+      console.log(`Channel ${channel.channel_name}: Estimated ${estimatedCount} videos for ${days} days (subscribers: ${subscriberCount}, total videos: ${actualVideoCount})`);
       
       return estimatedCount;
     } catch (error) {
@@ -564,11 +586,12 @@ const ChannelCard = ({
       });
 
       if (videoError) {
-        console.error('Error fetching video data:', videoError);
-        // Fallback to estimated count based on channel data
+        console.error(`Channel ${channel.channel_name}: Error fetching video data:`, videoError);
+        // Use channel-specific fallback estimation
         const fallbackCount = await getRecentVideoCount(days);
         setEstimatedVideos(fallbackCount);
         setFilterableVideos(Math.round(fallbackCount * 0.7)); // Estimate 70% meet criteria
+        console.log(`Channel ${channel.channel_name}: Using fallback estimation: ${fallbackCount} videos`);
         return;
       }
 
@@ -601,10 +624,12 @@ const ChannelCard = ({
           console.log(`📊 Final Count: ${filteredVideos}`);
         }
       } else {
-        // No real data available, use fallback
+        // No real data available, use channel-specific fallback
+        console.log(`Channel ${channel.channel_name}: No real video data available, using fallback estimation`);
         const fallbackCount = await getRecentVideoCount(days);
         setEstimatedVideos(fallbackCount);
         setFilterableVideos(Math.round(fallbackCount * 0.7));
+        console.log(`Channel ${channel.channel_name}: Fallback estimation: ${fallbackCount} videos`);
       }
 
     } catch (error) {
