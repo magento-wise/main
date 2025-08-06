@@ -33,7 +33,10 @@ interface YouTubeChannel {
   video_count?: number;
   avatar_url?: string;
   channel_title?: string;
-  customer_id: string;
+  avatar_extracted_at?: string;
+  processed_videos_count?: number;
+  last_processed_at?: string;
+  user_id: string;
 }
 
 interface ChannelStats {
