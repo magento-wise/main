@@ -1177,7 +1177,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               <div className="flex-1">
                 <p className="text-white font-medium">{item.suggested_title}</p>
                 <p className="text-white/60 text-sm">
-                  {item.status} • {new Date(item.created_at).toLocaleString()}
+                  {new Date(item.created_at).toLocaleString()}
                 </p>
               </div>
               <Badge variant="outline" className="text-xs">
