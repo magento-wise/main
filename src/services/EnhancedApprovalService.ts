@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 export interface EnhancedApprovalRequest {
   previewId: string;
   userId: string;
-  customerId?: string;
   forceRegenerate?: boolean;
   priority?: 'low' | 'normal' | 'high' | 'urgent';
   autoGenerate?: boolean;
@@ -53,24 +52,8 @@ export class EnhancedApprovalService {
         throw new Error('Preview not found or error loading preview data');
       }
       
-      // Step 1.5: Get customer information separately
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('id, company, strategy_settings, website_analysis_data, brand_settings, wordpress_url')
-        .eq('id', preview.customer_id)
-        .single();
-      
-      if (customerError) {
-        console.warn('⚠️ Customer data not found, using defaults:', customerError.message);
-      }
-      
-      if (previewError || !preview) {
-        throw new Error('Preview not found or error loading preview data');
-      }
-      
       console.log('🔧 EnhancedApprovalService: Preview data loaded:', {
         previewId,
-        customerId: preview.customer_id,
         title: preview.suggested_title
       });
       
@@ -99,10 +82,8 @@ export class EnhancedApprovalService {
           await this.triggerEnhancedArticleGeneration({
             articleId: approvalResult.articleId,
             previewId,
-            customerId: preview.customer_id,
             userId,
             claudePrompt,
-            customerData: customer || {},
             previewData: preview
           });
         } catch (enhancementError) {
@@ -231,10 +212,8 @@ Please enhance the article while maintaining its core message and improving its 
   private static async triggerEnhancedArticleGeneration(params: {
     articleId: string;
     previewId: string;
-    customerId: string;
     userId: string;
     claudePrompt: string;
-    customerData: any;
     previewData: any;
   }) {
     try {
@@ -245,9 +224,7 @@ Please enhance the article while maintaining its core message and improving its 
         article_id: params.articleId,
         preview_id: params.previewId,
         user_id: params.userId,
-        customer_id: params.customerId,
         claude_prompt: params.claudePrompt,
-        customer_data: params.customerData,
         preview_data: params.previewData,
         triggered_by: 'enhanced_approval_service',
         priority: 'high'
@@ -255,8 +232,7 @@ Please enhance the article while maintaining its core message and improving its 
       
       console.log('🔧 EnhancedApprovalService: Enhancement data prepared:', {
         articleId: params.articleId,
-        previewId: params.previewId,
-        customerId: params.customerId
+        previewId: params.previewId
       });
       
       // Call the enhanced article generation function
