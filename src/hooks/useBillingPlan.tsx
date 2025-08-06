@@ -94,23 +94,11 @@ export const useBillingPlan = () => {
     if (!user || !userLimits) return false;
 
     try {
-      // Get user's customer ID
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError || !customerData) {
-        console.error('Customer not found');
-        return false;
-      }
-
       // Count current channels
       const { count, error } = await supabase
         .from('youtube_channels')
         .select('*', { count: 'exact' })
-        .eq('customer_id', customerData.id);
+        .eq('user_id', user.id);
 
       if (error) {
         console.error('Error counting channels:', error);
@@ -130,17 +118,6 @@ export const useBillingPlan = () => {
     }
 
     try {
-      // Get user's customer ID
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError || !customerData) {
-        return { canCreate: false, used: 0, limit: userLimits.max_articles_per_month };
-      }
-
       // Count current month's articles
       const startOfMonth = new Date();
       startOfMonth.setDate(1);
@@ -149,7 +126,7 @@ export const useBillingPlan = () => {
       const { count, error } = await supabase
         .from('articles')
         .select('*', { count: 'exact' })
-        .eq('customer_id', customerData.id)
+        .eq('user_id', user.id)
         .gte('created_at', startOfMonth.toISOString());
 
       if (error) {
