@@ -14,8 +14,7 @@ WHERE status = 'generating'
 UPDATE articles 
 SET 
   status = 'generating',
-  workflow_stage = 'generating_content',
-  updated_at = NOW()
+  workflow_stage = 'generating_content'
 WHERE status = 'generating' 
   AND workflow_stage = 'queued_for_generation'
   AND full_article_generated_at IS NULL;
