@@ -78,12 +78,109 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       setIsLoading(true);
       setError(null);
       
-      const response = await fetch('/api/article-pipeline-debug');
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      // Import supabase client
+      const { supabase } = await import('@/integrations/supabase/client');
+      
+      // Get user data
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) {
+        throw new Error('User not authenticated');
       }
       
-      const currentData: PipelineResponse = await response.json();
+      // Fetch data from all relevant tables
+      const [
+        { data: articlePreviews, error: previewsError },
+        { data: articles, error: articlesError },
+        { data: customers, error: customersError }
+      ] = await Promise.all([
+        supabase.from('article_previews').select('*').order('created_at', { ascending: false }),
+        supabase.from('articles').select('*').order('created_at', { ascending: false }),
+        supabase.from('customers').select('*').order('created_at', { ascending: false })
+      ]);
+      
+      if (previewsError) throw new Error(`Error fetching previews: ${previewsError.message}`);
+      if (articlesError) throw new Error(`Error fetching articles: ${articlesError.message}`);
+      if (customersError) throw new Error(`Error fetching customers: ${customersError.message}`);
+      
+      // Process data into pipeline stages
+      const stages: StageData[] = [
+        {
+          name: 'New Suggestions',
+          table_name: 'article_previews',
+          field_name: 'status',
+          articles_count: articlePreviews?.filter(p => p.status === 'pending').length || 0,
+          articles: articlePreviews?.filter(p => p.status === 'pending') || []
+        },
+        {
+          name: 'Queued for Generation',
+          table_name: 'articles',
+          field_name: 'workflow_stage',
+          articles_count: articles?.filter(a => a.workflow_stage === 'queued_for_generation').length || 0,
+          articles: articles?.filter(a => a.workflow_stage === 'queued_for_generation') || []
+        },
+        {
+          name: 'Generating Full Article',
+          table_name: 'articles',
+          field_name: 'workflow_stage',
+          articles_count: articles?.filter(a => a.workflow_stage === 'generating_full_article').length || 0,
+          articles: articles?.filter(a => a.workflow_stage === 'generating_full_article') || []
+        },
+        {
+          name: 'Awaiting Final Approval',
+          table_name: 'articles',
+          field_name: 'workflow_stage',
+          articles_count: articles?.filter(a => a.workflow_stage === 'awaiting_final_approval').length || 0,
+          articles: articles?.filter(a => a.workflow_stage === 'awaiting_final_approval') || []
+        },
+        {
+          name: 'Queued for Publishing',
+          table_name: 'articles',
+          field_name: 'workflow_stage',
+          articles_count: articles?.filter(a => a.workflow_stage === 'queued_for_publishing').length || 0,
+          articles: articles?.filter(a => a.workflow_stage === 'queued_for_publishing') || []
+        },
+        {
+          name: 'Published',
+          table_name: 'articles',
+          field_name: 'workflow_stage',
+          articles_count: articles?.filter(a => a.workflow_stage === 'published').length || 0,
+          articles: articles?.filter(a => a.workflow_stage === 'published') || []
+        },
+        {
+          name: 'Rejected',
+          table_name: 'articles',
+          field_name: 'workflow_stage',
+          articles_count: articles?.filter(a => a.workflow_stage === 'rejected').length || 0,
+          articles: articles?.filter(a => a.workflow_stage === 'rejected') || []
+        }
+      ];
+      
+      const currentData: PipelineResponse = {
+        exportTimestamp: new Date().toISOString(),
+        user: { id: currentUser.id, email: currentUser.email || '' },
+        pipelineData: {
+          stages,
+          totalArticles: articles?.length || 0,
+          lastRefresh: new Date().toISOString()
+        },
+        processInfo: [
+          {
+            name: 'Article Generation',
+            process: ['unified-article-generation', 'enhanced-article-generation'],
+            conditions: ['workflow_stage = queued_for_generation', 'status = pending']
+          },
+          {
+            name: 'Banner Generation',
+            process: ['auto-banner-generation'],
+            conditions: ['workflow_stage = awaiting_final_approval', 'featured_image_url IS NULL']
+          },
+          {
+            name: 'Publishing',
+            process: ['publish-article'],
+            conditions: ['workflow_stage = queued_for_publishing', 'status = approved']
+          }
+        ]
+      };
       
       // Store previous snapshot for comparison
       if (pipelineData) {
@@ -99,14 +196,9 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         connectionStatus: 'connected'
       }));
       
-      console.log('✅ Real pipeline data fetched:', {
-        totalArticles: currentData.pipelineData.totalArticles,
-        stages: currentData.pipelineData.stages.map(s => ({ name: s.name, count: s.articles_count }))
-      });
-      
     } catch (error) {
-      console.error('❌ Failed to fetch real pipeline data:', error);
-      setError(error instanceof Error ? error.message : 'Unknown error');
+      console.error('❌ Error fetching pipeline data:', error);
+      setError(error instanceof Error ? error.message : 'Unknown error occurred');
       setRealTimeConfig(prev => ({
         ...prev,
         connectionStatus: 'disconnected'
@@ -114,6 +206,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
+      
+      console.log('✅ Real pipeline data fetched:', {
+        totalArticles: currentData.pipelineData.totalArticles,
+        stages: currentData.pipelineData.stages.map(s => ({ name: s.name, count: s.articles_count }))
+      });
   }, [pipelineData]);
 
   // Detect real changes between snapshots
