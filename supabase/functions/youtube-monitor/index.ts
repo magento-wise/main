@@ -189,7 +189,10 @@ async function filterVideosByDuration(videos: any[], durationSettings: any, supa
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
+    return new Response(null, { 
+      status: 200,
+      headers: corsHeaders 
+    })
   }
 
   // Simple fallback response to test if function is reachable
