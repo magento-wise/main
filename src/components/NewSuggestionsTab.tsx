@@ -280,6 +280,41 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     return new Date(dateString).toLocaleString();
   };
 
+  // Function to fetch missing YouTube upload date
+  const fetchMissingYouTubeData = async (videoId: string) => {
+    try {
+      console.log(`🔍 Fetching YouTube data for video: ${videoId}`);
+      
+      // Call the YouTube monitor function to fetch video data
+      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+        body: {
+          action: 'fetch_single_video',
+          video_id: videoId,
+          user_id: currentUser?.id
+        }
+      });
+
+      if (error) {
+        console.error('❌ Error fetching YouTube data:', error);
+        toast.error('Failed to fetch YouTube data');
+        return;
+      }
+
+      if (data && data.success) {
+        console.log('✅ YouTube data fetched successfully');
+        toast.success('YouTube data updated');
+        // Refetch the previews to show updated data
+        refetch();
+      } else {
+        console.error('❌ YouTube data fetch failed:', data);
+        toast.error('Failed to fetch YouTube data');
+      }
+    } catch (error) {
+      console.error('❌ Exception fetching YouTube data:', error);
+      toast.error('Failed to fetch YouTube data');
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -464,8 +499,24 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                                 <span>YouTube: {
                                   preview.youtube_upload_date 
                                     ? formatDate(preview.youtube_upload_date)
-                                    : 'Not available'
+                                    : preview.youtube_data_fetched_at
+                                    ? `Data fetched ${formatDate(preview.youtube_data_fetched_at)}`
+                                    : 'Upload date not available'
                                 }</span>
+                                {!preview.youtube_upload_date && (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-4 w-4 p-0 ml-1 text-blue-400 hover:text-blue-300"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      fetchMissingYouTubeData(preview.video_id);
+                                    }}
+                                    title="Fetch YouTube upload date"
+                                  >
+                                    <RefreshCw className="h-3 w-3" />
+                                  </Button>
+                                )}
                               </div>
                               <div className="flex items-center space-x-1">
                                 <Calendar className="h-3 w-3" />
