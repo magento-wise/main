@@ -72,6 +72,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [showDebugSummaryWindow, setShowDebugSummaryWindow] = useState(false); // New state for debug summary window
   const [currentTime, setCurrentTime] = useState(new Date()); // For live timer updates
   const [isTriggeringYouTube, setIsTriggeringYouTube] = useState(false); // For YouTube monitoring trigger
+  const [showAllArticles, setShowAllArticles] = useState(false); // New state for showing all articles
   
   // Check if there are any issues that require showing the triggers row
   const hasPipelineIssues = () => {
@@ -532,7 +533,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('id, title, workflow_stage, status, created_at, content')
-        .limit(50); // Limit for debugging
+        .limit(showAllArticles ? 200 : 50); // Fetch more articles when showing all
 
       if (articlesError) {
         console.error('Error fetching articles:', articlesError);
@@ -550,7 +551,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         .from('articles')
         .select('id, title, workflow_stage, status, created_at, content')
         .eq('workflow_stage', 'queued_for_generation')
-        .limit(20); // Limit for debugging
+        .limit(showAllArticles ? 100 : 20); // Fetch more queued articles when showing all
 
       console.log('🔍 Articles query result:', { articles: articles?.length || 0, error: articlesError });
       console.log('🔍 Queued articles query result:', { queuedArticles: queuedArticles?.length || 0, error: queuedError });
@@ -1422,6 +1423,16 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               <FileText className="w-4 h-4" />
               <span className="ml-1 text-xs">Open Window</span>
             </Button>
+            <Button 
+              onClick={() => setShowAllArticles(v => !v)} 
+              variant="outline" 
+              size="sm" 
+              className="border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+              title="Show all articles in expanded view"
+            >
+              <ChevronDown className="w-4 h-4" />
+              <span className="ml-1 text-xs">{showAllArticles ? 'Hide All' : 'Show All'}</span>
+            </Button>
             <span className="text-xs text-slate-400">
               {lastChecked.toLocaleTimeString()}
             </span>
@@ -1842,7 +1853,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               )}
               
               {/* Article rows - each row represents an article index */}
-              {Array.from({ length: getMaxArticlesCount() }, (_, index) => (
+              {Array.from({ length: showAllArticles ? Math.max(getMaxArticlesCount(), 20) : getMaxArticlesCount() }, (_, index) => (
                 <tr key={index} className="border-b border-slate-700/50">
                   {stages.map((stage) => {
                     const articles = articlesByStage[stage.name] || [];
@@ -1859,7 +1870,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                               ID: {article.id}
                             </div>
                             <div className={`${article.has_errors ? 'text-red-300' : 'text-slate-500'}`}>
-                              {formatTime(article.created_at)}
+                              <span className="text-blue-300">{formatTime(article.created_at)}</span>
                               {article.has_content && ` • ${article.content_length} chars`}
                             </div>
                             {article.has_errors && (
