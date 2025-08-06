@@ -415,8 +415,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     try {
       console.log('🔍 Checking workflow status...');
       
-      // Get current real pipeline state
-      const currentPipelineData = await fetch('/api/article-pipeline-debug').then(r => r.json());
+      // Use current pipeline data instead of calling API
+      const currentPipelineData = pipelineData;
+      
+      if (!currentPipelineData) {
+        alert('No pipeline data available. Please refresh first.');
+        return;
+      }
       
       // Check real function statuses (you can implement these)
       const functionChecks = [
@@ -460,6 +465,24 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     fetchRealPipelineData();
   }, [fetchRealPipelineData]);
 
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        <Card className="bg-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-center">
+              <Loader2 className="w-8 h-8 animate-spin mr-3" />
+              <div>
+                <h2 className="text-lg font-semibold">Loading Pipeline Data...</h2>
+                <p className="text-gray-600">Fetching real-time article pipeline information</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div className="p-6">
@@ -478,6 +501,30 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               <RefreshCw className="w-4 h-4 mr-2" />
               Retry
             </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!pipelineData) {
+    return (
+      <div className="p-6">
+        <Card className="bg-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-center">
+              <div className="text-center">
+                <h2 className="text-lg font-semibold">No Pipeline Data Available</h2>
+                <p className="text-gray-600 mb-4">Click refresh to load pipeline information</p>
+                <Button 
+                  onClick={fetchRealPipelineData} 
+                  variant="outline"
+                >
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Load Pipeline Data
+                </Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
