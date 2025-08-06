@@ -42,22 +42,27 @@ export class EnhancedApprovalService {
     try {
       console.log(`🎯 EnhancedApprovalService: Starting approval with enhancement for preview ${previewId}`);
       
-      // Step 1: Get the preview data and customer information
+      // Step 1: Get the preview data
       const { data: preview, error: previewError } = await supabase
         .from('article_previews')
-        .select(`
-          *,
-          customers!inner(
-            id,
-            company,
-            strategy_settings,
-            website_analysis_data,
-            brand_settings,
-            wordpress_url
-          )
-        `)
+        .select('*')
         .eq('id', previewId)
         .single();
+      
+      if (previewError || !preview) {
+        throw new Error('Preview not found or error loading preview data');
+      }
+      
+      // Step 1.5: Get customer information separately
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id, company, strategy_settings, website_analysis_data, brand_settings, wordpress_url')
+        .eq('id', preview.customer_id)
+        .single();
+      
+      if (customerError) {
+        console.warn('⚠️ Customer data not found, using defaults:', customerError.message);
+      }
       
       if (previewError || !preview) {
         throw new Error('Preview not found or error loading preview data');
@@ -90,15 +95,30 @@ export class EnhancedApprovalService {
       
       // Step 4: Trigger enhanced article generation with Claude
       if (enableClaudeEnhancement && approvalResult.articleId) {
-        await this.triggerEnhancedArticleGeneration({
-          articleId: approvalResult.articleId,
-          previewId,
-          customerId: preview.customer_id,
-          userId,
-          claudePrompt,
-          customerData: preview.customers,
-          previewData: preview
-        });
+        try {
+          await this.triggerEnhancedArticleGeneration({
+            articleId: approvalResult.articleId,
+            previewId,
+            customerId: preview.customer_id,
+            userId,
+            claudePrompt,
+            customerData: customer || {},
+            previewData: preview
+          });
+        } catch (enhancementError) {
+          console.error('❌ Enhanced article generation failed:', enhancementError);
+          console.log('🔄 Falling back to standard approval without enhancement');
+          
+          // Update article to indicate enhancement failed but approval succeeded
+          await supabase
+            .from('articles')
+            .update({
+              workflow_stage: 'awaiting_final_approval',
+              status: 'approved',
+              enhancement_error: enhancementError instanceof Error ? enhancementError.message : 'Unknown error'
+            })
+            .eq('id', approvalResult.articleId);
+        }
       }
       
       return {
@@ -110,6 +130,12 @@ export class EnhancedApprovalService {
       
     } catch (error) {
       console.error('❌ EnhancedApprovalService: Exception:', error);
+      console.error('❌ EnhancedApprovalService: Error details:', {
+        previewId,
+        userId,
+        errorMessage: error instanceof Error ? error.message : 'Unknown error',
+        errorStack: error instanceof Error ? error.stack : undefined
+      });
       return {
         success: false,
         message: 'Enhanced approval failed due to system error',
