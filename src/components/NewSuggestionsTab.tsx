@@ -15,6 +15,7 @@ import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/
 import { useBulkActions } from '@/hooks/useBulkActions';
 import { showErrorToast, showSuccessToast } from '@/utils/toastUtils';
 import { useProcessingContext } from '@/contexts/ProcessingContext';
+import { useAuth } from '@/hooks/useAuth';
 
 // CSS Animation for subtle blinking frame
 const articleProcessingStyles = `
@@ -76,6 +77,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
   const { addProcessingArticle } = useProcessingContext();
+  const { user } = useAuth();
 
   // Fetch pending article previews
   const { data: previews = [], isLoading, refetch } = useQuery({
@@ -83,7 +85,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     queryFn: async () => {
       console.log('🔄 NewSuggestionsTab: Refetching data...')
       // Get article previews with YouTube metadata
-      const currentUser = (await supabase.auth.getUser()).data.user;
+      const currentUser = user;
       console.log('🔍 NewSuggestionsTab: Current user ID:', currentUser?.id);
       
       // First, let's check what previews exist in the database
@@ -197,7 +199,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       
       const result = await ApprovalService.approvePreview({
         previewId,
-        userId: preview.user_id,
+        userId: user!.id,
         autoGenerate: true
       });
 
@@ -222,7 +224,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       );
       
       // Add to processing context immediately to show Live Processing Card
-      addProcessingArticle(data.previewId, data.title, data.previewId, data.preview.user_id);
+      addProcessingArticle(data.previewId, data.title, data.previewId, user!.id);
     },
     onError: (error) => {
       setApprovingId(null);
@@ -290,7 +292,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
         body: {
           action: 'fetch_single_video',
           video_id: videoId,
-          user_id: currentUser?.id
+          user_id: user?.id
         }
       });
 
