@@ -196,22 +196,12 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
       if (!preview) throw new Error('Preview not found');
 
-      // Get customer record for the user
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', preview.user_id)
-        .single();
-
-      if (!customer) throw new Error('Customer not found');
-
       // Use unified approval service
       const { ApprovalService } = await import('@/services/ApprovalService');
       
       const result = await ApprovalService.approvePreview({
         previewId,
         userId: preview.user_id,
-        customerId: customer.id,
         autoGenerate: true
       });
 
