@@ -1362,7 +1362,8 @@ const ChannelCard = ({
           <Switch checked={channel.active_status} onCheckedChange={handleToggle} className="ml-2 text-gray-950" />
         </div>
       </CardHeader>
-      <CardContent className="space-y-4 pt-0 flex-1 flex flex-col">
+      <CardContent className="pt-0 flex-1 flex flex-col">
+        <div className="space-y-4 flex-1">
         {/* Channel Stats */}
         <div className="space-y-3">
           <div className="flex items-center justify-between text-sm">
@@ -1768,15 +1769,22 @@ const ChannelCard = ({
               </div>
             )}
 
-            {/* Processing Button (when not completed or is actively processing) */}
-            {(!processingStatus || processingStatus.status === 'processing' || isProcessing) && (
-              <div className="mt-4 pt-3 border-t border-white/10">
-                <Button
-                  onClick={handleProcessHistoricalVideos}
-                  disabled={isProcessing || estimatedVideos === 0}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-                  size="sm"
-                >
+
+          </div>
+        </div>
+        </div>
+        
+                {/* Bottom section with aligned buttons */}
+        <div className="mt-6 pt-4 border-t border-white/10 space-y-3">
+          {/* Processing Button - Always present for consistent alignment */}
+          <div>
+            {(!processingStatus || processingStatus.status === 'processing' || isProcessing) ? (
+              <Button
+                onClick={handleProcessHistoricalVideos}
+                disabled={isProcessing || estimatedVideos === 0}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                size="sm"
+              >
                 {isProcessing ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -1791,30 +1799,30 @@ const ChannelCard = ({
                     }
                   </>
                 )}
-                </Button>
+              </Button>
+            ) : (
+              <div className="h-9 flex items-center justify-center text-xs text-gray-400">
+                Processing completed
               </div>
             )}
           </div>
-        </div>
-        
-        {/* Spacer to push buttons to bottom */}
-        <div className="flex-1"></div>
-        
-        <div className="flex space-x-2 mt-auto">
-          <Button onClick={handleVisitChannel} variant="outline" size="sm" className="flex-1 bg-white/5 border-white/20 text-white hover:bg-white/10" title={`Visit ${channel.channel_name} on YouTube`}>
-            <ExternalLink className="w-4 h-4 mr-2" />
-            Visit
-          </Button>
-          <Button onClick={refreshChannelData} variant="outline" size="sm" className="bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20 w-10 h-8 p-0" title="Refresh channel data from YouTube">
-            <RefreshCw className="w-4 h-4" />
-          </Button>
-          <Button onClick={refreshCacheData} variant="outline" size="sm" className="flex-1 bg-green-500/10 border-green-500/20 text-green-400 hover:bg-green-500/20" title="Refresh cached video data">
-            <Database className="w-4 h-4 mr-2" />
-            Cache
-          </Button>
-          <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 w-10 h-8 p-0" title="Remove Channel">
-            <Trash2 className="w-4 h-4" />
-          </Button>
+          
+          <div className="flex space-x-2">
+            <Button onClick={handleVisitChannel} variant="outline" size="sm" className="flex-1 bg-white/5 border-white/20 text-white hover:bg-white/10" title={`Visit ${channel.channel_name} on YouTube`}>
+              <ExternalLink className="w-4 h-4 mr-2" />
+              Visit
+            </Button>
+            <Button onClick={refreshChannelData} variant="outline" size="sm" className="bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20 w-10 h-8 p-0" title="Refresh channel data from YouTube">
+              <RefreshCw className="w-4 h-4" />
+            </Button>
+            <Button onClick={refreshCacheData} variant="outline" size="sm" className="flex-1 bg-green-500/10 border-green-500/20 text-green-400 hover:bg-green-500/20" title="Refresh cached video data">
+              <Database className="w-4 h-4 mr-2" />
+              Cache
+            </Button>
+            <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 w-10 h-8 p-0" title="Remove Channel">
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
       </CardContent>
 
