@@ -207,83 +207,194 @@ export class YouTubeApiManager {
   }
 
   async getRecentVideos(channelId: string, lastChecked: string | null, minViews: number = 1000, forceLatest: boolean = false) {
-    return this.executeWithFailover(async (apiKey, keyInfo) => {
-      console.log(`📺 Fetching recent videos for channel: ${channelId} using key ${keyInfo.id.substring(0, 8)}`);
-      console.log(`📅 Last checked: ${lastChecked}, Min views: ${minViews}, Force latest: ${forceLatest}`);
-      
-      // First, get the channel's uploads playlist ID
-      const channelResponse = await fetch(
-        `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${channelId}&key=${apiKey}`
-      );
-      
-      if (!channelResponse.ok) {
-        if (channelResponse.status === 403 || channelResponse.status === 429) {
-          throw new Error(`QUOTA_EXCEEDED:${channelResponse.status}`);
+    console.log(`🎥 Getting recent videos for channel: ${channelId}`)
+    console.log(`📅 Last checked: ${lastChecked}`)
+    console.log(`👀 Min views: ${minViews}`)
+    console.log(`⚡ Force latest: ${forceLatest}`)
+
+    return await this.executeWithFailover(async (apiKey, keyInfo) => {
+      try {
+        // Get channel's upload playlist ID
+        const channelResponse = await fetch(
+          `https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&id=${channelId}&key=${apiKey}`
+        )
+
+        if (!channelResponse.ok) {
+          throw new Error(`Failed to get channel details: ${channelResponse.status}`)
         }
-        throw new Error(`Failed to fetch channel info: ${channelResponse.status}`);
-      }
-      
-      const channelData = await channelResponse.json();
-      const uploadsPlaylistId = channelData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
-      
-      if (!uploadsPlaylistId) {
-        console.warn(`⚠️ No uploads playlist found for channel ${channelId}`);
-        return [];
-      }
-      
-      // Get recent videos from uploads playlist
-      const publishedAfter = forceLatest ? null : lastChecked;
-      let playlistUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=10&order=date&key=${apiKey}`;
-      
-      if (publishedAfter) {
-        playlistUrl += `&publishedAfter=${publishedAfter}`;
-      }
-      
-      console.log(`📡 Fetching playlist items from: ${uploadsPlaylistId}`);
-      const playlistResponse = await fetch(playlistUrl);
-      
-      if (!playlistResponse.ok) {
-        if (playlistResponse.status === 403 || playlistResponse.status === 429) {
-          throw new Error(`QUOTA_EXCEEDED:${playlistResponse.status}`);
+
+        const channelData = await channelResponse.json()
+        
+        if (!channelData.items || channelData.items.length === 0) {
+          throw new Error('Channel not found')
         }
-        throw new Error(`Failed to fetch playlist items: ${playlistResponse.status}`);
-      }
-      
-      const playlistData = await playlistResponse.json();
-      const videoIds = playlistData.items?.map(item => item.snippet.resourceId.videoId) || [];
-      
-      if (videoIds.length === 0) {
-        console.log(`📹 No new videos found for channel ${channelId}`);
-        await this.updateApiKeyUsage(keyInfo.id, 2); // 2 API calls used
-        return [];
-      }
-      
-      // Get detailed video information including statistics
-      const videosUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${videoIds.join(',')}&key=${apiKey}`;
-      
-      console.log(`📊 Fetching video details for ${videoIds.length} videos`);
-      const videosResponse = await fetch(videosUrl);
-      
-      if (!videosResponse.ok) {
-        if (videosResponse.status === 403 || videosResponse.status === 429) {
-          throw new Error(`QUOTA_EXCEEDED:${videosResponse.status}`);
+
+        const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads
+        console.log(`📋 Uploads playlist ID: ${uploadsPlaylistId}`)
+
+        // Get videos from uploads playlist
+        const videosResponse = await fetch(
+          `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${apiKey}`
+        )
+
+        if (!videosResponse.ok) {
+          throw new Error(`Failed to get playlist videos: ${videosResponse.status}`)
         }
-        throw new Error(`Failed to fetch video details: ${videosResponse.status}`);
+
+        const videosData = await videosResponse.json()
+        const videos = videosData.items || []
+
+        console.log(`📊 Found ${videos.length} videos in playlist`)
+
+        // Filter videos by date and get detailed info
+        const filteredVideos = []
+        const now = new Date()
+        const lastCheckedDate = lastChecked ? new Date(lastChecked) : null
+
+        for (const video of videos) {
+          const publishedAt = new Date(video.snippet.publishedAt)
+          
+          // Skip if video is older than last check (unless forceLatest is true)
+          if (lastCheckedDate && publishedAt <= lastCheckedDate && !forceLatest) {
+            continue
+          }
+
+          // Get detailed video info including duration and view count
+          const videoResponse = await fetch(
+            `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${video.snippet.resourceId.videoId}&key=${apiKey}`
+          )
+
+          if (!videoResponse.ok) {
+            console.warn(`⚠️ Failed to get video details for ${video.snippet.resourceId.videoId}`)
+            continue
+          }
+
+          const videoData = await videoResponse.json()
+          
+          if (!videoData.items || videoData.items.length === 0) {
+            continue
+          }
+
+          const videoInfo = videoData.items[0]
+          const viewCount = parseInt(videoInfo.statistics.viewCount || '0')
+          
+          // Skip videos with insufficient views
+          if (viewCount < minViews) {
+            console.log(`👀 Skipping video ${videoInfo.snippet.title} - only ${viewCount} views`)
+            continue
+          }
+
+          filteredVideos.push({
+            video_id: videoInfo.id,
+            title: videoInfo.snippet.title,
+            description: videoInfo.snippet.description,
+            published_at: videoInfo.snippet.publishedAt,
+            duration: videoInfo.contentDetails.duration,
+            views: viewCount,
+            snippet: videoInfo.snippet
+          })
+        }
+
+        console.log(`✅ Found ${filteredVideos.length} recent videos meeting criteria`)
+        return filteredVideos
+
+      } catch (error) {
+        console.error('❌ Error getting recent videos:', error)
+        throw error
       }
-      
-      const videosData = await videosResponse.json();
-      const videos = videosData.items || [];
-      
-      // Filter by view count
-      const filteredVideos = videos.filter(video => {
-        const viewCount = parseInt(video.statistics?.viewCount || '0');
-        return viewCount >= minViews;
-      });
-      
-      console.log(`✅ Found ${filteredVideos.length} videos meeting criteria (${minViews}+ views)`);
-      await this.updateApiKeyUsage(keyInfo.id, 3); // 3 API calls used total
-      return filteredVideos;
-    });
+    })
+  }
+
+  async getChannelVideos(channelId: string, days: number = 30) {
+    console.log(`🎥 Getting videos for channel: ${channelId} (last ${days} days)`)
+
+    return await this.executeWithFailover(async (apiKey, keyInfo) => {
+      try {
+        // Get channel's upload playlist ID
+        const channelResponse = await fetch(
+          `https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&id=${channelId}&key=${apiKey}`
+        )
+
+        if (!channelResponse.ok) {
+          throw new Error(`Failed to get channel details: ${channelResponse.status}`)
+        }
+
+        const channelData = await channelResponse.json()
+        
+        if (!channelData.items || channelData.items.length === 0) {
+          throw new Error('Channel not found')
+        }
+
+        const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads
+        console.log(`📋 Uploads playlist ID: ${uploadsPlaylistId}`)
+
+        // Calculate the date threshold
+        const thresholdDate = new Date()
+        thresholdDate.setDate(thresholdDate.getDate() - days)
+
+        // Get videos from uploads playlist
+        const videosResponse = await fetch(
+          `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${apiKey}`
+        )
+
+        if (!videosResponse.ok) {
+          throw new Error(`Failed to get playlist videos: ${videosResponse.status}`)
+        }
+
+        const videosData = await videosResponse.json()
+        const videos = videosData.items || []
+
+        console.log(`📊 Found ${videos.length} videos in playlist`)
+
+        // Filter videos by date and get detailed info
+        const filteredVideos = []
+
+        for (const video of videos) {
+          const publishedAt = new Date(video.snippet.publishedAt)
+          
+          // Skip if video is older than the threshold
+          if (publishedAt < thresholdDate) {
+            continue
+          }
+
+          // Get detailed video info including duration and view count
+          const videoResponse = await fetch(
+            `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${video.snippet.resourceId.videoId}&key=${apiKey}`
+          )
+
+          if (!videoResponse.ok) {
+            console.warn(`⚠️ Failed to get video details for ${video.snippet.resourceId.videoId}`)
+            continue
+          }
+
+          const videoData = await videoResponse.json()
+          
+          if (!videoData.items || videoData.items.length === 0) {
+            continue
+          }
+
+          const videoInfo = videoData.items[0]
+          const viewCount = parseInt(videoInfo.statistics.viewCount || '0')
+
+          filteredVideos.push({
+            video_id: videoInfo.id,
+            title: videoInfo.snippet.title,
+            description: videoInfo.snippet.description,
+            published_at: videoInfo.snippet.publishedAt,
+            duration: videoInfo.contentDetails.duration,
+            views: viewCount,
+            snippet: videoInfo.snippet
+          })
+        }
+
+        console.log(`✅ Found ${filteredVideos.length} videos in the last ${days} days`)
+        return filteredVideos
+
+      } catch (error) {
+        console.error('❌ Error getting channel videos:', error)
+        throw error
+      }
+    })
   }
 
   async updateApiKeyUsage(keyId: string, quotaUsed: number = 1) {

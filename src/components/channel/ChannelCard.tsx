@@ -471,85 +471,125 @@ const ChannelCard = ({
     try {
       const days = getTimeRangeDays(selectedTimeRange);
       
-      // Use the actual video count from the database (fetched from YouTube API)
-      let actualVideoCount = channel.video_count || 0;
-      
-      // If we don't have the video count, try to fetch it from the channel data
-      if (actualVideoCount === 0) {
-        console.log('No video count available for channel:', channel.channel_id);
-        // Set a reasonable default for display purposes
-        actualVideoCount = 10;
-      }
-      
-      let estimatedCount = 0;
-      
-      if (days === 0) {
-        // All time - use the full video count
-        estimatedCount = actualVideoCount;
+      // Load current duration settings from the system
+      const { data: durationSettings, error: settingsError } = await supabase
+        .from('youtube_duration_settings')
+        .select('*')
+        .limit(1)
+        .single();
+
+      if (settingsError) {
+        console.error('Error loading duration settings:', settingsError);
+        // Fallback to system_controls table
+        const { data: systemSettings, error: systemError } = await supabase
+          .from('system_controls')
+          .select('setting_key, setting_value')
+          .in('setting_key', [
+            'youtube_min_duration_seconds',
+            'youtube_shorts_max_duration_seconds',
+            'youtube_max_duration_seconds',
+            'youtube_exclude_shorts'
+          ]);
+
+        if (systemError) {
+          console.error('Error loading system settings:', systemError);
+          return;
+        }
+
+        // Parse system settings
+        const settingsMap: any = {};
+        systemSettings?.forEach(item => {
+          if (item.setting_key === 'youtube_exclude_shorts') {
+            settingsMap[item.setting_key] = String(item.setting_value) === 'true';
+          } else {
+            settingsMap[item.setting_key] = parseInt(String(item.setting_value));
+          }
+        });
+
+        // Update duration settings with system values
+        setDurationSettings({
+          min_duration_seconds: settingsMap.youtube_min_duration_seconds || 240,
+          max_duration_seconds: settingsMap.youtube_max_duration_seconds || 7200,
+          exclude_shorts: settingsMap.youtube_exclude_shorts || false,
+          shorts_max_duration_seconds: settingsMap.youtube_shorts_max_duration_seconds || 60
+        });
       } else {
-        // For time ranges, use more accurate recent video count estimates
-        estimatedCount = await getRecentVideoCount(days);
+        // Use settings from youtube_duration_settings table
+        setDurationSettings({
+          min_duration_seconds: durationSettings.min_duration_seconds,
+          max_duration_seconds: durationSettings.max_duration_seconds,
+          exclude_shorts: durationSettings.exclude_shorts,
+          shorts_max_duration_seconds: durationSettings.shorts_max_duration_seconds
+        });
       }
+
+      // Fetch real video data from YouTube API via our backend
+      console.log('🔍 Fetching real video data for channel:', channel.channel_id, 'time range:', selectedTimeRange);
       
-      // Apply duration filtering based on settings
-      console.log('Duration settings:', {
-        min: durationSettings.min_duration_seconds,
-        max: durationSettings.max_duration_seconds,
-        exclude_shorts: durationSettings.exclude_shorts,
-        shorts_max: durationSettings.shorts_max_duration_seconds
+      const { data: videoData, error: videoError } = await supabase.functions.invoke('youtube-monitor', {
+        body: {
+          action: 'get_channel_videos',
+          channel_id: channel.channel_id,
+          time_range: selectedTimeRange,
+          days: days,
+          duration_settings: {
+            min_duration_seconds: durationSettings?.min_duration_seconds || 240,
+            max_duration_seconds: durationSettings?.max_duration_seconds || 7200,
+            exclude_shorts: durationSettings?.exclude_shorts || false,
+            shorts_max_duration_seconds: durationSettings?.shorts_max_duration_seconds || 60
+          }
+        }
       });
-      
-      // Apply Shorts exclusion if enabled
-      if (durationSettings.exclude_shorts) {
-        console.log('Shorts exclusion enabled - reducing video count estimate');
-        // Typically, Shorts make up 30-50% of a channel's content
-        // Reduce the estimate by 40% to account for excluded Shorts
-        estimatedCount = Math.max(1, Math.round(estimatedCount * 0.6));
+
+      if (videoError) {
+        console.error('Error fetching video data:', videoError);
+        // Fallback to estimated count based on channel data
+        const fallbackCount = await getRecentVideoCount(days);
+        setEstimatedVideos(fallbackCount);
+        setFilterableVideos(Math.round(fallbackCount * 0.7)); // Estimate 70% meet criteria
+        return;
       }
-      
-      // Apply duration range filtering
-      // Estimate what percentage of videos fall within the duration range
-      // Typical YouTube video duration distribution:
-      // - Very short videos (< 2 min): ~20%
-      // - Short videos (2-5 min): ~30%
-      // - Medium videos (5-15 min): ~35%
-      // - Long videos (15+ min): ~15%
-      
-      const minDurationMinutes = durationSettings.min_duration_seconds / 60;
-      const maxDurationMinutes = durationSettings.max_duration_seconds / 60;
-      
-      let durationFilterPercentage = 1.0; // Default: no filtering
-      
-      if (minDurationMinutes <= 2 && maxDurationMinutes >= 15) {
-        // Wide range (2-15+ min) - most videos qualify
-        durationFilterPercentage = 0.8;
-      } else if (minDurationMinutes <= 5 && maxDurationMinutes >= 10) {
-        // Medium range (5-10+ min) - moderate filtering
-        durationFilterPercentage = 0.6;
-      } else if (minDurationMinutes >= 8 && maxDurationMinutes <= 20) {
-        // Narrow range (8-20 min) - significant filtering
-        durationFilterPercentage = 0.4;
-      } else if (minDurationMinutes >= 10) {
-        // High minimum (10+ min) - heavy filtering
-        durationFilterPercentage = 0.3;
+
+      if (videoData && videoData.videos) {
+        const totalVideos = videoData.total_videos || 0;
+        const filteredVideos = videoData.filtered_videos || 0;
+        const durationFiltered = videoData.duration_filtered || 0;
+        const shortsFiltered = videoData.shorts_filtered || 0;
+
+        console.log('📊 Real video data received:', {
+          channel: channel.channel_name,
+          timeRange: selectedTimeRange,
+          totalVideos,
+          filteredVideos,
+          durationFiltered,
+          shortsFiltered,
+          settings: durationSettings
+        });
+
+        setEstimatedVideos(filteredVideos);
+        setFilterableVideos(filteredVideos);
+
+        // Show detailed filtering info
+        if (totalVideos > 0) {
+          console.log(`📊 Channel: ${channel.channel_name}`);
+          console.log(`📊 Time Range: ${getTimeRangeLabel(selectedTimeRange)}`);
+          console.log(`📊 Total Videos: ${totalVideos}`);
+          console.log(`📊 After Duration Filter: ${durationFiltered}`);
+          console.log(`📊 After Shorts Filter: ${shortsFiltered}`);
+          console.log(`📊 Final Count: ${filteredVideos}`);
+        }
+      } else {
+        // No real data available, use fallback
+        const fallbackCount = await getRecentVideoCount(days);
+        setEstimatedVideos(fallbackCount);
+        setFilterableVideos(Math.round(fallbackCount * 0.7));
       }
-      
-      console.log(`Duration filtering: ${Math.round(durationFilterPercentage * 100)}% of videos meet criteria (${minDurationMinutes}-${maxDurationMinutes} min)`);
-      
-      // Apply duration filtering
-      estimatedCount = Math.max(1, Math.round(estimatedCount * durationFilterPercentage));
-      
-      setEstimatedVideos(Math.max(1, estimatedCount));
-      
-      // Estimate filterable videos (those meeting duration criteria)
-      // This is now the same as estimatedCount since we already filtered by duration
-      setFilterableVideos(estimatedCount);
-      
+
     } catch (error) {
       console.error('Error estimating video count:', error);
-      // Provide fallback estimates even on error
-      setEstimatedVideos(10);
-      setFilterableVideos(7);
+      // Set safe fallback values
+      setEstimatedVideos(0);
+      setFilterableVideos(0);
     }
   };
 
