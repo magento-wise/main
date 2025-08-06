@@ -820,11 +820,11 @@ const ChannelCard = ({
   const processSingleBatch = async (days: number, timeRangeLabel: string) => {
     console.log('🔄 Starting single batch processing:', {
       channel_id: channel.channel_id,
-      user_id: channel.user_id,
+      channel_user_id: channel.user_id,
+      current_user_id: user?.id,
       time_range_days: days,
       channel_name: channel.channel_name,
-      estimatedVideos: estimatedVideos,
-      user_id: user?.id
+      estimatedVideos: estimatedVideos
     });
 
     try {
@@ -847,7 +847,13 @@ const ChannelCard = ({
         console.error('Error details:', {
           message: error.message,
           status: error.status,
-          details: error.details
+          details: error.details,
+          context: {
+            channel_id: channel.channel_id,
+            user_id: user?.id,
+            time_range_days: days,
+            channel_name: channel.channel_name
+          }
         });
         
         // Update processing status with error
@@ -859,15 +865,28 @@ const ChannelCard = ({
           errorMessage: error.message || 'Unknown error occurred'
         });
         
-        // Show detailed error toast
+        // Show detailed error toast with more context
+        const errorMessage = error.message || 'Unknown error';
+        const isApiKeyError = errorMessage.includes('API key') || errorMessage.includes('YouTube API');
+        const isChannelError = errorMessage.includes('Channel not found') || errorMessage.includes('channel');
+        
+        let description = `Error: ${errorMessage}`;
+        if (isApiKeyError) {
+          description += '. Please check YouTube API keys in admin settings.';
+        } else if (isChannelError) {
+          description += '. Please verify channel ID and user permissions.';
+        } else {
+          description += '. Please check the console for details.';
+        }
+        
         toast({
           title: "Processing Error",
-          description: `Error: ${error.message || 'Unknown error'}. Please check the console for details.`,
+          description: description,
           variant: "destructive",
-          duration: 10000
+          duration: 15000
         });
         
-        throw new Error(error.message || "Failed to process historical videos. Please try again.");
+        throw new Error(errorMessage);
       }
 
       // Update processing status with success
