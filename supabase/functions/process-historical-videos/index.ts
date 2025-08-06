@@ -27,22 +27,7 @@ interface HistoricalProcessingStatus {
 
 // Helper function to get YouTube API key
 async function getYouTubeApiKey(supabase: any): Promise<string> {
-  // Try platform_api_keys first (newer table)
-  const { data: platformKeys, error: platformError } = await supabase
-    .from('platform_api_keys')
-    .select('api_key, status')
-    .eq('provider', 'youtube')
-    .eq('status', 'active')
-    .order('last_used_at', { ascending: false })
-    .limit(1)
-    .single()
-
-  if (platformKeys) {
-    return platformKeys.api_key
-  }
-
-  // Fallback to youtube_api_keys table
-  const { data: youtubeKeys, error: youtubeError } = await supabase
+  const { data: apiKeys, error } = await supabase
     .from('youtube_api_keys')
     .select('api_key, is_active')
     .eq('is_active', true)
@@ -50,25 +35,11 @@ async function getYouTubeApiKey(supabase: any): Promise<string> {
     .limit(1)
     .single()
 
-  if (youtubeKeys) {
-    return youtubeKeys.api_key
+  if (error || !apiKeys) {
+    throw new Error('No active YouTube API key found in youtube_api_keys table')
   }
 
-  // Try user_api_keys table as last resort
-  const { data: userKeys, error: userError } = await supabase
-    .from('user_api_keys')
-    .select('api_key, is_active')
-    .eq('api_provider', 'youtube')
-    .eq('is_active', true)
-    .order('last_used_at', { ascending: false })
-    .limit(1)
-    .single()
-
-  if (userKeys) {
-    return userKeys.api_key
-  }
-
-  throw new Error('No active YouTube API key found in any table')
+  return apiKeys.api_key
 }
 
 // Helper function to get duration settings
