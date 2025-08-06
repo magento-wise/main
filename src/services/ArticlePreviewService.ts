@@ -99,6 +99,7 @@ export class ArticlePreviewService {
         const result = await ApprovalService.approvePreview({
           previewId,
           userId: user.id,
+          userId: user.id,
           autoGenerate: true
         });
         

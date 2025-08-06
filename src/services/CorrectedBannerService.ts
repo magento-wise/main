@@ -121,7 +121,7 @@ export class CorrectedBannerGenerationService {
   async generateBanner(
     articleId: string,
     userId: string,
-    customerId: string,
+    userId: string,
     articleTitle: string,
     bannerSettings: any,
     openaiApiKey: string
