@@ -195,7 +195,7 @@ export type Database = {
           channel_name: string
           channel_url: string | null
           created_at: string | null
-          customer_id: string | null
+          user_id: string | null
           id: string
           last_checked_at: string | null
           last_video_processed: string | null
@@ -214,7 +214,7 @@ export type Database = {
           channel_name: string
           channel_url?: string | null
           created_at?: string | null
-          customer_id?: string | null
+          user_id?: string | null
           id?: string
           last_checked_at?: string | null
           last_video_processed?: string | null
@@ -233,7 +233,7 @@ export type Database = {
           channel_name?: string
           channel_url?: string | null
           created_at?: string | null
-          customer_id?: string | null
+          user_id?: string | null
           id?: string
           last_checked_at?: string | null
           last_video_processed?: string | null
@@ -247,8 +247,8 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "youtube_channels_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "youtube_channels_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]

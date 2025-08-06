@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 interface ProcessingEvent {
   id: string;
   article_id: string;
-  customer_id: string;
+  user_id: string;
   event_type: string;
   progress_percentage: number;
   estimated_completion: string | null;

@@ -47,7 +47,7 @@ serve(async (req) => {
       .from('user_banner_settings')
       .select('*')
       .eq('user_id', userId)
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .maybeSingle()
 
     // Fetch user's custom banner prompts (from /banner-prompt) - try user-specific first, then platform default
@@ -55,7 +55,7 @@ serve(async (req) => {
       .from('banner_generation_prompts')
       .select('base_prompt_template, custom_instructions, technical_specifications')
       .eq('user_id', userId)
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .eq('is_active', true)
       .order('updated_at', { ascending: false })
       .maybeSingle()
@@ -114,7 +114,7 @@ serve(async (req) => {
       .insert({
         article_id: articleId,
         user_id: userId,
-        customer_id: customerId,
+        user_id: customerId,
         banner_prompt: bannerPrompt,
         generation_status: 'generating',
         generation_started_at: new Date().toISOString(),
@@ -259,7 +259,7 @@ serve(async (req) => {
       .from('notifications')
       .insert({
         user_id: userId,
-        customer_id: customerId,
+        user_id: customerId,
         type: 'banner_ready',
         title: 'Banner Generated Successfully',
         message: `Banner has been generated for "${article.title}". The article is ready for your final review.`,

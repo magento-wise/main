@@ -21,7 +21,7 @@ interface Article {
   title: string;
   status: string;
   created_at: string;
-  customer_id: string;
+  user_id: string;
   workflow_stage?: string;
   content?: string;
   summary?: string;
@@ -96,7 +96,7 @@ const ProcessingDashboard: React.FC = () => {
       const { data: existingArticles, error } = await supabase
         .from('articles')
         .select('id, status, source_video_id')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .eq('source_video_id', sourceVideoId)
         .in('status', ['approved', 'rejected']);
 
@@ -143,12 +143,12 @@ const ProcessingDashboard: React.FC = () => {
             status,
             workflow_stage,
             created_at,
-            customer_id,
+            user_id,
             content,
             video_id,
             preview_id
           `)
-          .eq('customer_id', customer.id)
+          .eq('user_id', customer.id)
           .order('created_at', { ascending: false }),
         
         // Get only pending previews for processing
@@ -198,7 +198,7 @@ const ProcessingDashboard: React.FC = () => {
             status: preview.status,
             workflow_stage: 'processing', // Always show as processing for pending previews
             created_at: preview.created_at,
-            customer_id: customer.id,
+            user_id: customer.id,
             summary: preview.summary,
             strategic_value: preview.strategic_value,
             video_id: preview.video_id,
@@ -219,7 +219,7 @@ const ProcessingDashboard: React.FC = () => {
           status: article.status,
           workflow_stage: article.workflow_stage,
           created_at: article.created_at,
-          customer_id: article.customer_id,
+          user_id: article.user_id,
           content: article.content,
           summary: '', // Will need to fetch from preview if needed
           strategic_value: '', // Will need to fetch from preview if needed

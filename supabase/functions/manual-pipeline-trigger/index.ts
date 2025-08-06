@@ -104,7 +104,7 @@ serve(async (req) => {
     const { 
       stage, 
       user_id, 
-      customer_id, 
+      user_id, 
       action = 'trigger',
       limit = 10 
     } = await req.json();
@@ -143,7 +143,7 @@ serve(async (req) => {
     switch (action) {
       case 'trigger':
         // Trigger the appropriate processing function
-        results = await triggerStageProcessing(supabaseClient, stage, items, user_id, customer_id);
+        results = await triggerStageProcessing(supabaseClient, stage, items, user_id, user_id);
         processedCount = results.length;
         break;
         
@@ -161,7 +161,7 @@ serve(async (req) => {
         
       case 'reset':
         // Reset stuck items
-        results = await resetStuckItems(supabaseClient, stage, items, user_id, customer_id);
+        results = await resetStuckItems(supabaseClient, stage, items, user_id, user_id);
         processedCount = results.length;
         break;
         
@@ -198,7 +198,7 @@ serve(async (req) => {
 });
 
 // Trigger stage-specific processing
-async function triggerStageProcessing(supabaseClient: any, stage: string, items: any[], user_id: string, customer_id: string) {
+async function triggerStageProcessing(supabaseClient: any, stage: string, items: any[], user_id: string, user_id: string) {
   const results = [];
   
   for (const item of items || []) {
@@ -207,39 +207,39 @@ async function triggerStageProcessing(supabaseClient: any, stage: string, items:
       
       switch (stage) {
         case 'new_suggestions':
-          result = await processPendingPreviews(supabaseClient, item, user_id, customer_id);
+          result = await processPendingPreviews(supabaseClient, item, user_id, user_id);
           break;
           
         case 'queued_generation':
-          result = await processGenerationQueue(supabaseClient, item, user_id, customer_id);
+          result = await processGenerationQueue(supabaseClient, item, user_id, user_id);
           break;
           
         case 'generating_article':
-          result = await monitorGenerationProgress(supabaseClient, item, user_id, customer_id);
+          result = await monitorGenerationProgress(supabaseClient, item, user_id, user_id);
           break;
           
         case 'awaiting_approval':
-          result = await processApprovalQueue(supabaseClient, item, user_id, customer_id);
+          result = await processApprovalQueue(supabaseClient, item, user_id, user_id);
           break;
           
         case 'generating_banner':
-          result = await processBannerGeneration(supabaseClient, item, user_id, customer_id);
+          result = await processBannerGeneration(supabaseClient, item, user_id, user_id);
           break;
           
         case 'queued_publishing':
-          result = await processPublishingQueue(supabaseClient, item, user_id, customer_id);
+          result = await processPublishingQueue(supabaseClient, item, user_id, user_id);
           break;
           
         case 'youtube_monitor':
-          result = await monitorYouTubeChannels(supabaseClient, item, user_id, customer_id);
+          result = await monitorYouTubeChannels(supabaseClient, item, user_id, user_id);
           break;
           
         case 'content_queue':
-          result = await processContentQueue(supabaseClient, item, user_id, customer_id);
+          result = await processContentQueue(supabaseClient, item, user_id, user_id);
           break;
           
         case 'stuck_articles':
-          result = await fixStuckArticles(supabaseClient, item, user_id, customer_id);
+          result = await fixStuckArticles(supabaseClient, item, user_id, user_id);
           break;
           
         default:
@@ -265,7 +265,7 @@ async function triggerStageProcessing(supabaseClient: any, stage: string, items:
 }
 
 // Stage-specific processing functions
-async function processPendingPreviews(supabaseClient: any, item: any, user_id: string, customer_id: string) {
+async function processPendingPreviews(supabaseClient: any, item: any, user_id: string, user_id: string) {
   console.log(`Processing pending preview: ${item.id}`);
   
   // Move to next stage (queued for generation)
@@ -279,7 +279,7 @@ async function processPendingPreviews(supabaseClient: any, item: any, user_id: s
   return { status: 'approved', message: 'Preview approved for generation' };
 }
 
-async function processGenerationQueue(supabaseClient: any, item: any, user_id: string, customer_id: string) {
+async function processGenerationQueue(supabaseClient: any, item: any, user_id: string, user_id: string) {
   console.log(`Processing generation queue: ${item.id}`);
   
   try {
@@ -287,7 +287,7 @@ async function processGenerationQueue(supabaseClient: any, item: any, user_id: s
     const { error } = await supabaseClient.functions.invoke('unified-article-generation', {
       body: {
         user_id,
-        customer_id,
+        user_id,
         article_id: item.id
       }
     });
@@ -312,7 +312,7 @@ async function processGenerationQueue(supabaseClient: any, item: any, user_id: s
   }
 }
 
-async function monitorGenerationProgress(supabaseClient: any, item: any, user_id: string, customer_id: string) {
+async function monitorGenerationProgress(supabaseClient: any, item: any, user_id: string, user_id: string) {
   console.log(`Monitoring generation progress: ${item.id}`);
   
   // Check if generation is complete
@@ -337,7 +337,7 @@ async function monitorGenerationProgress(supabaseClient: any, item: any, user_id
   }
 }
 
-async function processApprovalQueue(supabaseClient: any, item: any, user_id: string, customer_id: string) {
+async function processApprovalQueue(supabaseClient: any, item: any, user_id: string, user_id: string) {
   console.log(`Processing approval queue: ${item.id}`);
   
   // Auto-approve for now (you can add manual approval logic here)
@@ -351,7 +351,7 @@ async function processApprovalQueue(supabaseClient: any, item: any, user_id: str
   return { status: 'approved', message: 'Article approved, moving to banner generation' };
 }
 
-async function processBannerGeneration(supabaseClient: any, item: any, user_id: string, customer_id: string) {
+async function processBannerGeneration(supabaseClient: any, item: any, user_id: string, user_id: string) {
   console.log(`Processing banner generation: ${item.id}`);
   
   try {
@@ -359,7 +359,7 @@ async function processBannerGeneration(supabaseClient: any, item: any, user_id: 
     const { error } = await supabaseClient.functions.invoke('generate-article-banner', {
       body: {
         user_id,
-        customer_id,
+        user_id,
         article_id: item.id
       }
     });
@@ -384,7 +384,7 @@ async function processBannerGeneration(supabaseClient: any, item: any, user_id: 
   }
 }
 
-async function processPublishingQueue(supabaseClient: any, item: any, user_id: string, customer_id: string) {
+async function processPublishingQueue(supabaseClient: any, item: any, user_id: string, user_id: string) {
   console.log(`Processing publishing queue: ${item.id}`);
   
   try {
@@ -392,7 +392,7 @@ async function processPublishingQueue(supabaseClient: any, item: any, user_id: s
     const { error } = await supabaseClient.functions.invoke('publish-article', {
       body: {
         user_id,
-        customer_id,
+        user_id,
         article_id: item.id
       }
     });
@@ -417,7 +417,7 @@ async function processPublishingQueue(supabaseClient: any, item: any, user_id: s
   }
 }
 
-async function monitorYouTubeChannels(supabaseClient: any, item: any, user_id: string, customer_id: string) {
+async function monitorYouTubeChannels(supabaseClient: any, item: any, user_id: string, user_id: string) {
   console.log(`Monitoring YouTube channel: ${item.channel_id}`);
   
   try {
@@ -425,7 +425,7 @@ async function monitorYouTubeChannels(supabaseClient: any, item: any, user_id: s
     const { error } = await supabaseClient.functions.invoke('youtube-monitor', {
       body: {
         user_id,
-        customer_id,
+        user_id,
         channel_id: item.channel_id,
         manual_trigger: true
       }
@@ -451,7 +451,7 @@ async function monitorYouTubeChannels(supabaseClient: any, item: any, user_id: s
   }
 }
 
-async function processContentQueue(supabaseClient: any, item: any, user_id: string, customer_id: string) {
+async function processContentQueue(supabaseClient: any, item: any, user_id: string, user_id: string) {
   console.log(`Processing content queue: ${item.id}`);
   
   try {
@@ -459,7 +459,7 @@ async function processContentQueue(supabaseClient: any, item: any, user_id: stri
     const { error } = await supabaseClient.functions.invoke('process-content-queue', {
       body: {
         user_id,
-        customer_id,
+        user_id,
         queue_item_id: item.id
       }
     });
@@ -484,7 +484,7 @@ async function processContentQueue(supabaseClient: any, item: any, user_id: stri
   }
 }
 
-async function fixStuckArticles(supabaseClient: any, item: any, user_id: string, customer_id: string) {
+async function fixStuckArticles(supabaseClient: any, item: any, user_id: string, user_id: string) {
   console.log(`Fixing stuck article: ${item.id}`);
   
   // Reset stuck article to pending
@@ -502,7 +502,7 @@ async function fixStuckArticles(supabaseClient: any, item: any, user_id: string,
 }
 
 // Reset stuck items
-async function resetStuckItems(supabaseClient: any, stage: string, items: any[], user_id: string, customer_id: string) {
+async function resetStuckItems(supabaseClient: any, stage: string, items: any[], user_id: string, user_id: string) {
   const results = [];
   
   for (const item of items || []) {

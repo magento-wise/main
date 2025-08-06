@@ -334,7 +334,7 @@ const ContentWorkflowDashboard = () => {
       const { data, error } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           user_id: user!.id,
-          customer_id: customer.id,
+          user_id: customer.id,
           article_id: articleId
         }
       });

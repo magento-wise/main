@@ -11,7 +11,7 @@ interface ScanDueChannel {
   channel_id: string;
   channel_name: string;
   user_id: string;
-  customer_id: string;
+  user_id: string;
   next_scan_at: string;
   scan_frequency_minutes: number;
   is_scanning: boolean;
@@ -44,7 +44,7 @@ serve(async (req) => {
         channel_id,
         channel_name,
         user_id,
-        customer_id,
+        user_id,
         next_scan_at,
         scan_frequency_minutes,
         is_scanning,
@@ -103,7 +103,7 @@ serve(async (req) => {
         const { data: scanResult, error: scanError } = await supabase.functions.invoke('youtube-monitor', {
           body: {
             channelId: channel.channel_id,
-            customerId: channel.customer_id,
+            customerId: channel.user_id,
             userId: channel.user_id,
             scheduledRun: true,
             trigger: 'cron',

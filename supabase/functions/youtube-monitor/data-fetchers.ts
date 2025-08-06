@@ -91,7 +91,7 @@ export async function getApiKey(customerId: string, supabase: any): Promise<stri
   const { data, error } = await supabase
     .from('api_keys')
     .select('api_key')
-    .eq('customer_id', customerId)
+    .eq('user_id', customerId)
     .single();
 
   if (error) {
@@ -106,7 +106,7 @@ export async function storeUsage(customerId: string, tokensUsed: number, supabas
   const { data, error } = await supabase
     .from('api_usage')
     .insert([
-      { customer_id: customerId, tokens_used: tokensUsed }
+      { user_id: customerId, tokens_used: tokensUsed }
     ]);
 
   if (error) {
@@ -118,7 +118,7 @@ export async function checkUsageLimit(customerId: string, supabase: any): Promis
   const { data: usage, error: usageError } = await supabase
     .from('api_usage')
     .select('tokens_used')
-    .eq('customer_id', customerId);
+    .eq('user_id', customerId);
 
   if (usageError) {
     console.error('Error fetching API usage:', usageError);

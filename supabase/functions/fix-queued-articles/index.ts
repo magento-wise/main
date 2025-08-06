@@ -20,7 +20,7 @@ serve(async (req) => {
 
     const { 
       user_id, 
-      customer_id, 
+      user_id, 
       action = 'fix',
       limit = 10 
     } = await req.json();
@@ -102,7 +102,7 @@ serve(async (req) => {
             const { error: generationError } = await supabaseClient.functions.invoke('unified-article-generation', {
               body: {
                 user_id,
-                customer_id,
+                user_id,
                 article_id: article.id
               }
             });

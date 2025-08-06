@@ -30,7 +30,7 @@ serve(async (req) => {
     const { data: stuckArticles, error: fetchError } = await supabase
       .from('articles')
       .select(`
-        id, title, customer_id, preview_id,
+        id, title, user_id, preview_id,
         article_previews!inner(summary, video_id, strategic_fit, strategic_value)
       `)
       .eq('workflow_stage', 'generating_full_article')

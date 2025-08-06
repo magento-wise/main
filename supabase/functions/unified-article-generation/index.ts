@@ -18,13 +18,13 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { user_id, customer_id, article_id, preview_ids } = await req.json();
+    const { user_id, article_id, preview_ids } = await req.json();
 
-    if (!user_id || !customer_id) {
-      throw new Error('Missing required parameters: user_id and customer_id');
+    if (!user_id) {
+      throw new Error('Missing required parameter: user_id');
     }
 
-    console.log(`Processing article generation for user ${user_id}, customer ${customer_id}`);
+    console.log(`Processing article generation for user ${user_id}`);
 
     // Case 1: Generate content for an existing article (from queued_for_generation stage)
     if (article_id) {
@@ -34,7 +34,7 @@ serve(async (req) => {
         .from('articles')
         .select('*')
         .eq('id', article_id)
-        .eq('customer_id', customer_id)
+        .eq('user_id', user_id)
         .single();
 
       if (articleError || !article) {
@@ -65,7 +65,7 @@ serve(async (req) => {
           .from('article_previews')
           .select('*')
           .eq('video_id', article.video_id)
-          .eq('customer_id', customer_id)
+          .eq('user_id', user_id)
           .maybeSingle();
 
         if (fallbackError) {
@@ -89,7 +89,7 @@ serve(async (req) => {
       }
 
       // Generate content for the existing article
-      const generatedContent = await generateArticleContent(supabaseClient, preview, customer_id, user_id);
+      const generatedContent = await generateArticleContent(supabaseClient, preview, user_id);
       
       // Update the article with generated content
       const { error: updateError } = await supabaseClient
@@ -116,8 +116,7 @@ serve(async (req) => {
         const { error: bannerError } = await supabaseClient.functions.invoke('auto-banner-generation', {
           body: {
             articleId: article_id,
-            userId: user_id,
-            customerId: customer_id
+            userId: user_id
           }
         });
 
@@ -170,13 +169,13 @@ serve(async (req) => {
 
       for (const preview of previews) {
         try {
-          const generatedContent = await generateArticleContent(supabaseClient, preview, customer_id, user_id);
+          const generatedContent = await generateArticleContent(supabaseClient, preview, user_id);
           
           // Create new article
           const { data: article, error: articleError } = await supabaseClient
             .from('articles')
             .insert({
-              customer_id: customer_id,
+              user_id: user_id,
               title: preview.suggested_title,
               content: generatedContent.content,
               excerpt: generatedContent.excerpt,
@@ -216,7 +215,7 @@ serve(async (req) => {
               body: {
                 articleId: article.id,
                 userId: user_id,
-                customerId: customer_id
+                customerId: user_id
               }
             });
 
@@ -272,34 +271,24 @@ serve(async (req) => {
   }
 });
 
-async function generateArticleContent(supabaseClient: any, preview: any, customer_id: string, user_id: string) {
+async function generateArticleContent(supabaseClient: any, preview: any, user_id: string) {
   console.log(`Generating content for preview: ${preview.suggested_title}`);
 
-  // Get customer's content strategy settings
-  const { data: customer, error: customerError } = await supabaseClient
-    .from('customers')
-    .select('strategy_settings, brand_settings')
-    .eq('id', customer_id)
-    .single();
-
-  if (customerError) {
-    console.error('Error fetching customer settings:', customerError);
-    throw new Error('Failed to fetch customer settings');
-  }
-
-  // Fetch all user prompt overrides
-  const { data: userPromptOverrides, error: userPromptError } = await supabaseClient
+  // Get user's content strategy settings
+  const { data: userSettings, error: userSettingsError } = await supabaseClient
     .from('user_prompt_overrides')
     .select('*')
     .eq('user_id', user_id)
-    .eq('customer_id', customer_id)
     .eq('prompt_type', 'content_generation')
     .eq('is_active', true)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .maybeSingle();
 
-  if (userPromptError) {
-    console.error('Error fetching user prompt overrides:', userPromptError);
+  if (userSettingsError) {
+    console.error('Error fetching user settings:', userSettingsError);
   }
+
+
 
   // Get transcript data - try to get video transcript or use preview summary
   let transcript = preview.summary || '';
@@ -344,13 +333,12 @@ async function generateArticleContent(supabaseClient: any, preview: any, custome
     ]
   };
 
-  // Build user strategy settings from customer data and user overrides
+  // Build user strategy settings from user settings
   const userStrategySettings = {
-    ...customer?.strategy_settings,
-    customInstructions: userPromptOverrides?.[0]?.custom_prompt_content || undefined
+    customInstructions: userSettings?.custom_prompt_content || undefined
   };
   console.log('🎯 Using simplified prompt system');
-  console.log(`Found ${userPromptOverrides?.length || 0} user prompt overrides`);
+  console.log(`Found ${userSettings ? 1 : 0} user prompt overrides`);
 
   // Build a comprehensive prompt using the platform defaults and user settings
   let prompt = `## ⚠️ CRITICAL INSTRUCTION HIERARCHY ⚠️
@@ -544,15 +532,18 @@ Provide the complete article content now.`;
     if (anthropicApiKey) {
       console.log('🔑 Proceeding with Claude enhancement');
       
-      // Get customer data for enhancement context
-      const { data: customer, error: customerError } = await supabaseClient
-        .from('customers')
+      // Get user data for enhancement context
+      const { data: userSettings, error: userSettingsError } = await supabaseClient
+        .from('user_prompt_overrides')
         .select('*')
-        .eq('id', customer_id)
-        .single();
+        .eq('user_id', user_id)
+        .eq('prompt_type', 'enhancement')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .maybeSingle();
 
-      if (customerError) {
-        console.warn('⚠️ Could not fetch customer data for Claude enhancement:', customerError);
+      if (userSettingsError) {
+        console.warn('⚠️ Could not fetch user settings for Claude enhancement:', userSettingsError);
       } else {
         // Get Claude Enhancement Prompt from Prompt Center
         let enhancementPrompt = '';
@@ -584,9 +575,9 @@ Provide the complete article content now.`;
 
         // Process template variables in the prompt
         enhancementPrompt = processClaudePromptTemplate(enhancementPrompt, {
-          customer,
+          customer: userSettings,
           article: { title: preview.suggested_title, content: generatedContent },
-          language: customer.strategy_settings?.language || 'English'
+          language: userSettings?.custom_prompt_content?.language || 'English'
         });
 
         console.log(`📡 Sending enhancement request to Claude...`);

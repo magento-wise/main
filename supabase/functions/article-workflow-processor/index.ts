@@ -72,7 +72,7 @@ async function processWorkflowAction(
     await supabase
       .from('processing_events')
       .insert({
-        customer_id: customerId,
+        user_id: customerId,
         article_id: articleId,
         event_type: `workflow_${action}`,
         progress_percentage: 0,
@@ -98,7 +98,7 @@ async function processWorkflowAction(
     await supabase
       .from('processing_events')
       .insert({
-        customer_id: customerId,
+        user_id: customerId,
         article_id: articleId,
         event_type: `workflow_${action}_completed`,
         progress_percentage: 100,
@@ -114,7 +114,7 @@ async function processWorkflowAction(
     await supabase
       .from('processing_events')
       .insert({
-        customer_id: customerId,
+        user_id: customerId,
         article_id: articleId,
         event_type: `workflow_${action}_failed`,
         progress_percentage: 0,
@@ -188,7 +188,7 @@ async function handleMoveToPublishing(supabase: any, articleId: string, customer
     .from('publishing_queue')
     .insert({
       article_id: articleId,
-      customer_id: customerId,
+      user_id: customerId,
       scheduled_date: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
       publish_method: 'manual',
       status: 'pending'

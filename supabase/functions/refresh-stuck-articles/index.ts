@@ -12,7 +12,7 @@ interface StuckArticle {
   status: string;
   queued_for_generation_at: string;
   created_at: string;
-  customer_id: string;
+  user_id: string;
 }
 
 Deno.serve(async (req) => {
@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     // Find stuck articles in various processing states
     const { data: stuckArticles, error: fetchError } = await supabase
       .from('articles')
-      .select('id, title, workflow_stage, status, queued_for_generation_at, created_at, customer_id')
+      .select('id, title, workflow_stage, status, queued_for_generation_at, created_at, user_id')
       .in('workflow_stage', [
         'queued_for_generation',
         'generating',

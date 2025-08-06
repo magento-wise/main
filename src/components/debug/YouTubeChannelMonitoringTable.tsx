@@ -53,7 +53,7 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
 
     setIsLoading(true);
     try {
-      // Get customer_id for the current user
+      // Get user_id for the current user
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id, user_id')

@@ -101,7 +101,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         console.log('📊 Total channels in table:', totalChannelsCount);
       }
       
-      // Use user_id since customer_id column no longer exists
+      // Use user_id since user_id column no longer exists
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select(`

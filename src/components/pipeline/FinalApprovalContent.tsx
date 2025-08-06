@@ -25,7 +25,7 @@ interface ArticleWithDetails {
   video_id?: string;
   video_title?: string;
   channel_name?: string;
-  customer_id: string;
+  user_id: string;
   workflow_stage: string;
   final_approval_at?: string;
   created_at: string;

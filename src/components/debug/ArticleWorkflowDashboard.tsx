@@ -182,9 +182,9 @@ export const ArticleWorkflowDashboard: React.FC = () => {
       // Get top performers (customers with most articles)
       const topPerformers = (customers || []).map(customer => ({
         name: customer.company || customer.full_name,
-        articles: (articles || []).filter(a => a.customer_id === customer.id).length,
-        previews: (articlePreviews || []).filter(p => p.customer_id === customer.id).length,
-        published: (articles || []).filter(a => a.customer_id === customer.id && a.workflow_stage === 'published').length
+        articles: (articles || []).filter(a => a.user_id === customer.id).length,
+        previews: (articlePreviews || []).filter(p => p.user_id === customer.id).length,
+        published: (articles || []).filter(a => a.user_id === customer.id && a.workflow_stage === 'published').length
       })).sort((a, b) => b.articles - a.articles).slice(0, 5);
 
       setAnalytics({

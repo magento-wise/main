@@ -84,7 +84,7 @@ export const ThumbnailManager = () => {
             featured_image_url,
             preview_id
           `)
-          .eq('customer_id', customer.id)
+          .eq('user_id', customer.id)
           .not('preview_id', 'is', null),
         supabase
           .from('article_previews')

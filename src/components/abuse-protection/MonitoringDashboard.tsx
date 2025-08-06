@@ -44,7 +44,7 @@ const MonitoringDashboard = () => {
         supabase.from('domain_ownership').select('id', { count: 'exact' }),
         supabase.from('abuse_logs').select('id', { count: 'exact' }).gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()),
         supabase.from('profiles').select('id', { count: 'exact' }),
-        supabase.from('articles').select('customer_id', { count: 'exact' })
+        supabase.from('articles').select('user_id', { count: 'exact' })
       ]);
 
       setMetrics({

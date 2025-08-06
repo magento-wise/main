@@ -22,7 +22,7 @@ export async function saveSeoKeywords(supabase: SupabaseClient, customerId: stri
     const { error: deleteError } = await supabase
       .from('seo_keywords')
       .delete()
-      .eq('customer_id', customerId);
+      .eq('user_id', customerId);
 
     if (deleteError) {
       console.error('Error deleting existing keywords:', deleteError);
@@ -31,7 +31,7 @@ export async function saveSeoKeywords(supabase: SupabaseClient, customerId: stri
 
     // Prepare keyword objects for insertion using correct column names
     const keywordObjects = validKeywords.map((keyword, index) => ({
-      customer_id: customerId,
+      user_id: customerId,
       keyword_text: keyword,
       is_primary: index < 3, // Mark first 3 as primary
       search_intent: 'informational',

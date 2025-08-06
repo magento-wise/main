@@ -97,7 +97,7 @@ serve(async (req) => {
     // Step 3: Check if we have any channels to test with
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
-      .select('channel_id, channel_name, customer_id')
+      .select('channel_id, channel_name, user_id')
       .limit(5)
 
     if (channelsError) {

@@ -10,7 +10,7 @@ interface EnhancedArticleGenerationRequest {
   article_id: string;
   preview_id: string;
   user_id: string;
-  customer_id: string;
+  user_id: string;
   claude_prompt: string;
   customer_data: any;
   preview_data: any;
@@ -43,7 +43,7 @@ serve(async (req) => {
       article_id,
       preview_id,
       user_id,
-      customer_id,
+      user_id,
       claude_prompt,
       customer_data,
       preview_data,
@@ -55,14 +55,14 @@ serve(async (req) => {
       article_id,
       preview_id,
       user_id,
-      customer_id,
+      user_id,
       triggered_by,
       priority
     });
 
     // Validate required parameters
-    if (!article_id || !preview_id || !user_id || !customer_id) {
-      throw new Error('Missing required parameters: article_id, preview_id, user_id, customer_id')
+    if (!article_id || !preview_id || !user_id || !user_id) {
+      throw new Error('Missing required parameters: article_id, preview_id, user_id, user_id')
     }
 
     // Get the article data
@@ -135,7 +135,7 @@ serve(async (req) => {
         article_id: article_id,
         preview_id: preview_id,
         user_id: user_id,
-        customer_id: customer_id,
+        user_id: user_id,
         triggered_by: triggered_by,
         status: 'completed',
         enhanced_content_length: enhancedContent.length,

@@ -21,7 +21,7 @@ interface ChannelPriority {
   id: string;
   channel_id: string;
   channel_name: string;
-  customer_id: string;
+  user_id: string;
   priority: number;
   next_check: string;
   activity_score: number;
@@ -113,7 +113,7 @@ serve(async (req) => {
         const { data: monitorResult, error: monitorError } = await supabase.functions.invoke('youtube-monitor', {
           body: {
             channelId: channel.channel_id,
-            customerId: channel.customer_id,
+            customerId: channel.user_id,
             scheduledRun: true,
             trigger: 'smart_monitor',
             smartMonitoring: true

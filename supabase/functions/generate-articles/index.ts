@@ -18,9 +18,9 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { user_id, customer_id, preview_ids, prompt, maxTokens, temperature, language, isFullArticle, videoData } = await req.json();
+    const { user_id, user_id, preview_ids, prompt, maxTokens, temperature, language, isFullArticle, videoData } = await req.json();
 
-    if (!user_id || !customer_id || !preview_ids || preview_ids.length === 0) {
+    if (!user_id || !user_id || !preview_ids || preview_ids.length === 0) {
       throw new Error('Missing required parameters');
     }
 
@@ -47,7 +47,7 @@ serve(async (req) => {
     const { data: customer, error: customerError } = await supabaseClient
       .from('customers')
       .select('strategy_settings, brand_settings')
-      .eq('id', customer_id)
+      .eq('id', user_id)
       .single();
 
     if (customerError) {
@@ -61,7 +61,7 @@ serve(async (req) => {
       .from('user_prompt_overrides')
       .select('custom_prompt_content, updated_at, metadata')
       .eq('user_id', user_id)
-      .eq('customer_id', customer_id)
+      .eq('user_id', user_id)
       .eq('prompt_type', 'content_generation')
       .eq('is_active', true)
       .order('created_at', { ascending: false });
@@ -214,7 +214,7 @@ Your expertise includes understanding cultural nuances and writing styles approp
         const { data: article, error: articleError } = await supabaseClient
           .from('articles')
           .insert({
-            customer_id: customer_id,
+            user_id: user_id,
             title: preview.suggested_title,
             content: generatedContent,
             excerpt: excerpt,

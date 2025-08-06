@@ -20,7 +20,7 @@ interface ArticleApprovalActionsProps {
     workflow_stage: string;
     final_approval_at?: string;
     featured_image_url?: string;
-    customer_id: string;
+    user_id: string;
   };
   userId: string;
   onUpdate?: () => void;
@@ -43,7 +43,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
           articleId: article.id,
           action: 'final_approval',
           userId: userId,
-          customerId: article.customer_id
+          customerId: article.user_id
         }
       });
 
@@ -83,7 +83,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
           articleId: article.id,
           action: 'move_to_publishing',
           userId: userId,
-          customerId: article.customer_id
+          customerId: article.user_id
         }
       });
 
@@ -116,7 +116,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
           articleId: article.id,
           action: 'regenerate_banner',
           userId: userId,
-          customerId: article.customer_id
+          customerId: article.user_id
         }
       });
 

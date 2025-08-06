@@ -23,7 +23,7 @@ serve(async (req) => {
       .select(`
         id,
         title,
-        customer_id,
+        user_id,
         created_at,
         customers!inner(
           id,

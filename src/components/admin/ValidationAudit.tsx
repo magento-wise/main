@@ -137,14 +137,14 @@ const ValidationAudit = () => {
       const { count: orphanedArticles, error: articlesError } = await supabase
         .from('articles')
         .select('*', { count: 'exact', head: true })
-        .is('customer_id', null);
+        .is('user_id', null);
 
       if (!articlesError) {
         results.push({
           table: 'articles',
           status: orphanedArticles && orphanedArticles > 0 ? 'warning' : 'pass',
           message: orphanedArticles && orphanedArticles > 0 
-            ? `Found ${orphanedArticles} articles with missing customer_id`
+            ? `Found ${orphanedArticles} articles with missing user_id`
             : 'All articles have valid customer references',
           count: orphanedArticles || 0,
           lastChecked: new Date().toISOString()

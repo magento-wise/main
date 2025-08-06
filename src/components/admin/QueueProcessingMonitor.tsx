@@ -84,7 +84,7 @@ const QueueProcessingMonitor = () => {
           title,
           status,
           created_at,
-          customer_id,
+          user_id,
           customers!inner(full_name)
         `)
         .eq('workflow_stage', 'queued_for_generation')

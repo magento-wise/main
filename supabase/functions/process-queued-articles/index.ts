@@ -29,7 +29,7 @@ serve(async (req) => {
         workflow_stage,
         status,
         created_at,
-        customer_id,
+        user_id,
         video_id
       `)
       .eq('workflow_stage', 'queued_for_generation')
@@ -117,7 +117,7 @@ serve(async (req) => {
           // Get the generated article content for Claude enhancement
           const { data: generatedArticle, error: articleError } = await supabase
             .from('articles')
-            .select('title, content, customer_id')
+            .select('title, content, user_id')
             .eq('id', article.id)
             .single();
 
@@ -130,7 +130,7 @@ serve(async (req) => {
             const { data: customer, error: customerError } = await supabase
               .from('customers')
               .select('*')
-              .eq('id', generatedArticle.customer_id)
+              .eq('id', generatedArticle.user_id)
               .single();
 
             if (customerError || !customer) {

@@ -112,14 +112,14 @@ serve(async (req) => {
       
       const customerCleanupOperations = [
         // Delete in dependency order (child tables first)
-        () => supabaseAdmin.from('article_banners').delete().eq('customer_id', customer.id),
-        () => supabaseAdmin.from('articles').delete().eq('customer_id', customer.id),
-        () => supabaseAdmin.from('processing_events').delete().eq('customer_id', customer.id),
-        () => supabaseAdmin.from('seo_keywords').delete().eq('customer_id', customer.id),
-        () => supabaseAdmin.from('platform_connections').delete().eq('customer_id', customer.id),
-        () => supabaseAdmin.from('reviews').delete().eq('customer_id', customer.id),
-        () => supabaseAdmin.from('support_tickets').delete().eq('customer_id', customer.id),
-        () => supabaseAdmin.from('youtube_channels').delete().eq('customer_id', customer.id),
+        () => supabaseAdmin.from('article_banners').delete().eq('user_id', customer.id),
+        () => supabaseAdmin.from('articles').delete().eq('user_id', customer.id),
+        () => supabaseAdmin.from('processing_events').delete().eq('user_id', customer.id),
+        () => supabaseAdmin.from('seo_keywords').delete().eq('user_id', customer.id),
+        () => supabaseAdmin.from('platform_connections').delete().eq('user_id', customer.id),
+        () => supabaseAdmin.from('reviews').delete().eq('user_id', customer.id),
+        () => supabaseAdmin.from('support_tickets').delete().eq('user_id', customer.id),
+        () => supabaseAdmin.from('youtube_channels').delete().eq('user_id', customer.id),
         () => supabaseAdmin.from('customers').delete().eq('id', customer.id), // Delete customer last
       ];
 

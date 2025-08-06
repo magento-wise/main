@@ -41,7 +41,7 @@ interface Article {
   title: string;
   status: string;
   created_at: string;
-  customer_id: string;
+  user_id: string;
   channel_name: string;
 }
 

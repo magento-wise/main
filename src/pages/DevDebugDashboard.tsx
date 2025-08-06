@@ -81,7 +81,7 @@ interface ArticleDebugInfo {
   workflow_stage: string;
   created_at: string;
   updated_at: string;
-  customer_id: string;
+  user_id: string;
   status: string;
   processingTime?: number;
   errors: any[];
@@ -102,7 +102,7 @@ const DevDebugDashboard = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('articles')
-        .select('id, title, workflow_stage, status, created_at, customer_id')
+        .select('id, title, workflow_stage, status, created_at, user_id')
         .order('created_at', { ascending: false })
         .limit(100);
       
@@ -527,7 +527,7 @@ const DevDebugDashboard = () => {
                     <div className="space-y-1 font-mono text-sm text-gray-300">
                       <div>SELECT * FROM articles WHERE workflow_stage = 'awaiting_final_approval' - 23ms</div>
                       <div>UPDATE customers SET updated_at = NOW() WHERE id = '...' - 12ms</div>
-                      <div>INSERT INTO processing_events (event_type, customer_id) VALUES (...) - 8ms</div>
+                      <div>INSERT INTO processing_events (event_type, user_id) VALUES (...) - 8ms</div>
                       <div>SELECT COUNT(*) FROM notifications WHERE read_at IS NULL - 15ms</div>
                     </div>
                   </div>
@@ -678,7 +678,7 @@ const DevDebugDashboard = () => {
                           </div>
                           <div className="text-sm text-gray-300 space-y-1">
                             <div>📅 Created: {new Date(article.created_at).toLocaleString()}</div>
-                            <div>👤 Customer: {article.customer_id.slice(0, 8)}...</div>
+                            <div>👤 Customer: {article.user_id.slice(0, 8)}...</div>
                             <div>📊 Status: {article.status}</div>
                           </div>
                           

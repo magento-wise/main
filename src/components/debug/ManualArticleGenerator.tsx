@@ -114,7 +114,7 @@ export const ManualArticleGenerator: React.FC = () => {
         excerpt: dataToUse.summary.substring(0, 150) + '...',
         status: 'draft' as const,
         workflow_stage: 'awaiting_final_approval',
-        customer_id: dataToUse.user_id,
+        user_id: dataToUse.user_id,
         preview_id: previewId,
         created_at: new Date().toISOString(),
         full_article_generated_at: new Date().toISOString()

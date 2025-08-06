@@ -44,7 +44,7 @@ export const ArticleStatusDebugger: React.FC = () => {
       const { data: articles, error } = await supabase
         .from('articles')
         .select('id, title, workflow_stage, status, created_at, content')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .gte('created_at', twoHoursAgo.toISOString())
         .order('created_at', { ascending: false });
 

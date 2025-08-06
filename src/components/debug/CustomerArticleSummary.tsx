@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { RefreshCw, TrendingUp, Clock, CheckCircle, AlertCircle } from 'lucide-react';
 
 interface CustomerSummary {
-  customer_id: string;
+  user_id: string;
   email: string;
   full_name: string;
   total_articles: number;
@@ -56,7 +56,7 @@ export const CustomerArticleSummary: React.FC = () => {
         const { data: articles, error: articlesError } = await supabase
           .from('articles')
           .select('id, workflow_stage, created_at, published_at')
-          .eq('customer_id', customerId)
+          .eq('user_id', customerId)
           .order('created_at', { ascending: false });
 
         if (articlesError) {
@@ -101,7 +101,7 @@ export const CustomerArticleSummary: React.FC = () => {
         }
 
         customerSummaries.push({
-          customer_id: customer.id,
+          user_id: customer.id,
           email: customer.email,
           full_name: customer.full_name,
           total_articles: articles?.length || 0,
@@ -188,7 +188,7 @@ export const CustomerArticleSummary: React.FC = () => {
       <CardContent>
         <div className="space-y-4">
           {customers.map((customer) => (
-            <div key={customer.customer_id} className="border rounded-lg p-4">
+            <div key={customer.user_id} className="border rounded-lg p-4">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h3 className="font-semibold text-lg">{customer.full_name}</h3>

@@ -73,7 +73,7 @@ async function scheduleJob(req: Request, supabase: any) {
       .from('recurring_jobs')
       .insert({
         user_id: userId,
-        customer_id: customerId,
+        user_id: customerId,
         job_type: jobType,
         job_data: jobData,
         cron_schedule: cronSchedule,
@@ -99,7 +99,7 @@ async function scheduleJob(req: Request, supabase: any) {
       .from('scheduled_jobs')
       .insert({
         user_id: userId,
-        customer_id: customerId,
+        user_id: customerId,
         job_type: jobType,
         job_data: jobData,
         scheduled_for: scheduledFor,
@@ -239,7 +239,7 @@ async function updateRecurringJobs(supabase: any) {
         .from('scheduled_jobs')
         .insert({
           user_id: recurringJob.user_id,
-          customer_id: recurringJob.customer_id,
+          user_id: recurringJob.user_id,
           job_type: recurringJob.job_type,
           job_data: recurringJob.job_data,
           scheduled_for: now.toISOString(),
@@ -295,7 +295,7 @@ async function processJob(supabase: any, job: any) {
       jobType: job.job_type,
       jobData: job.job_data,
       userId: job.user_id,
-      customerId: job.customer_id
+      customerId: job.user_id
     }
   })
 

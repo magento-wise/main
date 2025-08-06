@@ -196,7 +196,7 @@ export const ProcessingDiagnostics = () => {
         const { data, error } = await supabase.functions.invoke('process-historical-videos', {
           body: {
             channel_id: 'test',
-            customer_id: 'test',
+            user_id: 'test',
             channel_name: 'test',
             time_range_days: 1,
             batch_mode: true,

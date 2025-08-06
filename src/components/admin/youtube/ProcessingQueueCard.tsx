@@ -97,7 +97,7 @@ const ProcessingQueueCard = () => {
                     <div key={item.id} className="bg-white/5 rounded-lg p-3">
                       <ProgressTracker
                         articleId={item.id}
-                        customerId={item.customer_id || ''}
+                        customerId={item.user_id || ''}
                         title={item.video_title || 'Untitled Article'}
                         compact={true}
                       />

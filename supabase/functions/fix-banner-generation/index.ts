@@ -117,7 +117,7 @@ async function fixStuckArticles(supabase: any) {
   // Find articles stuck awaiting final approval but missing featured_image_url
   const { data: stuckArticles } = await supabase
     .from('articles')
-    .select('id, title, workflow_stage, featured_image_url, customer_id')
+    .select('id, title, workflow_stage, featured_image_url, user_id')
     .eq('workflow_stage', 'awaiting_final_approval')
     .is('featured_image_url', null);
 
@@ -161,7 +161,7 @@ async function generateMissingBanners(supabase: any, openaiKey: string) {
   // Get articles that need banners
   const { data: articles } = await supabase
     .from('articles')
-    .select('id, title, content, customer_id, workflow_stage')
+    .select('id, title, content, user_id, workflow_stage')
     .eq('workflow_stage', 'awaiting_final_approval')
     .is('featured_image_url', null)
     .limit(3); // Process 3 at a time
@@ -220,8 +220,8 @@ async function generateMissingBanners(supabase: any, openaiKey: string) {
         .from('article_banners')
         .insert({
           article_id: article.id,
-          customer_id: article.customer_id,
-          user_id: article.customer_id, // Using customer_id as fallback
+          user_id: article.user_id,
+          user_id: article.user_id, // Using user_id as fallback
           banner_url: bannerUrl,
           banner_prompt: bannerPrompt,
           ai_service_used: 'openai_dall_e',
@@ -274,7 +274,7 @@ async function singleBannerTest(supabase: any, openaiKey: string, articleId: str
   // Get article details
   const { data: article } = await supabase
     .from('articles')
-    .select('id, title, content, customer_id')
+    .select('id, title, content, user_id')
     .eq('id', articleId)
     .single();
 

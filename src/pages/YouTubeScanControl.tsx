@@ -67,7 +67,7 @@ const YouTubeScanControl = () => {
           next_scan_at,
           monitoring_status,
           user_id,
-          customers!youtube_channels_customer_id_fkey (
+          customers!youtube_channels_user_id_fkey (
             full_name,
             user_id,
             plan_id,

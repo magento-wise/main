@@ -50,7 +50,7 @@ const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ item, onUpdate 
       const result = await ApprovalService.approvePreview({
         previewId: item.id,
         userId: user.id,
-        customerId: item.customer_id,
+        customerId: item.user_id,
         autoGenerate: true
       });
       

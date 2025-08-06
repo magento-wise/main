@@ -96,7 +96,7 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
             content,
             excerpt,
             status,
-            customer_id,
+            user_id,
             created_at,
             published_at,
             wordpress_post_id

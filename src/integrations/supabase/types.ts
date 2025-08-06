@@ -87,7 +87,7 @@ export type Database = {
         Row: {
           config: Json
           created_at: string
-          customer_id: string | null
+
           description: string | null
           display_name: string
           hook_name: string
@@ -102,7 +102,6 @@ export type Database = {
         Insert: {
           config?: Json
           created_at?: string
-          customer_id?: string | null
           description?: string | null
           display_name: string
           hook_name: string
@@ -117,7 +116,6 @@ export type Database = {
         Update: {
           config?: Json
           created_at?: string
-          customer_id?: string | null
           description?: string | null
           display_name?: string
           hook_name?: string
@@ -179,7 +177,6 @@ export type Database = {
           content_type: string | null
           cost_usd: number | null
           created_at: string | null
-          customer_id: string | null
           id: string
           metadata: Json | null
           service_name: string
@@ -192,7 +189,6 @@ export type Database = {
           content_type?: string | null
           cost_usd?: number | null
           created_at?: string | null
-          customer_id?: string | null
           id?: string
           metadata?: Json | null
           service_name: string
@@ -205,7 +201,6 @@ export type Database = {
           content_type?: string | null
           cost_usd?: number | null
           created_at?: string | null
-          customer_id?: string | null
           id?: string
           metadata?: Json | null
           service_name?: string
@@ -213,15 +208,7 @@ export type Database = {
           usage_type?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "ai_service_usage_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       ai_tools_sync_log: {
         Row: {
@@ -417,7 +404,6 @@ export type Database = {
           approval_method: string | null
           article_id: string | null
           created_at: string | null
-          customer_id: string | null
           error_message: string | null
           id: string
           preview_id: string | null
@@ -432,7 +418,6 @@ export type Database = {
           approval_method?: string | null
           article_id?: string | null
           created_at?: string | null
-          customer_id?: string | null
           error_message?: string | null
           id?: string
           preview_id?: string | null
@@ -447,7 +432,6 @@ export type Database = {
           approval_method?: string | null
           article_id?: string | null
           created_at?: string | null
-          customer_id?: string | null
           error_message?: string | null
           id?: string
           preview_id?: string | null
@@ -485,7 +469,6 @@ export type Database = {
           banner_url: string | null
           banner_width: number | null
           created_at: string | null
-          customer_id: string
           dalle_model_used: string | null
           error_message: string | null
           file_format: string | null
@@ -512,7 +495,6 @@ export type Database = {
           banner_url?: string | null
           banner_width?: number | null
           created_at?: string | null
-          customer_id: string
           dalle_model_used?: string | null
           error_message?: string | null
           file_format?: string | null
@@ -539,7 +521,6 @@ export type Database = {
           banner_url?: string | null
           banner_width?: number | null
           created_at?: string | null
-          customer_id?: string
           dalle_model_used?: string | null
           error_message?: string | null
           file_format?: string | null
@@ -566,13 +547,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "article_banners_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "article_banners_preview_id_fkey"
             columns: ["preview_id"]
             isOneToOne: false
@@ -587,7 +561,6 @@ export type Database = {
           channel_name: string | null
           client_feedback: string | null
           created_at: string
-          customer_id: string
           generation_article_id: string | null
           id: string
           last_processing_error: string | null
@@ -621,7 +594,6 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
-          customer_id: string
           generation_article_id?: string | null
           id?: string
           last_processing_error?: string | null
@@ -655,7 +627,6 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
-          customer_id?: string
           generation_article_id?: string | null
           id?: string
           last_processing_error?: string | null
@@ -686,8 +657,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "article_previews_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -709,7 +678,6 @@ export type Database = {
           banner_id: string | null
           content: string | null
           created_at: string | null
-          customer_id: string
           enhanced_at: string | null
           enhanced_by: string | null
           excerpt: string | null
@@ -741,7 +709,6 @@ export type Database = {
           banner_id?: string | null
           content?: string | null
           created_at?: string | null
-          customer_id: string
           enhanced_at?: string | null
           enhanced_by?: string | null
           excerpt?: string | null
@@ -773,7 +740,6 @@ export type Database = {
           banner_id?: string | null
           content?: string | null
           created_at?: string | null
-          customer_id?: string
           enhanced_at?: string | null
           enhanced_by?: string | null
           excerpt?: string | null
@@ -807,8 +773,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "articles_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -926,7 +890,6 @@ export type Database = {
           banner_id: string | null
           cost_usd: number | null
           created_at: string
-          customer_id: string
           error_message: string | null
           generation_type: string
           id: string
@@ -943,7 +906,6 @@ export type Database = {
           banner_id?: string | null
           cost_usd?: number | null
           created_at?: string
-          customer_id: string
           error_message?: string | null
           generation_type?: string
           id?: string
@@ -960,7 +922,6 @@ export type Database = {
           banner_id?: string | null
           cost_usd?: number | null
           created_at?: string
-          customer_id?: string
           error_message?: string | null
           generation_type?: string
           id?: string
@@ -978,7 +939,6 @@ export type Database = {
           base_prompt_template: string
           created_at: string
           custom_instructions: string | null
-          customer_id: string
           id: string
           is_active: boolean
           prompt_name: string
@@ -991,7 +951,6 @@ export type Database = {
           base_prompt_template: string
           created_at?: string
           custom_instructions?: string | null
-          customer_id: string
           id?: string
           is_active?: boolean
           prompt_name?: string
@@ -1004,7 +963,6 @@ export type Database = {
           base_prompt_template?: string
           created_at?: string
           custom_instructions?: string | null
-          customer_id?: string
           id?: string
           is_active?: boolean
           prompt_name?: string
@@ -1021,7 +979,6 @@ export type Database = {
           banner_prompt: string | null
           banner_url: string | null
           created_at: string
-          customer_id: string
           id: string
           settings_snapshot: Json
           test_title: string
@@ -1033,7 +990,6 @@ export type Database = {
           banner_prompt?: string | null
           banner_url?: string | null
           created_at?: string
-          customer_id: string
           id?: string
           settings_snapshot?: Json
           test_title: string
@@ -1045,7 +1001,6 @@ export type Database = {
           banner_prompt?: string | null
           banner_url?: string | null
           created_at?: string
-          customer_id?: string
           id?: string
           settings_snapshot?: Json
           test_title?: string
@@ -1320,7 +1275,6 @@ export type Database = {
       daily_banner_previews: {
         Row: {
           created_at: string
-          customer_id: string
           date: string
           id: string
           last_preview_at: string | null
@@ -1330,7 +1284,6 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          customer_id: string
           date?: string
           id?: string
           last_preview_at?: string | null
@@ -1340,7 +1293,6 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          customer_id?: string
           date?: string
           id?: string
           last_preview_at?: string | null
@@ -1708,7 +1660,6 @@ export type Database = {
           channel_id: string
           channel_name: string
           created_at: string
-          customer_id: string
           error_message: string | null
           id: string
           processing_completed_at: string | null
@@ -1724,7 +1675,6 @@ export type Database = {
           channel_id: string
           channel_name: string
           created_at?: string
-          customer_id: string
           error_message?: string | null
           id?: string
           processing_completed_at?: string | null
@@ -1740,7 +1690,6 @@ export type Database = {
           channel_id?: string
           channel_name?: string
           created_at?: string
-          customer_id?: string
           error_message?: string | null
           id?: string
           processing_completed_at?: string | null
@@ -1758,7 +1707,6 @@ export type Database = {
         Row: {
           completed_at: string | null
           created_at: string
-          customer_id: string | null
           duration_ms: number | null
           error_message: string | null
           id: string
@@ -1772,7 +1720,6 @@ export type Database = {
         Insert: {
           completed_at?: string | null
           created_at?: string
-          customer_id?: string | null
           duration_ms?: number | null
           error_message?: string | null
           id?: string
@@ -1786,7 +1733,6 @@ export type Database = {
         Update: {
           completed_at?: string | null
           created_at?: string
-          customer_id?: string | null
           duration_ms?: number | null
           error_message?: string | null
           id?: string
@@ -1847,7 +1793,6 @@ export type Database = {
       notifications: {
         Row: {
           created_at: string
-          customer_id: string | null
           data: Json | null
           expires_at: string | null
           id: string
@@ -1859,7 +1804,6 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          customer_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -1871,7 +1815,6 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          customer_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -1883,8 +1826,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "notifications_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -2076,7 +2017,6 @@ export type Database = {
           auth_data: Json | null
           business_name: string | null
           created_at: string
-          customer_id: string
           id: string
           platform: Database["public"]["Enums"]["platform_type"]
           platform_business_id: string | null
@@ -2087,7 +2027,6 @@ export type Database = {
           auth_data?: Json | null
           business_name?: string | null
           created_at?: string
-          customer_id: string
           id?: string
           platform: Database["public"]["Enums"]["platform_type"]
           platform_business_id?: string | null
@@ -2098,7 +2037,6 @@ export type Database = {
           auth_data?: Json | null
           business_name?: string | null
           created_at?: string
-          customer_id?: string
           id?: string
           platform?: Database["public"]["Enums"]["platform_type"]
           platform_business_id?: string | null
@@ -2107,8 +2045,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "platform_connections_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -2158,7 +2094,6 @@ export type Database = {
         Row: {
           article_id: string | null
           created_at: string | null
-          customer_id: string
           estimated_completion: string | null
           event_data: Json | null
           event_type: string
@@ -2168,7 +2103,6 @@ export type Database = {
         Insert: {
           article_id?: string | null
           created_at?: string | null
-          customer_id: string
           estimated_completion?: string | null
           event_data?: Json | null
           event_type: string
@@ -2178,7 +2112,6 @@ export type Database = {
         Update: {
           article_id?: string | null
           created_at?: string | null
-          customer_id?: string
           estimated_completion?: string | null
           event_data?: Json | null
           event_type?: string
@@ -2302,7 +2235,6 @@ export type Database = {
           article_id: string | null
           attempts: number | null
           created_at: string | null
-          customer_id: string | null
           error_message: string | null
           id: string
           published_url: string | null
@@ -2315,7 +2247,6 @@ export type Database = {
           article_id?: string | null
           attempts?: number | null
           created_at?: string | null
-          customer_id?: string | null
           error_message?: string | null
           id?: string
           published_url?: string | null
@@ -2328,7 +2259,6 @@ export type Database = {
           article_id?: string | null
           attempts?: number | null
           created_at?: string | null
-          customer_id?: string | null
           error_message?: string | null
           id?: string
           published_url?: string | null
@@ -2346,8 +2276,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "publishing_logs_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -2358,7 +2286,6 @@ export type Database = {
         Row: {
           article_id: string
           created_at: string | null
-          customer_id: string
           error_message: string | null
           id: string
           priority: number | null
@@ -2374,7 +2301,6 @@ export type Database = {
         Insert: {
           article_id: string
           created_at?: string | null
-          customer_id: string
           error_message?: string | null
           id?: string
           priority?: number | null
@@ -2390,7 +2316,6 @@ export type Database = {
         Update: {
           article_id?: string
           created_at?: string | null
-          customer_id?: string
           error_message?: string | null
           id?: string
           priority?: number | null
@@ -2412,8 +2337,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "publishing_queue_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -2481,7 +2404,6 @@ export type Database = {
         Row: {
           created_at: string
           cron_schedule: string
-          customer_id: string | null
           id: string
           is_active: boolean
           job_data: Json
@@ -2494,7 +2416,6 @@ export type Database = {
         Insert: {
           created_at?: string
           cron_schedule: string
-          customer_id?: string | null
           id?: string
           is_active?: boolean
           job_data?: Json
@@ -2507,7 +2428,6 @@ export type Database = {
         Update: {
           created_at?: string
           cron_schedule?: string
-          customer_id?: string | null
           id?: string
           is_active?: boolean
           job_data?: Json
@@ -2523,7 +2443,6 @@ export type Database = {
         Row: {
           comment: string | null
           created_at: string
-          customer_id: string
           id: string
           platform_connection_id: string
           platform_created_at: string | null
@@ -2539,7 +2458,6 @@ export type Database = {
         Insert: {
           comment?: string | null
           created_at?: string
-          customer_id: string
           id?: string
           platform_connection_id: string
           platform_created_at?: string | null
@@ -2555,7 +2473,6 @@ export type Database = {
         Update: {
           comment?: string | null
           created_at?: string
-          customer_id?: string
           id?: string
           platform_connection_id?: string
           platform_created_at?: string | null
@@ -2570,8 +2487,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "reviews_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -2616,7 +2531,6 @@ export type Database = {
         Row: {
           completed_at: string | null
           created_at: string
-          customer_id: string | null
           error_message: string | null
           id: string
           job_data: Json
@@ -2633,7 +2547,6 @@ export type Database = {
         Insert: {
           completed_at?: string | null
           created_at?: string
-          customer_id?: string | null
           error_message?: string | null
           id?: string
           job_data?: Json
@@ -2650,7 +2563,6 @@ export type Database = {
         Update: {
           completed_at?: string | null
           created_at?: string
-          customer_id?: string | null
           error_message?: string | null
           id?: string
           job_data?: Json
@@ -2741,7 +2653,6 @@ export type Database = {
       seo_keywords: {
         Row: {
           created_at: string
-          customer_id: string
           estimated_difficulty: string | null
           id: string
           is_primary: boolean
@@ -2753,7 +2664,6 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          customer_id: string
           estimated_difficulty?: string | null
           id?: string
           is_primary?: boolean
@@ -2765,7 +2675,6 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          customer_id?: string
           estimated_difficulty?: string | null
           id?: string
           is_primary?: boolean
@@ -2777,8 +2686,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "seo_keywords_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -2792,7 +2699,6 @@ export type Database = {
           assigned_to: string | null
           attachments: Json | null
           created_at: string
-          customer_id: string | null
           email: string
           full_name: string | null
           id: string
@@ -2811,7 +2717,6 @@ export type Database = {
           assigned_to?: string | null
           attachments?: Json | null
           created_at?: string
-          customer_id?: string | null
           email: string
           full_name?: string | null
           id?: string
@@ -2830,7 +2735,6 @@ export type Database = {
           assigned_to?: string | null
           attachments?: Json | null
           created_at?: string
-          customer_id?: string | null
           email?: string
           full_name?: string | null
           id?: string
@@ -2845,8 +2749,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "support_tickets_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -3037,7 +2939,6 @@ export type Database = {
           amount: number
           balance_after: number
           created_at: string | null
-          customer_id: string | null
           description: string | null
           id: string
           metadata: Json | null
@@ -3052,7 +2953,6 @@ export type Database = {
           amount: number
           balance_after: number
           created_at?: string | null
-          customer_id?: string | null
           description?: string | null
           id?: string
           metadata?: Json | null
@@ -3067,7 +2967,6 @@ export type Database = {
           amount?: number
           balance_after?: number
           created_at?: string | null
-          customer_id?: string | null
           description?: string | null
           id?: string
           metadata?: Json | null
@@ -3078,8 +2977,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "token_transactions_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -3210,7 +3107,6 @@ export type Database = {
           color_intensity: string | null
           complexity_level: string | null
           created_at: string | null
-          customer_id: string
           default_ai_service: string | null
           design_style: string | null
           design_style_custom: boolean | null
@@ -3240,7 +3136,6 @@ export type Database = {
           color_intensity?: string | null
           complexity_level?: string | null
           created_at?: string | null
-          customer_id: string
           default_ai_service?: string | null
           design_style?: string | null
           design_style_custom?: boolean | null
@@ -3270,7 +3165,6 @@ export type Database = {
           color_intensity?: string | null
           complexity_level?: string | null
           created_at?: string | null
-          customer_id?: string
           default_ai_service?: string | null
           design_style?: string | null
           design_style_custom?: boolean | null
@@ -3290,8 +3184,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "user_banner_settings_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -3513,7 +3405,6 @@ export type Database = {
         Row: {
           created_at: string
           custom_prompt_content: string
-          customer_id: string
           id: string
           is_active: boolean
           metadata: Json | null
@@ -3525,7 +3416,6 @@ export type Database = {
         Insert: {
           created_at?: string
           custom_prompt_content: string
-          customer_id: string
           id?: string
           is_active?: boolean
           metadata?: Json | null
@@ -3537,7 +3427,6 @@ export type Database = {
         Update: {
           created_at?: string
           custom_prompt_content?: string
-          customer_id?: string
           id?: string
           is_active?: boolean
           metadata?: Json | null
@@ -3681,7 +3570,6 @@ export type Database = {
           channel_title: string | null
           channel_url: string
           created_at: string | null
-          customer_id: string
           id: string
           is_active: boolean | null
           last_checked_at: string | null
@@ -3713,7 +3601,6 @@ export type Database = {
           channel_title?: string | null
           channel_url: string
           created_at?: string | null
-          customer_id: string
           id?: string
           is_active?: boolean | null
           last_checked_at?: string | null
@@ -3745,7 +3632,6 @@ export type Database = {
           channel_title?: string | null
           channel_url?: string
           created_at?: string | null
-          customer_id?: string
           id?: string
           is_active?: boolean | null
           last_checked_at?: string | null
@@ -3768,14 +3654,11 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "fk_youtube_channels_customer"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "youtube_channels_customer_id_fkey"
-            columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
@@ -3840,7 +3723,6 @@ export type Database = {
       approve_preview_unified: {
         Args: {
           p_preview_id: string
-          p_customer_id: string
           p_user_id: string
           p_force_regenerate?: boolean
           p_priority?: string
@@ -3865,12 +3747,10 @@ export type Database = {
           p_customer_ltv: number
           p_urgency_level: string
           p_created_at: string
-          p_customer_id?: string
         }
         Returns: number
       }
       calculate_next_publish_date: {
-        Args: { customer_id: string; reference_date?: string }
         Returns: string
       }
       calculate_next_retry_time: {
@@ -4029,7 +3909,6 @@ export type Database = {
         }[]
       }
       get_wordpress_credentials: {
-        Args: { p_customer_id: string; p_user_id: string }
         Returns: {
           wordpress_url: string
           wordpress_username: string
@@ -4039,13 +3918,11 @@ export type Database = {
       handle_monitoring_failure: {
         Args: {
           p_channel_id: string
-          p_customer_id: string
           p_error_message: string
         }
         Returns: undefined
       }
       handle_monitoring_success: {
-        Args: { p_channel_id: string; p_customer_id: string }
         Returns: undefined
       }
       http: {
@@ -4108,7 +3985,6 @@ export type Database = {
         Returns: undefined
       }
       increment_preview_usage: {
-        Args: { p_user_id: string; p_customer_id: string }
         Returns: boolean
       }
       increment_quota_used: {
@@ -4192,7 +4068,6 @@ export type Database = {
         Returns: boolean
       }
       should_send_error_alert: {
-        Args: { p_channel_id: string; p_customer_id: string }
         Returns: boolean
       }
       test_customers_access: {

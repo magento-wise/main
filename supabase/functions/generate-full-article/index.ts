@@ -48,7 +48,7 @@ interface GenerationRequest {
   previewId?: string;
   article_id?: string;
   articleId?: string;
-  customer_id?: string;
+  user_id?: string;
   user_id?: string;
   userId?: string;
   forceRegenerate?: boolean;
@@ -99,9 +99,9 @@ serve(async (req) => {
     const preview_id = requestBody.preview_id || requestBody.previewId;
     const article_id = requestBody.article_id || requestBody.articleId;
     const user_id = requestBody.user_id || requestBody.userId;
-    let customer_id = requestBody.customer_id;
+    let user_id = requestBody.user_id;
 
-    console.log('📋 Extracted params:', { preview_id, article_id, user_id, customer_id });
+    console.log('📋 Extracted params:', { preview_id, article_id, user_id, user_id });
     
     if (!user_id) {
       throw new Error('user_id is required but not provided');
@@ -147,8 +147,8 @@ serve(async (req) => {
     console.log('✅ Target article ID:', targetArticleId);
     console.log('📄 Preview context:', preview ? 'Available' : 'Not available (direct retry)');
 
-    // 2. Fetch customer_id if not provided and fetch customer strategy and brand settings
-    if (!customer_id && user_id) {
+    // 2. Fetch user_id if not provided and fetch customer strategy and brand settings
+    if (!user_id && user_id) {
       console.log('🔍 Customer ID not provided, fetching from user_id:', user_id);
       const { data: customerData, error: customerLookupError } = await supabaseClient
         .from('customers')
@@ -160,14 +160,14 @@ serve(async (req) => {
         throw new Error(`Could not find customer for user: ${customerLookupError?.message}`);
       }
       
-      customer_id = customerData.id;
-      console.log('✅ Found customer_id:', customer_id);
+      user_id = customerData.id;
+      console.log('✅ Found user_id:', user_id);
     }
 
     const { data: customer, error: customerError } = await supabaseClient
       .from('customers')
       .select('*')
-      .eq('id', customer_id)
+      .eq('id', user_id)
       .single();
 
     if (customerError || !customer) {
@@ -384,7 +384,7 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     .from('user_prompt_overrides')
     .select('custom_prompt_content, updated_at, metadata')
     .eq('user_id', userId)
-    .eq('customer_id', customer.id)
+    .eq('user_id', customer.id)
     .eq('prompt_type', 'content_generation')
     .eq('is_active', true)
     .order('created_at', { ascending: false });

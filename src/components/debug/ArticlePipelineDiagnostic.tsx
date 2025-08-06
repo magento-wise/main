@@ -61,7 +61,7 @@ export const ArticlePipelineDiagnostic = () => {
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .order('created_at', { ascending: false });
 
       if (articlesError) {
@@ -85,7 +85,7 @@ export const ArticlePipelineDiagnostic = () => {
       const { data: processingEvents, error: eventsError } = await supabase
         .from('processing_events')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .order('created_at', { ascending: false });
 
       if (eventsError) {
@@ -169,7 +169,7 @@ export const ArticlePipelineDiagnostic = () => {
         const { error } = await supabase.functions.invoke('unified-article-generation', {
           body: {
             user_id: article.user_id,
-            customer_id: article.customer_id,
+            user_id: article.user_id,
             article_id: article.id,
             force_restart: true
           }

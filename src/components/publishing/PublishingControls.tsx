@@ -28,7 +28,7 @@ interface QueuedArticle {
   created_at: string;
   scheduled_publish_at: string | null;
   status: string;
-  customer_id: string;
+  user_id: string;
 }
 
 export const PublishingControls: React.FC<PublishingControlsProps> = ({ 
@@ -95,8 +95,8 @@ export const PublishingControls: React.FC<PublishingControlsProps> = ({
 
       const { data: articles, error } = await supabase
         .from('articles')
-        .select('id, title, excerpt, created_at, scheduled_publish_at, status, customer_id')
-        .eq('customer_id', customer.id)
+        .select('id, title, excerpt, created_at, scheduled_publish_at, status, user_id')
+        .eq('user_id', customer.id)
         .eq('status', 'approved')
         .order('created_at', { ascending: false });
 

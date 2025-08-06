@@ -63,7 +63,7 @@ serve(async (req) => {
         retry_attempts: 0,
         last_checked_at: null
       })
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .eq('monitoring_status', 'error');
 
     if (channelsError) {
@@ -81,7 +81,7 @@ serve(async (req) => {
         next_retry_at: null,
         retry_attempts: 0
       })
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .eq('active_status', true)
       .neq('monitoring_status', 'active');
 
@@ -99,7 +99,7 @@ serve(async (req) => {
         rejected_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       })
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .eq('status', 'pending')
       .lt('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString());
 
@@ -117,7 +117,7 @@ serve(async (req) => {
         approved_at: null,
         updated_at: new Date().toISOString()
       })
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .eq('status', 'approved')
       .is('generation_article_id', null)
       .lt('approved_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
@@ -135,7 +135,7 @@ serve(async (req) => {
         status: 'failed',
         updated_at: new Date().toISOString()
       })
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .in('status', ['pending', 'processing'])
       .lt('created_at', new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString());
 
@@ -194,7 +194,7 @@ serve(async (req) => {
     const { data: channelsData, error: verifyError } = await supabase
       .from('youtube_channels')
       .select('active_status, monitoring_status')
-      .eq('customer_id', customerId);
+      .eq('user_id', customerId);
 
     if (verifyError) {
       console.error('❌ Error getting verification data:', verifyError);

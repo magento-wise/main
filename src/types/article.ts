@@ -19,7 +19,7 @@ export interface Article {
   };
   workflow_stage?: string;
   banner_id?: string;
-  customer_id: string;
+  user_id: string;
   enhanced_by?: string;
   enhanced_at?: string;
   // Video info from the view

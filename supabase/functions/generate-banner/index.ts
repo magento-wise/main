@@ -68,7 +68,7 @@ serve(async (req) => {
       .from('user_banner_settings')
       .select('*')
       .eq('user_id', userId)
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .maybeSingle();
 
     // Get user's custom banner prompt (from /banner-prompt)
@@ -77,7 +77,7 @@ serve(async (req) => {
       .from('banner_generation_prompts')
       .select('base_prompt_template, custom_instructions, technical_specifications')
       .eq('user_id', userId)
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .eq('is_active', true)
       .order('updated_at', { ascending: false })
       .limit(1)
@@ -170,7 +170,7 @@ serve(async (req) => {
       .from('article_banners')
       .insert({
         article_id: articleId,
-        customer_id: customerId,
+        user_id: customerId,
         user_id: userId,
         banner_url: imageUrl,
         banner_prompt: finalPrompt,

@@ -112,7 +112,7 @@ export default function ArticleCountInvestigation() {
       setCustomerId(customer.id);
 
       // Get ALL articles with detailed information and logging
-      console.log('📊 Querying articles table for customer_id:', customer.id);
+      console.log('📊 Querying articles table for user_id:', customer.id);
 
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
@@ -127,9 +127,9 @@ export default function ArticleCountInvestigation() {
            published_at,
            content,
            featured_image_url,
-           customer_id
+           user_id
          `)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .order('created_at', { ascending: false });
 
       console.log('📊 Articles query result:', {
@@ -149,7 +149,7 @@ export default function ArticleCountInvestigation() {
       console.log('🔍 Checking total articles in database...');
       const { data: allArticles, error: allArticlesError } = await supabase
         .from('articles')
-        .select('id, customer_id, title')
+        .select('id, user_id, title')
         .limit(10);
 
       console.log('📊 Sample of all articles in DB:', {

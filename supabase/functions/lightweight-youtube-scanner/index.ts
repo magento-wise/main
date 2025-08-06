@@ -205,7 +205,7 @@ async function getChannelsToScan(supabase: any, quotaRemaining: number) {
       id,
       channel_id,
       channel_name,
-      customer_id,
+      user_id,
       scan_priority,
       last_scanned_at,
       last_video_published_at,

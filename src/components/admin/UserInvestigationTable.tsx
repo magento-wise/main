@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { RefreshCw, Search } from 'lucide-react';
 
 interface UserData {
-  customer_id: string;
+  user_id: string;
   user_id: string;
   email: string;
   full_name: string;
@@ -71,7 +71,7 @@ export default function UserInvestigationTable() {
         const { data: articles, error: articlesError } = await supabase
           .from('articles')
           .select('workflow_stage, created_at')
-          .eq('customer_id', customer.id);
+          .eq('user_id', customer.id);
 
         if (articlesError) {
           console.error(`Error for customer ${customer.id}:`, articlesError);
@@ -94,7 +94,7 @@ export default function UserInvestigationTable() {
         });
 
         userData.push({
-          customer_id: customer.id,
+          user_id: customer.id,
           user_id: customer.user_id,
           email: customer.email,
           full_name: customer.full_name,
@@ -191,7 +191,7 @@ export default function UserInvestigationTable() {
           <tbody>
             {users.map((user, index) => (
               <tr 
-                key={user.customer_id} 
+                key={user.user_id} 
                 className={`border-t border-gray-700/50 hover:bg-gray-800/30 ${
                   index % 2 === 0 ? 'bg-gray-900/20' : 'bg-gray-800/20'
                 }`}
@@ -201,7 +201,7 @@ export default function UserInvestigationTable() {
                     <div className="text-white font-medium">{user.full_name}</div>
                     <div className="text-gray-400 text-xs">{user.email}</div>
                     <div className="text-gray-500 text-xs font-mono">
-                      {user.customer_id.substring(0, 8)}...
+                      {user.user_id.substring(0, 8)}...
                     </div>
                   </div>
                 </td>
@@ -249,7 +249,7 @@ export default function UserInvestigationTable() {
                     size="sm"
                     className="text-blue-400 hover:text-blue-300"
                     onClick={() => {
-                      console.log('🔍 Investigating user:', user.customer_id);
+                      console.log('🔍 Investigating user:', user.user_id);
                       // Could open detailed investigation modal
                     }}
                   >

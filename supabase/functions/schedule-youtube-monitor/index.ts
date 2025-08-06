@@ -35,7 +35,7 @@ serve(async (req) => {
         id,
         channel_id,
         channel_name,
-        customer_id,
+        user_id,
         active_status,
         created_at,
         updated_at,
@@ -103,7 +103,7 @@ serve(async (req) => {
         const { data: customer, error: customerError } = await supabase
           .from('customers')
           .select('user_id, automation_status')
-          .eq('id', channel.customer_id)
+          .eq('id', channel.user_id)
           .single()
 
         if (customerError || !customer) {
@@ -147,7 +147,7 @@ serve(async (req) => {
         const monitorResponse = await supabase.functions.invoke('youtube-monitor', {
           body: {
             channelId: channel.channel_id,
-            customerId: channel.customer_id,
+            customerId: channel.user_id,
             userId: customer.user_id,
             scheduledRun: scheduled,
             trigger: `${trigger}_batch`

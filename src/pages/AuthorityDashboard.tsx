@@ -573,7 +573,7 @@ const AuthorityDashboard = () => {
     }
     setRemovingChannel(channelName);
     try {
-      // Step 1: Find the channel by name and customer_id
+      // Step 1: Find the channel by name and user_id
       const {
         data: channels,
         error: findError

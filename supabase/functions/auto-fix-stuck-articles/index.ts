@@ -12,7 +12,7 @@ interface StuckArticle {
   status: string;
   queued_for_generation_at: string;
   created_at: string;
-  customer_id: string;
+  user_id: string;
   content?: string;
   featured_image_url?: string;
   final_approval_at?: string;
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
 
     const { data: stuckInQueue, error: queueError } = await supabase
       .from('articles')
-      .select('id, title, workflow_stage, status, queued_for_generation_at, created_at, customer_id, content')
+      .select('id, title, workflow_stage, status, queued_for_generation_at, created_at, user_id, content')
       .eq('workflow_stage', 'queued_for_generation')
       .in('status', ['pending', 'generating'])
       .lt('queued_for_generation_at', oneHourAgo.toISOString());
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
 
     const { data: stuckInBanner, error: bannerError } = await supabase
       .from('articles')
-      .select('id, title, workflow_stage, status, created_at, customer_id, featured_image_url')
+      .select('id, title, workflow_stage, status, created_at, user_id, featured_image_url')
       .eq('workflow_stage', 'generating_banner')
       .in('status', ['pending', 'generating'])
       .lt('created_at', thirtyMinutesAgo.toISOString());
@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
 
     const { data: stuckInApproval, error: approvalError } = await supabase
       .from('articles')
-      .select('id, title, workflow_stage, status, created_at, customer_id, content, featured_image_url')
+      .select('id, title, workflow_stage, status, created_at, user_id, content, featured_image_url')
       .eq('workflow_stage', 'awaiting_final_approval')
       .not('content', 'is', null)
       .neq('content', '')
@@ -194,7 +194,7 @@ Deno.serve(async (req) => {
     // 4. Find articles stuck in publishing for more than 1 hour
     const { data: stuckInPublishing, error: publishingError } = await supabase
       .from('articles')
-      .select('id, title, workflow_stage, status, created_at, customer_id')
+      .select('id, title, workflow_stage, status, created_at, user_id')
       .eq('workflow_stage', 'publishing')
       .in('status', ['pending', 'publishing'])
       .lt('created_at', oneHourAgo.toISOString());

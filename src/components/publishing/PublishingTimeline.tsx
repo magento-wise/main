@@ -26,7 +26,7 @@ import {
 interface PublishingQueueItem {
   id: string;
   article_id: string;
-  customer_id: string;
+  user_id: string;
   user_id: string;
   scheduled_date: string;
   publish_method: string;
@@ -73,7 +73,7 @@ const PublishingTimeline: React.FC<PublishingTimelineProps> = ({ userId, onRefre
         .from('publishing_queue')
         .select(`
           *,
-          article:articles(id, title, content, customer_id, status, workflow_stage, created_at, final_approval_at, scheduled_publish_date, auto_publish_enabled, featured_image_url)
+          article:articles(id, title, content, user_id, status, workflow_stage, created_at, final_approval_at, scheduled_publish_date, auto_publish_enabled, featured_image_url)
         `)
         .eq('user_id', userId)
         .order('scheduled_date', { ascending: true });

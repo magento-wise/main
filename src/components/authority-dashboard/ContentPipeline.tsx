@@ -487,7 +487,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     if (!user?.id) return;
 
     try {
-      // Get customer_id for the current user
+      // Get user_id for the current user
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id')
@@ -503,7 +503,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       const { data: processingArticles, error: articlesError } = await supabase
         .from('articles')
         .select('id, workflow_stage, created_at')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'generating_banner', 'queued_for_publishing']);
 
       if (articlesError) {

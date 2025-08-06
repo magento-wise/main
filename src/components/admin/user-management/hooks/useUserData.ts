@@ -111,7 +111,7 @@ export const useUserData = () => {
             company: customer.company,
             last_sign_in: null,
             email_confirmed: true,
-            customer_id: customer.id,
+            user_id: customer.id,
             automation_status: customer.automation_status,
             strategy_settings: customer.strategy_settings,
             wordpress_url: customer.wordpress_url
@@ -136,7 +136,7 @@ export const useUserData = () => {
               company: null,
               last_sign_in: null,
               email_confirmed: true,
-              customer_id: null,
+              user_id: null,
               automation_status: null,
               strategy_settings: null,
               wordpress_url: null

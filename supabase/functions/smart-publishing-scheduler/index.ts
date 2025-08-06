@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
   }
 })
 
-async function analyzeEngagementPatterns(customer_id: string): Promise<EngagementPattern[]> {
+async function analyzeEngagementPatterns(user_id: string): Promise<EngagementPattern[]> {
   // Get historical publishing data from the last 3 months
   const threeMonthsAgo = new Date()
   threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3)
@@ -111,7 +111,7 @@ async function analyzeEngagementPatterns(customer_id: string): Promise<Engagemen
       published_at,
       article:articles!inner(analytics_data)
     `)
-    .eq('customer_id', customer_id)
+    .eq('user_id', user_id)
     .eq('status', 'published')
     .gte('published_at', threeMonthsAgo.toISOString())
 
@@ -328,7 +328,7 @@ async function scheduleArticlesIntelligently(
           updated_at: new Date().toISOString()
         })
         .eq('article_id', articleId)
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .select()
       
       if (error) {

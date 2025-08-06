@@ -453,7 +453,7 @@ serve(async (req) => {
       .from('youtube_channels')
       .select('*')
       .eq('channel_id', channelId)
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .single()
 
     if (channelError || !channel) {
@@ -552,12 +552,12 @@ serve(async (req) => {
           const previewData = await generateArticlePreview(video, customer, supabase)
           
           // Create preview in database
-          console.log(`🔍 Creating preview with user_id: ${userId}, customer_id: ${customerId}`)
+          console.log(`🔍 Creating preview with user_id: ${userId}, user_id: ${customerId}`)
           
           const { data: preview, error: previewError } = await supabase
             .from('article_previews')
             .insert({
-              customer_id: customerId,
+              user_id: customerId,
               user_id: userId,
               video_id: video.video_id,
               channel_name: channel.channel_name,
@@ -613,7 +613,7 @@ serve(async (req) => {
     // Call monitoring success handler
     await supabase.rpc('handle_monitoring_success', {
       p_channel_id: channelId,
-      p_customer_id: customerId
+      p_user_id: customerId
     })
 
     return new Response(
