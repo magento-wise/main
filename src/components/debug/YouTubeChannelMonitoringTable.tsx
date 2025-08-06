@@ -53,18 +53,6 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
 
     setIsLoading(true);
     try {
-      // Get user_id for the current user
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('id, user_id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError) {
-        console.error('Error fetching customer:', customerError);
-        return;
-      }
-
       // Fetch YouTube channels with additional scan data
       const { data: channelsData, error: channelsError } = await supabase
         .from('youtube_channels')
@@ -74,7 +62,7 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
           last_scanned_at,
           scan_started_at
         `)
-        .eq('user_id', customer.user_id)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (channelsError) {
@@ -89,7 +77,7 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
           const { data: previews, error: previewsError } = await supabase
             .from('article_previews')
             .select('status')
-            .eq('user_id', customer.user_id)
+            .eq('user_id', user.id)
             .eq('channel_name', channel.channel_name);
 
           if (previewsError) {
