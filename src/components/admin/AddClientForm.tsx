@@ -56,10 +56,19 @@ const AddClientForm = ({ onClose, onSuccess }: AddClientFormProps) => {
         'Scale': 60
       };
 
+      // Set scan frequency based on plan
+      const scanFrequencies = {
+        'Starter': 'Daily',
+        'Basic': 'Daily',
+        'Pro': 'Every 6 hours',
+        'Scale': 'Real-time'
+      };
+
       // Create strategy settings object with all the client-specific data
       const strategySettings = {
         plan_tier: formData.plan_tier,
         monthly_article_limit: planLimits[formData.plan_tier as keyof typeof planLimits],
+        scan_frequency: scanFrequencies[formData.plan_tier as keyof typeof scanFrequencies],
         tone: formData.tone,
         language_level: formData.language_level,
         content_length: formData.content_length,
@@ -203,10 +212,10 @@ const AddClientForm = ({ onClose, onSuccess }: AddClientFormProps) => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Starter">Starter - $49/mo (4 articles)</SelectItem>
-                    <SelectItem value="Basic">Basic - $59/mo (10 articles)</SelectItem>
-                    <SelectItem value="Pro">Pro - $69/mo (30 articles)</SelectItem>
-                    <SelectItem value="Scale">Scale - $99/mo (60 articles)</SelectItem>
+                    <SelectItem value="Starter">Starter - $49/mo (4 articles, Daily scan)</SelectItem>
+                    <SelectItem value="Basic">Basic - $59/mo (10 articles, Daily scan)</SelectItem>
+                    <SelectItem value="Pro">Pro - $69/mo (30 articles, Every 6 hours)</SelectItem>
+                    <SelectItem value="Scale">Scale - $99/mo (60 articles, Real-time scan)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

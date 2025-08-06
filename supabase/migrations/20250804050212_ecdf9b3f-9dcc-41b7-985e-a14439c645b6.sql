@@ -1,7 +1,7 @@
 -- Fix approval functions that reference non-existent priority column
 
--- Update approve_preview_unified function to remove priority column reference
-CREATE OR REPLACE FUNCTION public.approve_preview_unified(p_preview_id uuid, p_customer_id uuid, p_user_id uuid, p_force_regenerate boolean DEFAULT false, p_priority text DEFAULT 'normal'::text)
+-- Update approve_preview_unified function to use only user_id and remove customer_id references
+CREATE OR REPLACE FUNCTION public.approve_preview_unified(p_preview_id uuid, p_user_id uuid, p_force_regenerate boolean DEFAULT false, p_priority text DEFAULT 'normal'::text)
 RETURNS json
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -16,14 +16,12 @@ BEGIN
   -- Create audit log entry
   INSERT INTO approval_audit_log (
     preview_id,
-    customer_id,
     user_id,
     approval_method,
     processing_started_at,
     priority
   ) VALUES (
     p_preview_id,
-    p_customer_id,
     p_user_id,
     'unified',
     NOW(),
@@ -34,7 +32,7 @@ BEGIN
   SELECT * INTO preview_record
   FROM article_previews 
   WHERE id = p_preview_id 
-    AND customer_id = p_customer_id;
+    AND user_id = p_user_id;
 
   -- Check if preview exists
   IF NOT FOUND THEN
@@ -105,9 +103,9 @@ BEGIN
     last_processing_error = NULL
   WHERE id = p_preview_id;
 
-  -- Create article record without priority column
+  -- Create article record with user_id only
   INSERT INTO articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -115,7 +113,7 @@ BEGIN
     status,
     queued_for_generation_at
   ) VALUES (
-    p_customer_id,
+    p_user_id,
     p_preview_id,
     preview_record.suggested_title,
     preview_record.video_id,

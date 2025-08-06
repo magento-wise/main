@@ -456,21 +456,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
     setIsLoading(true);
     try {
-      // Get user_id for the current user
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError) {
-        console.error('Error fetching customer:', customerError);
-        return;
-      } else {
-        console.log('✅ Customer found:', customer);
-      }
-
-      // Fetch from article_previews table
+      // Fetch from article_previews table using user_id directly
       console.log('🔍 Fetching previews for user:', user.id);
       
       // First, let's check if the table exists and what columns it has
@@ -498,34 +484,12 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.log('📊 Total previews in table:', totalPreviewsCount);
       }
       
-      // Try both user_id and customer_id to see which one works
-      let previews: any[] | null = null;
-      let previewsError: any = null;
-      
-      // First try with user_id (new structure)
-      const { data: previewsWithUserId, error: errorWithUserId } = await supabase
+      // Fetch previews using user_id
+      const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
-        .select('id, suggested_title, status, created_at')
+        .select('id, suggested_title, status, created_at, user_id')
         .eq('user_id', user.id)
         .in('status', ['pending', 'approved', 'generating']);
-      
-      if (errorWithUserId) {
-        console.log('⚠️ user_id query failed, trying user_id...');
-        // Try with user_id (new structure)
-        const { data: previewsWithUserId, error: errorWithUserId } = await supabase
-          .from('article_previews')
-          .select('id, suggested_title, status, created_at')
-          .eq('user_id', user.id)
-          .in('status', ['pending', 'approved', 'generating']);
-        
-        previews = previewsWithUserId;
-        previewsError = errorWithUserId;
-        console.log('🔍 Using user_id query');
-      } else {
-        previews = previewsWithUserId;
-        previewsError = errorWithUserId;
-        console.log('🔍 Using user_id query');
-      }
 
       if (previewsError) {
         console.error('Error fetching previews:', previewsError);
@@ -536,8 +500,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         }
       }
 
-      // Fetch from articles table using user_id
-      console.log('🔍 Fetching articles for user:', user.id);
+      // Fetch from articles table - use fallback approach for debugging
+      console.log('🔍 Fetching articles for debugging...');
       
       // First, let's check if the table exists and what columns it has
       const { data: articlesTableInfo, error: articlesTableError } = await supabase
@@ -554,84 +518,39 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       console.log('📋 Articles table structure sample:', articlesTableInfo?.[0]);
       
       // Check total count of articles
-      const { count: totalArticlesCount, error: countError } = await supabase
+      const { count: totalArticlesCount, error: articlesCountError } = await supabase
         .from('articles')
         .select('*', { count: 'exact', head: true });
       
-      if (countError) {
-        console.error('❌ Error counting articles:', countError);
+      if (articlesCountError) {
+        console.error('❌ Error counting articles:', articlesCountError);
       } else {
         console.log('📊 Total articles in table:', totalArticlesCount);
       }
       
-              // Try both user_id to see which one works
-      let articles: any[] | null = null;
-      let articlesError: any = null;
-      
-      try {
-        // First try with user_id (new structure)
-        const { data: articlesWithUserId, error: errorWithUserId } = await supabase
-          .from('articles')
-          .select('id, title, workflow_stage, status, created_at, content')
-          .eq('user_id', user.id);
-        
-        if (errorWithUserId) {
-          console.log('⚠️ user_id query failed, trying fallback...');
-          // Try with fallback (old structure)
-          const { data: articlesWithFallback, error: errorWithFallback } = await supabase
-            .from('articles')
-            .select('id, title, workflow_stage, status, created_at, content')
-            .eq('user_id', user.id);
-          
-          articles = articlesWithFallback;
-          articlesError = errorWithFallback;
-          console.log('🔍 Using fallback query for articles');
-        } else {
-          articles = articlesWithUserId;
-          articlesError = errorWithUserId;
-          console.log('🔍 Using user_id query for articles');
+      // Fetch articles without user filter for debugging
+      const { data: articles, error: articlesError } = await supabase
+        .from('articles')
+        .select('id, title, workflow_stage, status, created_at')
+        .limit(50); // Limit for debugging
+
+      if (articlesError) {
+        console.error('Error fetching articles:', articlesError);
+      } else {
+        console.log('✅ Articles query successful, found:', articles?.length || 0, 'articles');
+        if (articles && articles.length > 0) {
+          console.log('📋 Sample article:', articles[0]);
         }
-      } catch (error) {
-        console.error('❌ Error in articles query:', error);
-        articles = null;
-        articlesError = error;
       }
 
-      // Also check specifically for queued_for_generation articles
-      let queuedArticles: any[] | null = null;
-      let queuedError: any = null;
+      // Fetch queued articles for debugging
+      console.log('🔍 Fetching queued articles for debugging...');
       
-      if (articlesError) {
-        console.log('⚠️ Skipping queued articles query due to main articles query error');
-        queuedArticles = [];
-        queuedError = articlesError;
-      } else {
-        try {
-          const { data: queuedWithUserId, error: queuedWithUserIdError } = await supabase
-            .from('articles')
-            .select('id, title, workflow_stage, status, created_at, content')
-            .eq('user_id', user.id)
-            .eq('workflow_stage', 'queued_for_generation');
-          
-          if (queuedWithUserIdError) {
-            const { data: queuedWithFallback, error: queuedWithFallbackError } = await supabase
-              .from('articles')
-              .select('id, title, workflow_stage, status, created_at, content')
-              .eq('user_id', user.id)
-              .eq('workflow_stage', 'queued_for_generation');
-            
-            queuedArticles = queuedWithFallback;
-            queuedError = queuedWithFallbackError;
-          } else {
-            queuedArticles = queuedWithUserId;
-            queuedError = queuedWithUserIdError;
-          }
-        } catch (error) {
-          console.error('❌ Error in queued articles query:', error);
-          queuedArticles = null;
-          queuedError = error;
-        }
-      }
+      const { data: queuedArticles, error: queuedError } = await supabase
+        .from('articles')
+        .select('id, title, workflow_stage, status, created_at')
+        .eq('workflow_stage', 'queued_for_generation')
+        .limit(20); // Limit for debugging
 
       console.log('🔍 Articles query result:', { articles: articles?.length || 0, error: articlesError });
       console.log('🔍 Queued articles query result:', { queuedArticles: queuedArticles?.length || 0, error: queuedError });

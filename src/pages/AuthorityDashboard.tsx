@@ -698,7 +698,6 @@ const AuthorityDashboard = () => {
         const result = await ApprovalService.approvePreview({
           previewId: articleId,
           userId: user.id,
-          customerId: articleData.user_id,
           autoGenerate: true
         });
         
@@ -1211,7 +1210,6 @@ const AuthorityDashboard = () => {
       const result = await ApprovalService.approvePreview({
         previewId: itemId,
         userId: user.id,
-        customerId: previewData.user_id,
         autoGenerate: true
       });
       

@@ -188,30 +188,16 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const approveMutation = useMutation({
     mutationFn: async (previewId: string) => {
       setApprovingId(previewId);
-      const { data: preview } = await supabase
-        .from('article_previews')
-        .select('suggested_title, user_id')
-        .eq('id', previewId)
-        .single();
-
+      
+      const preview = previews.find(p => p.id === previewId);
       if (!preview) throw new Error('Preview not found');
 
-      // Get customer record for the user
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', preview.user_id)
-        .single();
-
-      if (!customer) throw new Error('Customer not found');
-
-      // Use unified approval service
+      // Use unified approval service with only user_id
       const { ApprovalService } = await import('@/services/ApprovalService');
       
       const result = await ApprovalService.approvePreview({
         previewId,
         userId: preview.user_id,
-        customerId: customer.id,
         autoGenerate: true
       });
 
