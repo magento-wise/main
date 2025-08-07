@@ -57,8 +57,8 @@ const ProcessingDashboard: React.FC = () => {
   
   const { addProcessingArticle } = useProcessingContext();
   
-  const handleProcessingStart = (id: string, title: string, previewId: string, customerId: string) => {
-    addProcessingArticle(id, title, previewId, customerId);
+  const handleProcessingStart = (id: string, title: string, previewId: string, userId: string) => {
+    addProcessingArticle(id, title, previewId, userId);
   };
   
   const pipeline = useArticlePipeline(() => fetchArticles(), handleProcessingStart);

@@ -4,7 +4,7 @@ interface ProcessingArticle {
   id: string;
   title: string;
   previewId: string;
-  customerId: string;
+  userId: string;
   timestamp: number;
 }
 
@@ -12,12 +12,12 @@ export function useProcessingArticles() {
   const [processingArticles, setProcessingArticles] = useState<ProcessingArticle[]>([]);
 
   // Add article to processing list
-  const addProcessingArticle = useCallback((id: string, title: string, previewId: string, customerId: string) => {
+  const addProcessingArticle = useCallback((id: string, title: string, previewId: string, userId: string) => {
     const processingArticle: ProcessingArticle = {
       id,
       title,
       previewId,
-      customerId,
+      userId,
       timestamp: Date.now()
     };
     

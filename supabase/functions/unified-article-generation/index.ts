@@ -214,8 +214,7 @@ serve(async (req) => {
             const { error: bannerError } = await supabaseClient.functions.invoke('auto-banner-generation', {
               body: {
                 articleId: article.id,
-                userId: user_id,
-                customerId: user_id
+                userId: user_id
               }
             });
 

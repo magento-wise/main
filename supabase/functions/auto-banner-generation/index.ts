@@ -12,7 +12,7 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
-  let articleId, userId, customerId;
+  let articleId, userId;
   
   try {
     const supabaseClient = createClient(
@@ -23,10 +23,9 @@ serve(async (req) => {
     const requestData = await req.json()
     articleId = requestData.articleId
     userId = requestData.userId 
-    customerId = requestData.customerId
     
-    if (!articleId || !userId || !customerId) {
-      throw new Error('Missing required parameters: articleId, userId, customerId')
+    if (!articleId || !userId) {
+      throw new Error('Missing required parameters: articleId, userId')
     }
 
     console.log('Auto-generating banner for article:', articleId)
@@ -47,7 +46,6 @@ serve(async (req) => {
       .from('user_banner_settings')
       .select('*')
       .eq('user_id', userId)
-      .eq('user_id', customerId)
       .maybeSingle()
 
     // Fetch user's custom banner prompts (from /banner-prompt) - try user-specific first, then platform default
@@ -55,7 +53,6 @@ serve(async (req) => {
       .from('banner_generation_prompts')
       .select('base_prompt_template, custom_instructions, technical_specifications')
       .eq('user_id', userId)
-      .eq('user_id', customerId)
       .eq('is_active', true)
       .order('updated_at', { ascending: false })
       .maybeSingle()
