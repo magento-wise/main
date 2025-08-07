@@ -5,7 +5,6 @@ import { RefreshCw, Search } from 'lucide-react';
 
 interface UserData {
   user_id: string;
-  user_id: string;
   email: string;
   full_name: string;
   total_articles: number;
@@ -94,7 +93,6 @@ export default function UserInvestigationTable() {
         });
 
         userData.push({
-          user_id: customer.id,
           user_id: customer.user_id,
           email: customer.email,
           full_name: customer.full_name,

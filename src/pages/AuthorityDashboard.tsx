@@ -574,7 +574,7 @@ const AuthorityDashboard = () => {
     setRemovingChannel(channelName);
     try {
       // Step 1: Find the channel by name and user_id
-      const {
+      let {
         data: channels,
         error: findError
       } = await supabase.from('youtube_channels').select('id, channel_id, title, channel_url').eq('title', channelName).eq('user_id', customerId);

@@ -169,7 +169,6 @@ export const ArticlePipelineDiagnostic = () => {
         const { error } = await supabase.functions.invoke('unified-article-generation', {
           body: {
             user_id: article.user_id,
-            user_id: article.user_id,
             article_id: article.id,
             force_restart: true
           }

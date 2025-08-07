@@ -1280,11 +1280,7 @@ const ChannelCard = ({
         title: "Error removing channel",
         description: errorMessage,
         variant: "destructive",
-        duration: 6000,
-        action: {
-          label: 'Retry',
-          onClick: () => handleRemove()
-        }
+        duration: 6000
       });
     }
   };
