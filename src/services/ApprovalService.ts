@@ -148,9 +148,10 @@ export class ApprovalService {
           console.error('❌ Database generation failed:', generationError);
           console.error('❌ Generation error details:', JSON.stringify(generationError, null, 2));
           
-          // Fallback: Create basic content manually
-          console.log('🔄 Fallback: Creating basic content...');
+          // Expected error - function doesn't exist, use fallback
+          console.log('🔄 Database function not found, using client-side fallback...');
           await this.createBasicArticleContent(articleId, request.userId);
+          console.log('✅ Fallback content creation completed');
           
         } else {
           console.log('✅ Database generation succeeded:', generationResult);
@@ -163,11 +164,12 @@ export class ApprovalService {
         console.error('❌ Exception in database generation:', generationException);
         
         // Final fallback: Create basic content manually
-        console.log('🔄 Final fallback: Creating basic content...');
+        console.log('🔄 Exception occurred, using final fallback...');
         try {
           await this.createBasicArticleContent(articleId, request.userId);
+          console.log('✅ Final fallback content creation completed');
         } catch (fallbackError) {
-          console.error('❌ Fallback content creation failed:', fallbackError);
+          console.error('❌ Final fallback content creation failed:', fallbackError);
         }
       }
       
