@@ -95,6 +95,7 @@ const ChannelCard = ({
   const [videoCount, setVideoCount] = useState(0);
   const [estimatedVideos, setEstimatedVideos] = useState(0);
   const [filterableVideos, setFilterableVideos] = useState(0);
+  const [videoCountsByRange, setVideoCountsByRange] = useState<{[key: string]: number}>({});
   const [processingProgress, setProcessingProgress] = useState(0);
   const [durationSettings, setDurationSettings] = useState({
     min_duration_seconds: 480, // 8 minutes default
@@ -252,8 +253,8 @@ const ChannelCard = ({
     try {
       console.log(`🔍 Getting real video count for channel ${channel.channel_name} (${days} days)`);
       
-      // Use the database function to get REAL video count from article_previews
-      const { data: videoStats, error } = await supabase.rpc('get_simple_video_count', {
+      // Use the cached database function to get REAL video count for ALL channels
+      const { data: videoStats, error } = await supabase.rpc('get_cached_video_count', {
         p_channel_id: channel.channel_id,
         p_user_id: channel.user_id,
         p_days: days
@@ -280,6 +281,55 @@ const ChannelCard = ({
     } catch (error) {
       console.error(`❌ Error getting recent video count for ${channel.channel_name}:`, error);
       return 0;
+    }
+  };
+
+  const fetchVideoCountsForAllRanges = async () => {
+    if (!channel.channel_id || !user?.id) return;
+    
+    try {
+      console.log(`🔍 Fetching video counts for all time ranges for ${channel.channel_name}`);
+      
+      const timeRanges = [
+        { key: '1week', days: 7 },
+        { key: '1month', days: 30 },
+        { key: '3months', days: 90 },
+        { key: '6months', days: 180 },
+        { key: '1year', days: 365 },
+        { key: 'all', days: 3650 } // ~10 years for "all time"
+      ];
+      
+      const counts: {[key: string]: number} = {};
+      
+      for (const range of timeRanges) {
+        try {
+          const { data: videoStats, error } = await supabase.rpc('get_cached_video_count', {
+            p_channel_id: channel.channel_id,
+            p_user_id: user.id,
+            p_days: range.days
+          });
+
+          if (error) {
+            console.error(`❌ Error getting video count for ${range.key}:`, error);
+            counts[range.key] = 0;
+          } else if (videoStats) {
+            const realCount = videoStats.filtered_videos || videoStats.total_videos || 0;
+            counts[range.key] = realCount;
+            console.log(`📊 ${range.key}: ${realCount} videos`);
+          } else {
+            counts[range.key] = 0;
+          }
+        } catch (error) {
+          console.error(`❌ Error fetching ${range.key} count:`, error);
+          counts[range.key] = 0;
+        }
+      }
+      
+      setVideoCountsByRange(counts);
+      console.log(`✅ Video counts for all ranges:`, counts);
+      
+    } catch (error) {
+      console.error(`❌ Error fetching video counts for all ranges:`, error);
     }
   };
 
@@ -613,10 +663,10 @@ const ChannelCard = ({
         return;
       }
 
-      // If no cached data, use the database function instead of Edge Function
-      console.log('🔍 Using database function for video count:', channel.channel_id, 'time range:', selectedTimeRange);
+      // Use the cached database function for ALL channels
+      console.log('🔍 Using cached database function for video count:', channel.channel_id, 'time range:', selectedTimeRange);
       
-      const { data: videoStats, error: videoError } = await supabase.rpc('get_simple_video_count', {
+      const { data: videoStats, error: videoError } = await supabase.rpc('get_cached_video_count', {
         p_channel_id: channel.channel_id,
         p_user_id: user.id,
         p_days: days

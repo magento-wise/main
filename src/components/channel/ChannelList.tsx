@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Youtube, Grid3X3, List, RefreshCw } from 'lucide-react';
@@ -37,6 +37,16 @@ interface ChannelListProps {
 const ChannelList = ({ channels, onChannelToggle, onChannelRemove, onChannelsUpdated }: ChannelListProps) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isSyncing, setIsSyncing] = useState(false);
+  const [user, setUser] = useState<any>(null);
+
+  // Get current user
+  useEffect(() => {
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
+    };
+    getUser();
+  }, []);
 
   const handleSyncChannels = async () => {
     if (channels.length === 0) {
@@ -51,10 +61,18 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove, onChannelsUpd
     setIsSyncing(true);
     
     try {
+      // Use the first channel's user_id as customerId for consistency
+      const customerId = channels[0]?.user_id;
+      
+      if (!customerId) {
+        throw new Error('No customer ID available');
+      }
+
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
           action: 'sync_channels',
-          userId: user?.id 
+          customerId: customerId,
+          userId: customerId // Using customerId as userId for consistency
         }
       });
 
