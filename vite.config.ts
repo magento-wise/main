@@ -27,7 +27,10 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === 'development' &&
-    componentTagger(),
+    componentTagger({
+      defaultOpen: false,
+      position: 'bottom-right'
+    }),
   ].filter(Boolean),
   resolve: {
     alias: {
