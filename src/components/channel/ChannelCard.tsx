@@ -260,8 +260,8 @@ const ChannelCard = ({
     try {
       console.log(`🔍 Getting real video count for channel ${channel.channel_name} (${days} days)`);
       
-      // Use the existing database function to get REAL video count for ALL channels
-      const { data: videoStats, error } = await supabase.rpc('get_simple_video_count', {
+      // Use the new database function to get REAL video count based on upload dates
+      const { data: videoStats, error } = await supabase.rpc('get_video_count_with_fallback', {
         p_channel_id: channel.channel_id,
         p_user_id: channel.user_id,
         p_days: days
@@ -310,7 +310,7 @@ const ChannelCard = ({
       
       for (const range of timeRanges) {
         try {
-          const { data: videoStats, error } = await supabase.rpc('get_simple_video_count', {
+          const { data: videoStats, error } = await supabase.rpc('get_video_count_with_fallback', {
             p_channel_id: channel.channel_id,
             p_user_id: user.id,
             p_days: range.days
@@ -670,10 +670,10 @@ const ChannelCard = ({
         return;
       }
 
-      // Use the existing database function for ALL channels
+      // Use the new database function for ALL channels with upload date filtering
       console.log('🔍 Using database function for video count:', channel.channel_id, 'time range:', selectedTimeRange);
       
-      const { data: videoStats, error: videoError } = await supabase.rpc('get_simple_video_count', {
+      const { data: videoStats, error: videoError } = await supabase.rpc('get_video_count_with_fallback', {
         p_channel_id: channel.channel_id,
         p_user_id: user.id,
         p_days: days
