@@ -678,37 +678,37 @@ const ChannelCard = ({
         return;
       }
 
-      if (videoData && videoData.videos) {
-        const totalVideos = videoData.total_videos || 0;
-        const filteredVideos = videoData.filtered_videos || 0;
-        const durationFiltered = videoData.duration_filtered || 0;
-        const shortsFiltered = videoData.shorts_filtered || 0;
+      if (videoStats) {
+        const totalVideos = videoStats.total_videos || 0;
+        const filteredVideos = videoStats.filtered_videos || 0;
+        const shortsCount = videoStats.shorts_count || 0;
+        const regularVideos = videoStats.regular_videos || 0;
 
-        console.log('📊 Real video data received:', {
+        console.log('📊 Database video stats received:', {
           channel: channel.channel_name,
           timeRange: selectedTimeRange,
           totalVideos,
           filteredVideos,
-          durationFiltered,
-          shortsFiltered,
-          settings: durationSettings
+          shortsCount,
+          regularVideos,
+          message: videoStats.message
         });
 
         setEstimatedVideos(filteredVideos);
         setFilterableVideos(filteredVideos);
 
-        // Show detailed filtering info
+        // Show detailed stats
         if (totalVideos > 0) {
           console.log(`📊 Channel: ${channel.channel_name}`);
           console.log(`📊 Time Range: ${getTimeRangeLabel(selectedTimeRange)}`);
           console.log(`📊 Total Videos: ${totalVideos}`);
-          console.log(`📊 After Duration Filter: ${durationFiltered}`);
-          console.log(`📊 After Shorts Filter: ${shortsFiltered}`);
+          console.log(`📊 Shorts Excluded: ${shortsCount}`);
+          console.log(`📊 Regular Videos: ${regularVideos}`);
           console.log(`📊 Final Count: ${filteredVideos}`);
         }
       } else {
-        // No real data available, use channel-specific fallback
-        console.log(`Channel ${channel.channel_name}: No real video data available, using fallback estimation`);
+        // No data available, use fallback
+        console.log(`Channel ${channel.channel_name}: No video data available, using fallback estimation`);
         const fallbackCount = await getRecentVideoCount(days);
         setEstimatedVideos(fallbackCount);
         setFilterableVideos(Math.round(fallbackCount * 0.7));
@@ -729,7 +729,7 @@ const ChannelCard = ({
       const { data: cachedVideos, error: cacheError } = await supabase
         .from('article_previews')
         .select('*')
-        .eq('channel_id', channelId)
+        .eq('channel_name', channel.channel_name)
         .gte('created_at', new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString())
         .order('created_at', { ascending: false });
 
