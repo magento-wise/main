@@ -561,7 +561,7 @@ const AuthorityDashboard = () => {
     }
   };
 
-  // Enhanced channel removal with removed channels tracking
+  // Enhanced channel removal with secure deletion
   const handleRemoveChannel = async (channelName: string) => {
     if (!channelName) {
       toast({
@@ -577,40 +577,54 @@ const AuthorityDashboard = () => {
       const {
         data: channels,
         error: findError
-      } = await supabase.from('youtube_channels').select('id, channel_id, channel_name, channel_url').eq('channel_name', channelName).eq('user_id', customerId);
+      } = await supabase.from('youtube_channels').select('id, channel_id, title, channel_url').eq('title', channelName).eq('user_id', customerId);
       if (findError) throw findError;
       if (!channels || channels.length === 0) {
-        throw new Error(`Channel "${channelName}" not found in your account`);
+        // Try finding by channel_id if title doesn't match
+        const {
+          data: channelsById,
+          error: findByIdError
+        } = await supabase.from('youtube_channels').select('id, channel_id, title, channel_url').eq('channel_id', channelName).eq('user_id', customerId);
+        if (findByIdError) throw findByIdError;
+        if (!channelsById || channelsById.length === 0) {
+          throw new Error(`Channel "${channelName}" not found in your account`);
+        }
+        channels = channelsById;
       }
       const channel = channels[0];
 
-      // Step 2: Use the new complete removal function
-      const { data: removalResult, error: removalError } = await supabase.rpc('remove_channel_complete', {
-        p_user_id: user?.id,
-        p_channel_id: channel.channel_id,
-        p_channel_name: channel.channel_name,
-        p_channel_url: channel.channel_url
+      // Step 2: Use the enhanced safe deletion function
+      const { data: deletionResult, error: deletionError } = await supabase.rpc('delete_channel_safely', {
+        p_channel_id: channel.id,
+        p_user_id: user?.id
       });
 
-      if (removalError) throw removalError;
+      if (deletionError) throw deletionError;
 
-      // Step 3: Show success message with cleanup details
-      const cleanupResult = removalResult?.cleanup_result;
-      const previewsDeleted = cleanupResult?.previews_deleted || 0;
-      const articlesDeleted = cleanupResult?.articles_deleted || 0;
-      const videosDeleted = cleanupResult?.videos_deleted || 0;
+      if (!deletionResult?.success) {
+        throw new Error(deletionResult?.error || 'Failed to delete channel');
+      }
 
+      // Step 3: Show success message
       toast({
         title: "Channel removed successfully",
-        description: `${channelName} removed and tracked. ${previewsDeleted} previews, ${articlesDeleted} articles, and ${videosDeleted} videos cleaned up.`
+        description: `"${deletionResult.channel_title || channelName}" has been removed from your account.`
       });
 
       // Real-time subscriptions will handle data updates automatically
     } catch (error: any) {
       console.error('Error removing channel:', error);
+      
+      // User-friendly error messages
+      const errorMessage = error.message.includes('access denied') 
+        ? 'You do not have permission to delete this channel'
+        : error.message.includes('not found')
+        ? 'Channel not found or already deleted'
+        : `Failed to remove channel: ${error.message}`;
+      
       toast({
         title: "Error removing channel",
-        description: error.message || "Failed to remove channel. Please try again.",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
