@@ -24,13 +24,17 @@ INSERT INTO customers (user_id, email, name, full_name)
 SELECT 
   au.id as user_id,
   au.email,
-  COALESCE(au.raw_user_meta_data->>'name', au.email) as name,
-  COALESCE(au.raw_user_meta_data->>'full_name', au.email) as full_name
+  COALESCE(au.raw_user_meta_data->>'name', au.raw_user_meta_data->>'full_name', split_part(au.email, '@', 1)) as name,
+  COALESCE(au.raw_user_meta_data->>'full_name', au.raw_user_meta_data->>'name', split_part(au.email, '@', 1)) as full_name
 FROM auth.users au
 WHERE NOT EXISTS (
   SELECT 1 FROM customers c WHERE c.user_id = au.id
 )
-ON CONFLICT (user_id) DO NOTHING;
+ON CONFLICT (user_id) DO UPDATE SET
+  email = EXCLUDED.email,
+  name = COALESCE(customers.name, EXCLUDED.name),
+  full_name = COALESCE(customers.full_name, EXCLUDED.full_name),
+  updated_at = NOW();
 
 -- =============================================================================
 -- STEP 3: CREATE HELPER FUNCTION FOR PROCESSING ARTICLES
