@@ -1,44 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { enforcePromptInApprovalFlow } from '@/lib/prompt-system/approval-integration';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload, RotateCcw, Clipboard, Trash2, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, Loader2, Upload, Trash2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
 import { BulkActionBar } from '@/components/bulk/BulkActionBar';
 import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
 import { useBulkActions } from '@/hooks/useBulkActions';
-import { showErrorToast, showSuccessToast } from '@/utils/toastUtils';
-import { useProcessingContext } from '@/contexts/ProcessingContext';
 import { useAuth } from '@/hooks/useAuth';
+import { CleanApprovalService } from '@/services/CleanApprovalService';
 
-// CSS Animation for subtle blinking frame
-const articleProcessingStyles = `
-  @keyframes softPulseBorder {
-    0%   { box-shadow: 0 0 0px rgba(0, 153, 255, 0.3); }
-    5%   { box-shadow: 0 0 8px rgba(0, 153, 255, 0.5); }
-    10%  { box-shadow: 0 0 0px rgba(0, 153, 255, 0.3); }
-    100% { box-shadow: 0 0 0px rgba(0, 153, 255, 0.0); }
-  }
-
-  .article-processing {
-    border: 1px solid rgba(0, 153, 255, 0.5) !important;
-    border-radius: 8px;
-    animation: softPulseBorder 8s ease-in-out infinite;
-  }
-`;
-
-// Inject the styles into the document head
-if (typeof document !== 'undefined') {
-  const styleElement = document.createElement('style');
-  styleElement.textContent = articleProcessingStyles;
-  document.head.appendChild(styleElement);
-}
+// Clean, simple component without complex animations
 
 
 interface ArticlePreview {
@@ -60,9 +37,8 @@ interface ArticlePreview {
   suggested_title: string;
   client_feedback?: string;
   video_uuid?: string;
-  status: string;
-  generation_article_id?: string;
-  moved_to_generation_at?: string;
+  processed_at?: string;
+  article_id?: string;
 }
 
 interface NewSuggestionsContentProps {
@@ -72,11 +48,6 @@ interface NewSuggestionsContentProps {
 const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid' }) => {
   const queryClient = useQueryClient();
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
-  const [approvingId, setApprovingId] = React.useState<string | null>(null);
-  const [processingIds, setProcessingIds] = React.useState<Set<string>>(new Set()); // Track processing articles
-  const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
-  const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
-  const { addProcessingArticle } = useProcessingContext();
   const { user } = useAuth();
 
   // Fetch pending article previews
@@ -98,7 +69,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       console.log('🔍 NewSuggestionsTab: All previews in DB:', allPreviews?.length, 'error:', allPreviewsError);
       console.log('🔍 NewSuggestionsTab: Sample previews:', allPreviews?.slice(0, 3));
 
-      // Query only pending previews - approved previews should not be shown here
+      // Query previews that haven't been processed yet
       const { data, error } = await supabase
         .from('article_previews')
         .select(`
@@ -116,122 +87,37 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           video_title,
           video_url,
           video_uuid,
-          status,
           youtube_upload_date,
           youtube_thumbnail_url,
           youtube_view_count,
           youtube_data_fetched_at,
-          generation_article_id,
-          moved_to_generation_at
+          processed_at,
+          article_id
         `)
         .eq('user_id', currentUser?.id)
-        .eq('status', 'pending')
+        .is('processed_at', null)  // Only show unprocessed previews
         .order('created_at', { ascending: false });
 
       console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
 
       if (error) throw error;
 
-      // Only show pending previews - approved previews should not be shown here
-      const filteredData = (data as ArticlePreview[]).filter(preview => {
-        // Only include pending previews
-        return preview.status === 'pending';
-      });
+      console.log('🔍 NewSuggestionsTab: Unprocessed previews:', data?.length);
 
-      console.log('🔍 NewSuggestionsTab: Filtered data:', filteredData.length);
-
-      // NOTE: Removed YouTube API calls to avoid dependency on invalid API keys
-      // The system will work with existing YouTube data or use fallback thumbnails
-      
-      // Check if any processing articles are now complete
-      const currentProcessingIds = Array.from(processingIds);
-      if (currentProcessingIds.length > 0) {
-        // Check if these articles have completed generation and moved to awaiting_final_approval
-        const { data: completedArticles } = await supabase
-          .from('articles')
-          .select('preview_id, content, workflow_stage')
-          .in('preview_id', currentProcessingIds)
-          .eq('workflow_stage', 'awaiting_final_approval') // Check for final completion stage
-          .not('content', 'is', null)
-          .neq('content', '');
-
-        if (completedArticles && completedArticles.length > 0) {
-          const newlyCompletedIds = completedArticles.map(article => article.preview_id);
-          
-
-          
-          // Mark these as completed (they'll disappear in 1 second)
-          setCompletedIds(prev => new Set([...prev, ...newlyCompletedIds]));
-          
-          // Remove them from processing state after 1 second delay
-          setTimeout(() => {
-            setProcessingIds(prev => {
-              const updated = new Set(prev);
-              newlyCompletedIds.forEach(id => updated.delete(id));
-              return updated;
-            });
-            
-            // Filter out completed articles after the 1-second delay
-            return filteredData.filter(preview => 
-              !newlyCompletedIds.includes(preview.id)
-            );
-          }, 1000);
-        }
-      }
-      
-      return filteredData.filter(preview => 
-        !completedIds.has(preview.id)
-      );
+      return data as ArticlePreview[] || [];
     },
     refetchInterval: 3000, // Check every 3 seconds for completion status
   });
 
-  // Approve preview mutation with Claude enhancement
-  const approveMutation = useMutation({
-    mutationFn: async (previewId: string) => {
-      setApprovingId(previewId);
-      
-      const preview = previews.find(p => p.id === previewId);
-      if (!preview) throw new Error('Preview not found');
-
-      // Use unified approval service with only user_id
-      const { ApprovalService } = await import('@/services/ApprovalService');
-      
-      const result = await ApprovalService.approvePreview({
-        previewId,
-        userId: user!.id,
-        autoGenerate: true
-      });
-
-      if (!result.success) {
-        throw new Error(result.message);
-      }
-
-      return { previewId, title: preview.suggested_title, preview, articleId: result.articleId };
-    },
-    onSuccess: (data) => {
-      setApprovingId(null);
-      // Add to processing state instead of immediately removing from view
-      setProcessingIds(prev => new Set([...prev, data.previewId]));
-      
-      // Don't invalidate immediately - let the article stay visible with processing animation
-      // queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
-      
-      // Show success toast with enhanced message
-      showSuccessToast(
-        'Article Approved & Enhanced! 🎉',
-        "We're generating your enhanced article with Claude AI. Watch for the blinking indicator!"
-      );
-      
-      // Add to processing context immediately to show Live Processing Card
-      addProcessingArticle(data.previewId, data.title, data.previewId, user!.id);
-    },
-    onError: (error) => {
-      setApprovingId(null);
-      console.error('Error approving preview:', error);
-      showErrorToast('Failed to approve article', error.message);
-    },
-  });
+  // New clean approve handler
+  const handleApprove = async (previewId: string) => {
+    const result = await CleanApprovalService.approveAndGenerate(previewId);
+    
+    if (result.success) {
+      // Refresh the list to remove processed preview
+      queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
+    }
+  };
 
   // Reject preview mutation
   const rejectMutation = useMutation({
@@ -383,46 +269,14 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
              <div className="w-full">
                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5 4xl:grid-cols-6 5xl:grid-cols-7 gap-4">
               {previews.map((preview) => {
-                const isProcessing = processingIds.has(preview.id);
-                const isCompleted = completedIds.has(preview.id);
                 const isExpanded = expandedCards.has(preview.id);
 
                 return (
-                                     <Card 
-                     key={preview.id} 
-                     className={`w-full h-fit border border-[#2C2F38] bg-[#1A1D26] hover:border-[#3B82F6] transition-all duration-300 shadow-lg hover:shadow-xl ${
-                       isProcessing ? 'article-processing' : ''
-                     }`}
-                   >
+                  <Card 
+                    key={preview.id} 
+                    className="w-full h-fit border border-[#2C2F38] bg-[#1A1D26] hover:border-[#3B82F6] transition-all duration-300 shadow-lg hover:shadow-xl"
+                  >
                     <CardHeader>
-                      {/* Processing indicator overlay */}
-                      {isProcessing && !isCompleted && (
-                        <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-yellow-500/20 backdrop-blur-sm rounded-lg border border-orange-400/50 z-10 flex items-center justify-center">
-                          <div className="text-center">
-                            <div className="flex items-center justify-center mb-2 space-x-1">
-                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
-                              <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
-                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
-                            </div>
-                            <p className="text-orange-200 text-sm font-medium">🚀 Generating Full Article...</p>
-                            <p className="text-orange-300 text-xs mt-1">This may take a few minutes</p>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {isCompleted && (
-                        <div className="absolute inset-0 bg-gradient-to-r from-green-500/20 to-blue-500/20 backdrop-blur-sm rounded-lg border border-green-400/50 z-10 flex items-center justify-center">
-                          <div className="text-center">
-                            <div className="flex items-center justify-center mb-2">
-                              <div className="w-4 h-4 bg-green-400 rounded-full flex items-center justify-center">
-                                <Check className="w-2 h-2 text-green-900" />
-                              </div>
-                            </div>
-                            <p className="text-green-200 text-sm font-medium">✅ Article Ready!</p>
-                            <p className="text-green-300 text-xs mt-1">Moving to next stage...</p>
-                          </div>
-                        </div>
-                      )}
                       
                       <div className="flex items-start justify-between">
                         <div className="flex-1 space-y-3">
@@ -464,21 +318,9 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                               </CardTitle>
                               {/* Status Badge */}
                               <div className="flex items-center gap-2 mt-1">
-                                {preview.status === 'pending' && (
-                                  <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 text-xs">
-                                    Pending Review
-                                  </Badge>
-                                )}
-                                {preview.status === 'approved' && !preview.generation_article_id && (
-                                  <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs animate-pulse">
-                                    Approved - Waiting for Generation
-                                  </Badge>
-                                )}
-                                {preview.status === 'approved' && preview.generation_article_id && (
-                                  <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
-                                    Article Generated
-                                  </Badge>
-                                )}
+                                <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs">
+                                  Ready for Review
+                                </Badge>
                               </div>
                             </div>
                           </div>
@@ -573,67 +415,35 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
                       {/* Action Buttons */}
                       <div className="flex items-center justify-center gap-3 pt-4 border-t border-[#2C2F38]">
-                        {/* Debug info - show preview status */}
-                        <div className="text-xs text-gray-400 mb-2 w-full text-center">
-                          Status: {preview.status} | Processing: {isProcessing ? 'Yes' : 'No'} | Completed: {isCompleted ? 'Yes' : 'No'} | Is Pending: {preview.status === 'pending' ? 'Yes' : 'No'} | Has Generation: {preview.generation_article_id ? 'Yes' : 'No'}
-                        </div>
+                        <Button
+                          onClick={() => handleApprove(preview.id)}
+                          disabled={CleanApprovalService.isProcessing(preview.id)}
+                          size="default"
+                          className="h-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
+                        >
+                          {CleanApprovalService.isProcessing(preview.id) ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Generating...
+                            </>
+                          ) : (
+                            <>
+                              <Check className="h-4 w-4 mr-2" />
+                              Approve & Generate
+                            </>
+                          )}
+                        </Button>
                         
-                        {isProcessing && !isCompleted ? (
-                          // Show processing state instead of action buttons
-                          <div className="flex items-center justify-center gap-2 text-orange-400 py-2">
-                            <div className="flex space-x-1">
-                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
-                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
-                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
-                            </div>
-                            <span className="text-sm font-medium">Article Generation in Progress...</span>
-                          </div>
-                        ) : isCompleted ? (
-                          // Show completion state
-                          <div className="flex items-center justify-center gap-2 text-green-400 py-2">
-                            <Check className="w-4 h-4" />
-                            <span className="text-sm font-medium">Article Complete - Moving to next stage...</span>
-                          </div>
-                                ) : preview.status === 'pending' ? (
-          // Show normal action buttons for pending previews only
-          <>
-                            <Button
-                              onClick={() => approveMutation.mutate(preview.id)}
-                              disabled={approvingId === preview.id}
-                              size="default"
-                              className="h-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
-                            >
-                              {approvingId === preview.id ? (
-                                <>
-                                  <Zap className="h-4 w-4 mr-2 animate-spin" />
-                                  Approving & Enhancing...
-                                </>
-                              ) : (
-                                <>
-                                  <Check className="h-4 w-4" />
-                                </>
-                              )}
-                            </Button>
-                            
-                            <Button
-                              onClick={() => rejectMutation.mutate(preview.id)}
-                              disabled={rejectMutation.isPending}
-                              size="default"
-                              className="h-10 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
-                              title="Reject and move to trash"
-                            >
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Reject
-                            </Button>
-
-
-                          </>
-                        ) : (
-                          // Show fallback for other statuses
-                          <div className="text-center text-gray-400 py-2">
-                            <span className="text-sm">Status: {preview.status}</span>
-                          </div>
-                        )}
+                        <Button
+                          onClick={() => rejectMutation.mutate(preview.id)}
+                          disabled={rejectMutation.isPending}
+                          size="default"
+                          className="h-10 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
+                          title="Reject and move to trash"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Reject
+                        </Button>
                       </div>
                                          </CardContent>
                    </Card>
@@ -648,9 +458,27 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       {/* Bulk Action Bar */}
       <BulkActionBar
         stage="New Suggestions"
-        onApprove={bulkApprove}
-        onReject={bulkReject}
-        onDelete={bulkDelete}
+        onApprove={async (previewIds: string[]) => {
+          await CleanApprovalService.bulkApproveAndGenerate(previewIds);
+          queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
+        }}
+        onReject={async (previewIds: string[]) => {
+          // Keep existing reject functionality
+          for (const previewId of previewIds) {
+            await rejectMutation.mutateAsync(previewId);
+          }
+        }}
+        onDelete={async (previewIds: string[]) => {
+          // Keep existing delete functionality  
+          for (const previewId of previewIds) {
+            const { error } = await supabase
+              .from('article_previews')
+              .delete()
+              .eq('id', previewId);
+            if (error) console.error('Delete error:', error);
+          }
+          queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
+        }}
         showMoveToNext={false}
       />
     </div>
