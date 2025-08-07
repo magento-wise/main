@@ -69,7 +69,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       console.log('🔍 NewSuggestionsTab: All previews in DB:', allPreviews?.length, 'error:', allPreviewsError);
       console.log('🔍 NewSuggestionsTab: Sample previews:', allPreviews?.slice(0, 3));
 
-      // Query previews that haven't been processed yet
+      // Query previews that haven't been processed yet (backward compatible)
       const { data, error } = await supabase
         .from('article_previews')
         .select(`
@@ -95,16 +95,29 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           article_id
         `)
         .eq('user_id', currentUser?.id)
-        .is('processed_at', null)  // Only show unprocessed previews
         .order('created_at', { ascending: false });
 
       console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
 
       if (error) throw error;
 
-      console.log('🔍 NewSuggestionsTab: Unprocessed previews:', data?.length);
+      // Filter out processed previews (backward compatible with old system)
+      const unprocessedPreviews = (data as ArticlePreview[])?.filter(preview => {
+        // Show preview if:
+        // 1. processed_at is null (new system)
+        // 2. OR processed_at doesn't exist (old system compatibility)
+        // 3. AND article_id is null (hasn't been converted to article yet)
+        return !preview.processed_at && !preview.article_id;
+      }) || [];
 
-      return data as ArticlePreview[] || [];
+      console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
+
+      if (error) throw error;
+
+      console.log('🔍 NewSuggestionsTab: Total previews:', data?.length);
+      console.log('🔍 NewSuggestionsTab: Unprocessed previews:', unprocessedPreviews.length);
+
+      return unprocessedPreviews;
     },
     refetchInterval: 3000, // Check every 3 seconds for completion status
   });
