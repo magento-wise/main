@@ -33,6 +33,31 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   useEffect(() => {
     console.log('🔍 useEffect triggered with customerId:', customerId);
     loadChannels();
+    
+    // Set up real-time subscription for youtube_channels changes
+    const channelsSubscription = supabase
+      .channel('youtube-channels-changes')
+      .on('postgres_changes', 
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'youtube_channels',
+          filter: `user_id=eq.${customerId}`
+        },
+        (payload) => {
+          console.log('📊 YouTube channels table changed:', payload.eventType, (payload.new as any)?.id);
+          
+          // Refresh channels list when changes occur
+          if (payload.eventType === 'DELETE' || payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+            loadChannels();
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channelsSubscription);
+    };
   }, [customerId]);
 
   // Background avatar extraction check - TEMPORARILY DISABLED
@@ -161,8 +186,16 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   };
 
   const handleChannelRemove = (channelId: string) => {
+    // Remove from local state immediately for responsive UI
     setChannels(channels.filter(ch => ch.id !== channelId));
+    
+    // Trigger stats update
     if (onStatsUpdate) onStatsUpdate();
+    
+    // Force a reload of channels to ensure consistency
+    setTimeout(() => {
+      loadChannels();
+    }, 100);
   };
 
 

@@ -117,6 +117,11 @@ const ChannelListItem = ({
         duration: 4000
       });
 
+      // Force a page refresh after a short delay to ensure UI consistency
+      setTimeout(() => {
+        window.location.reload();
+      }, 2000);
+
       // Optional: Track analytics
       console.log('Channel deleted successfully:', {
         channel_id: deletionResult.channel_id,
