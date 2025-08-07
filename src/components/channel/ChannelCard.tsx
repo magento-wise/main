@@ -165,6 +165,13 @@ const ChannelCard = ({
     estimateVideoCount();
   }, [durationSettings.exclude_shorts, durationSettings.min_duration_seconds, durationSettings.max_duration_seconds]);
 
+  // Fetch video counts for all ranges when component mounts
+  useEffect(() => {
+    if (user?.id && channel.channel_id) {
+      fetchVideoCountsForAllRanges();
+    }
+  }, [user?.id, channel.channel_id]);
+
   const refreshChannelData = async () => {
     if (!channel.channel_id) return;
     
@@ -253,8 +260,8 @@ const ChannelCard = ({
     try {
       console.log(`🔍 Getting real video count for channel ${channel.channel_name} (${days} days)`);
       
-      // Use the cached database function to get REAL video count for ALL channels
-      const { data: videoStats, error } = await supabase.rpc('get_cached_video_count', {
+      // Use the existing database function to get REAL video count for ALL channels
+      const { data: videoStats, error } = await supabase.rpc('get_simple_video_count', {
         p_channel_id: channel.channel_id,
         p_user_id: channel.user_id,
         p_days: days
@@ -303,7 +310,7 @@ const ChannelCard = ({
       
       for (const range of timeRanges) {
         try {
-          const { data: videoStats, error } = await supabase.rpc('get_cached_video_count', {
+          const { data: videoStats, error } = await supabase.rpc('get_simple_video_count', {
             p_channel_id: channel.channel_id,
             p_user_id: user.id,
             p_days: range.days
@@ -663,10 +670,10 @@ const ChannelCard = ({
         return;
       }
 
-      // Use the cached database function for ALL channels
-      console.log('🔍 Using cached database function for video count:', channel.channel_id, 'time range:', selectedTimeRange);
+      // Use the existing database function for ALL channels
+      console.log('🔍 Using database function for video count:', channel.channel_id, 'time range:', selectedTimeRange);
       
-      const { data: videoStats, error: videoError } = await supabase.rpc('get_cached_video_count', {
+      const { data: videoStats, error: videoError } = await supabase.rpc('get_simple_video_count', {
         p_channel_id: channel.channel_id,
         p_user_id: user.id,
         p_days: days
@@ -1531,7 +1538,7 @@ const ChannelCard = ({
                         <div className="w-full">
                           <div className="flex justify-between text-xs text-gray-400 mb-1">
                             <span>Remaining:</span>
-                            <span>~{Math.round(estimatedVideos * 0.25)} videos</span>
+                            <span>{videoCountsByRange['1week'] || 0} videos</span>
                           </div>
                           <Progress 
                             value={0} 
@@ -1553,7 +1560,7 @@ const ChannelCard = ({
                         <div className="w-full">
                           <div className="flex justify-between text-xs text-gray-400 mb-1">
                             <span>Remaining:</span>
-                            <span>~{Math.round(estimatedVideos)} videos</span>
+                            <span>{videoCountsByRange['1month'] || 0} videos</span>
                           </div>
                           <Progress 
                             value={0} 
@@ -1575,7 +1582,7 @@ const ChannelCard = ({
                         <div className="w-full">
                           <div className="flex justify-between text-xs text-gray-400 mb-1">
                             <span>Remaining:</span>
-                            <span>~{Math.round(estimatedVideos * 2.5)} videos</span>
+                            <span>{videoCountsByRange['3months'] || 0} videos</span>
                           </div>
                           <Progress 
                             value={0} 
@@ -1597,7 +1604,7 @@ const ChannelCard = ({
                         <div className="w-full">
                           <div className="flex justify-between text-xs text-gray-400 mb-1">
                             <span>Remaining:</span>
-                            <span>~{Math.round(estimatedVideos * 6)} videos</span>
+                            <span>{videoCountsByRange['6months'] || 0} videos</span>
                           </div>
                           <Progress 
                             value={0} 
@@ -1619,7 +1626,7 @@ const ChannelCard = ({
                         <div className="w-full">
                           <div className="flex justify-between text-xs text-gray-400 mb-1">
                             <span>Remaining:</span>
-                            <span>~{Math.round(estimatedVideos * 12)} videos</span>
+                            <span>{videoCountsByRange['1year'] || 0} videos</span>
                           </div>
                           <Progress 
                             value={0} 
@@ -1641,7 +1648,7 @@ const ChannelCard = ({
                         <div className="w-full">
                           <div className="flex justify-between text-xs text-gray-400 mb-1">
                             <span>Remaining:</span>
-                            <span>~{Math.round(estimatedVideos * 24)} videos</span>
+                            <span>{videoCountsByRange['all'] || 0} videos</span>
                           </div>
                           <Progress 
                             value={0} 
