@@ -104,22 +104,41 @@ export class ApprovalService {
   }
   
   /**
-   * Trigger article generation after approval using direct database function
+   * Trigger article generation after approval using direct database function and queue processor
    */
   private static async triggerArticleGeneration(articleId: string, request: ApprovalRequest) {
     try {
       console.log('🚀 ApprovalService: Triggering article generation via database function...');
       
-      // Use the direct database function instead of Edge Function
+      // Use the direct database function to update status
       const { data, error } = await supabase.rpc('trigger_article_generation_directly', {
         p_article_id: articleId
       });
       
       if (error) {
         console.error('❌ Article generation trigger failed:', error);
+        return;
       } else {
         console.log('✅ Article generation triggered successfully via database function:', data);
       }
+      
+      // Now trigger the queue processor to immediately process the article
+      console.log('🔄 ApprovalService: Triggering queue processor...');
+      
+      try {
+        const { data: processorResult, error: processorError } = await supabase.functions.invoke('process-queued-articles', {
+          body: {}
+        });
+        
+        if (processorError) {
+          console.error('❌ Queue processor trigger failed:', processorError);
+        } else {
+          console.log('✅ Queue processor triggered successfully:', processorResult);
+        }
+      } catch (processorException) {
+        console.error('❌ Exception triggering queue processor:', processorException);
+      }
+      
     } catch (error) {
       console.error('❌ Exception triggering article generation:', error);
     }
