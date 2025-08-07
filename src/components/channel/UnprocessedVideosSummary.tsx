@@ -163,29 +163,65 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
   const handleProcessAllVideos = async () => {
     setLoading(true);
     try {
-      // Simulate processing all unprocessed videos
+      console.log('🚀 Starting video processing for customer:', customerId);
+      
       toast({
         title: "Processing videos",
-        description: `Queuing ${stats.unprocessedVideos} videos for automatic processing...`,
+        description: `Scanning channels for new videos and generating article previews...`,
       });
 
-      // In a real implementation, this would trigger the article generation pipeline
-      // for all unprocessed videos across all channels
-      
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate processing time
-      
-      toast({
-        title: "Processing complete",
-        description: `${stats.unprocessedVideos} videos have been queued for article generation. Check the "New Suggestions" tab to review the generated content.`,
+      // Call the youtube-monitor function to process all channels
+      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+        body: {
+          customerId: customerId,
+          userId: customerId, // Using customerId as userId for consistency
+          previewMode: true,
+          manual: true,
+          forceLatest: true
+        }
       });
+
+      if (error) {
+        console.error('❌ YouTube monitor function error:', error);
+        throw new Error(`Processing failed: ${error.message}`);
+      }
+
+      console.log('✅ YouTube monitor function response:', data);
+
+      if (data?.success) {
+        toast({
+          title: "Processing complete",
+          description: `Successfully processed ${data.videosProcessed || 0} videos and created ${data.previewsCreated || 0} article previews. Check the "New Suggestions" tab to review the generated content.`,
+        });
+      } else {
+        throw new Error(data?.error || 'Processing failed with unknown error');
+      }
 
       // Refresh stats after processing
       await loadStats();
+      
+      // Trigger a refresh of the parent component
+      if (onRefresh) {
+        onRefresh();
+      }
     } catch (error: any) {
-      console.error('Error processing videos:', error);
+      console.error('❌ Error processing videos:', error);
+      
+      // Provide more specific error messages
+      let errorMessage = 'Processing failed';
+      if (error.message?.includes('quota exceeded')) {
+        errorMessage = 'YouTube API quota exceeded. Please try again later.';
+      } else if (error.message?.includes('API key')) {
+        errorMessage = 'YouTube API configuration error. Please check your API settings.';
+      } else if (error.message?.includes('network')) {
+        errorMessage = 'Network error. Please check your connection and try again.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
-        title: "Error processing videos",
-        description: error.message,
+        title: "Processing Error",
+        description: `An error occurred while processing videos. Some videos may have been processed successfully. ${errorMessage}`,
         variant: "destructive"
       });
     } finally {
