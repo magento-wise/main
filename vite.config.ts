@@ -26,11 +26,12 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    mode === 'development' &&
-    componentTagger({
-      defaultOpen: false,
-      position: 'bottom-right'
-    }),
+    // Temporarily disabled Lovable component tagger due to API issues
+    // mode === 'development' &&
+    // componentTagger({
+    //   defaultOpen: false,
+    //   position: 'bottom-right'
+    // }),
   ].filter(Boolean),
   resolve: {
     alias: {
