@@ -64,9 +64,9 @@ export function SidebarNavigation() {
               DEVELOPER TOOLS
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-              <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Fix Video Counting Accuracy & Channel Removal Issues
-              </p>
+                    <p className="text-xs text-green-400 px-2 py-1 font-medium">
+        {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Fix Channel Deletion & YouTube Monitor Edge Function Issues
+      </p>
             </div>
             <SidebarGroupContent>
               <SidebarMenu>
