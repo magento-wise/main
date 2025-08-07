@@ -130,35 +130,37 @@ export class ApprovalService {
       // Add a small delay to ensure database changes are committed
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      // Now trigger the queue processor to immediately process the article
-      console.log('🔄 Calling process-queued-articles Edge Function...');
+      // Now trigger the unified-article-generation function directly
+      console.log('🔄 Calling unified-article-generation Edge Function...');
       
       try {
         const startTime = Date.now();
-        const { data: processorResult, error: processorError } = await supabase.functions.invoke('process-queued-articles', {
-          body: {}
+        const { data: generationResult, error: generationError } = await supabase.functions.invoke('unified-article-generation', {
+          body: {
+            user_id: request.userId,
+            article_id: articleId
+          }
         });
         const endTime = Date.now();
         
         console.log(`⏱️ Edge Function call took ${endTime - startTime}ms`);
         
-        if (processorError) {
-          console.error('❌ Queue processor failed:', processorError);
-          console.error('❌ Processor error details:', JSON.stringify(processorError, null, 2));
+        if (generationError) {
+          console.error('❌ Article generation failed:', generationError);
+          console.error('❌ Generation error details:', JSON.stringify(generationError, null, 2));
         } else {
-          console.log('✅ Queue processor succeeded:', processorResult);
+          console.log('✅ Article generation succeeded:', generationResult);
           
-          // Check if any articles were actually processed
-          if (processorResult && processorResult.processed !== undefined) {
-            console.log(`📊 Articles processed: ${processorResult.processed}`);
-            if (processorResult.processed === 0) {
-              console.warn('⚠️ No articles were processed - article might not be in queue');
-            }
+          // Check if the article was actually generated
+          if (generationResult && generationResult.success) {
+            console.log(`📊 Article generated successfully: ${generationResult.article_id}`);
+          } else {
+            console.warn('⚠️ Article generation may have failed - check result');
           }
         }
-      } catch (processorException) {
-        console.error('❌ Exception calling queue processor:', processorException);
-        console.error('❌ Exception details:', JSON.stringify(processorException, null, 2));
+      } catch (generationException) {
+        console.error('❌ Exception calling article generation:', generationException);
+        console.error('❌ Exception details:', JSON.stringify(generationException, null, 2));
       }
       
       // Final verification - check if article status changed
