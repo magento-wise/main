@@ -103,8 +103,8 @@ serve(async (req) => {
           await supabase
             .from('articles')
             .update({
-              status: 'generation_failed',
-              workflow_stage: 'generation_failed'
+              status: 'failed',
+              workflow_stage: 'queued_for_generation'
             })
             .eq('id', article.id);
 
@@ -184,8 +184,8 @@ serve(async (req) => {
         await supabase
           .from('articles')
           .update({
-            status: 'generation_failed',
-            workflow_stage: 'generation_failed'
+            status: 'failed',
+            workflow_stage: 'queued_for_generation'
           })
           .eq('id', article.id);
 
