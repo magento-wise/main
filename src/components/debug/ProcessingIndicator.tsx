@@ -27,13 +27,21 @@ export const LiveProcessingIndicator: React.FC = () => {
       setIsLoading(true);
 
       // Get customer ID
-      const { data: customer } = await supabase
+      const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id, user_id')
         .eq('user_id', user.id)
         .single();
 
-      if (!customer) return;
+      if (customerError) {
+        console.error('Error fetching customer record:', customerError);
+        return;
+      }
+
+      if (!customer) {
+        console.log('No customer record found for user:', user.id);
+        return;
+      }
 
       // Get articles that are actively processing (created in last 30 minutes)
       const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
@@ -41,7 +49,7 @@ export const LiveProcessingIndicator: React.FC = () => {
       const { data: articles, error } = await supabase
         .from('articles')
         .select('id, title, workflow_stage, status, created_at')
-        .eq('user_id', customer.user_id)
+        .eq('user_id', customer.id)
         .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'generating_banner'])
         .gte('created_at', thirtyMinutesAgo.toISOString())
         .order('created_at', { ascending: false });
