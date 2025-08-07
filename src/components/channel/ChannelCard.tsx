@@ -250,81 +250,35 @@ const ChannelCard = ({
     if (!channel.channel_id) return 0;
     
     try {
-      // Use channel-specific data for estimation
-      const actualVideoCount = channel.video_count || 0;
-      const subscriberCount = channel.subscriber_count || 0;
+      console.log(`🔍 Getting real video count for channel ${channel.channel_name} (${days} days)`);
       
-      // Calculate posting frequency based on channel size and total videos
-      let postingFrequency = 0;
-      
-      if (subscriberCount > 1000000) {
-        // Large channels (1M+ subscribers) - high posting frequency
-        postingFrequency = 0.15; // 15% of total videos in recent period
-      } else if (subscriberCount > 100000) {
-        // Medium channels (100K-1M subscribers) - moderate posting frequency
-        postingFrequency = 0.12; // 12% of total videos in recent period
-      } else if (subscriberCount > 10000) {
-        // Small channels (10K-100K subscribers) - lower posting frequency
-        postingFrequency = 0.08; // 8% of total videos in recent period
-      } else {
-        // Very small channels (<10K subscribers) - very low posting frequency
-        postingFrequency = 0.05; // 5% of total videos in recent period
+      // Use the database function to get REAL video count from article_previews
+      const { data: videoStats, error } = await supabase.rpc('get_simple_video_count', {
+        p_channel_id: channel.channel_id,
+        p_user_id: channel.user_id,
+        p_days: days
+      });
+
+      if (error) {
+        console.error(`❌ Error getting video count for ${channel.channel_name}:`, error);
+        return 0;
       }
-      
-      // Adjust for time period
-      let timeMultiplier = 1;
-      if (days <= 7) {
-        timeMultiplier = 0.25; // Last Week - 25% of monthly rate
-      } else if (days <= 30) {
-        timeMultiplier = 1; // Last Month - full rate
-      } else if (days <= 90) {
-        timeMultiplier = 2.5; // Last 3 Months - 2.5x monthly rate
-      } else {
-        timeMultiplier = 6; // All Time - 6x monthly rate
+
+      if (!videoStats) {
+        console.log(`📊 No video stats found for ${channel.channel_name}`);
+        return 0;
       }
+
+      console.log(`✅ Real video stats for ${channel.channel_name}:`, videoStats);
       
-      let estimatedCount = Math.round(actualVideoCount * postingFrequency * timeMultiplier);
+      // Return the actual filtered video count (excluding shorts)
+      const realCount = videoStats.filtered_videos || videoStats.total_videos || 0;
       
-      // Ensure minimum and maximum bounds
-      estimatedCount = Math.max(1, Math.min(estimatedCount, 100));
+      console.log(`📊 Channel ${channel.channel_name}: ${realCount} real videos for ${days} days`);
       
-      // Apply Shorts exclusion if enabled
-      if (durationSettings.exclude_shorts) {
-        console.log(`Channel ${channel.channel_name}: Shorts exclusion enabled - reducing estimate`);
-        // Reduce by 40% to account for excluded Shorts
-        estimatedCount = Math.max(1, Math.round(estimatedCount * 0.6));
-      }
-      
-      // Apply duration filtering based on settings
-      const minDurationMinutes = durationSettings.min_duration_seconds / 60;
-      const maxDurationMinutes = durationSettings.max_duration_seconds / 60;
-      
-      let durationFilterPercentage = 1.0; // Default: no filtering
-      
-      if (minDurationMinutes <= 2 && maxDurationMinutes >= 15) {
-        // Wide range (2-15+ min) - most videos qualify
-        durationFilterPercentage = 0.8;
-      } else if (minDurationMinutes <= 5 && maxDurationMinutes >= 10) {
-        // Medium range (5-10+ min) - moderate filtering
-        durationFilterPercentage = 0.6;
-      } else if (minDurationMinutes >= 8 && maxDurationMinutes <= 20) {
-        // Narrow range (8-20 min) - significant filtering
-        durationFilterPercentage = 0.4;
-      } else if (minDurationMinutes >= 10) {
-        // High minimum (10+ min) - heavy filtering
-        durationFilterPercentage = 0.3;
-      }
-      
-      console.log(`Channel ${channel.channel_name}: Duration filtering ${Math.round(durationFilterPercentage * 100)}% (${minDurationMinutes}-${maxDurationMinutes} min)`);
-      
-      // Apply duration filtering
-      estimatedCount = Math.max(1, Math.round(estimatedCount * durationFilterPercentage));
-      
-      console.log(`Channel ${channel.channel_name}: Estimated ${estimatedCount} videos for ${days} days (subscribers: ${subscriberCount}, total videos: ${actualVideoCount})`);
-      
-      return estimatedCount;
+      return realCount;
     } catch (error) {
-      console.error('Error getting recent video count:', error);
+      console.error(`❌ Error getting recent video count for ${channel.channel_name}:`, error);
       return 0;
     }
   };
