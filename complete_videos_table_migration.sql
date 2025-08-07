@@ -37,7 +37,6 @@ CREATE INDEX IF NOT EXISTS idx_videos_published_at ON videos(published_at);
 INSERT INTO videos (
   video_id,
   title,
-  description,
   transcript,
   channel_name,
   created_at
@@ -45,7 +44,6 @@ INSERT INTO videos (
 SELECT DISTINCT
   ap.video_id,
   ap.video_title,
-  ap.video_description,
   ap.transcript,
   ap.channel_name,
   ap.created_at
@@ -53,7 +51,6 @@ FROM article_previews ap
 WHERE ap.video_id IS NOT NULL
 ON CONFLICT (video_id) DO UPDATE SET
   title = COALESCE(EXCLUDED.title, videos.title),
-  description = COALESCE(EXCLUDED.description, videos.description),
   transcript = COALESCE(EXCLUDED.transcript, videos.transcript),
   channel_name = COALESCE(EXCLUDED.channel_name, videos.channel_name),
   updated_at = NOW();
@@ -65,7 +62,7 @@ ON CONFLICT (video_id) DO UPDATE SET
 -- Check if articles table has any video data we need to preserve
 DO $$
 BEGIN
-  -- If articles table has transcript or other video data, migrate it
+  -- If articles table has transcript column, migrate it
   IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'articles' AND column_name = 'transcript') THEN
     INSERT INTO videos (
       video_id,
@@ -84,6 +81,25 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.video_id = a.video_id)
     ON CONFLICT (video_id) DO UPDATE SET
       transcript = COALESCE(EXCLUDED.transcript, videos.transcript),
+      updated_at = NOW();
+  END IF;
+  
+  -- If articles table doesn't have transcript column, just migrate video_id and title
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'articles' AND column_name = 'transcript') THEN
+    INSERT INTO videos (
+      video_id,
+      title,
+      created_at
+    )
+    SELECT DISTINCT
+      a.video_id,
+      a.title,
+      a.created_at
+    FROM articles a
+    WHERE a.video_id IS NOT NULL 
+      AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.video_id = a.video_id)
+    ON CONFLICT (video_id) DO UPDATE SET
+      title = COALESCE(EXCLUDED.title, videos.title),
       updated_at = NOW();
   END IF;
 END $$;

@@ -659,22 +659,13 @@ const ChannelCard = ({
         return;
       }
 
-      // If no cached data, fetch from YouTube API
-      console.log('🔍 Fetching real video data for channel:', channel.channel_id, 'time range:', selectedTimeRange);
+      // If no cached data, use the database function instead of Edge Function
+      console.log('🔍 Using database function for video count:', channel.channel_id, 'time range:', selectedTimeRange);
       
-      const { data: videoData, error: videoError } = await supabase.functions.invoke('youtube-monitor', {
-        body: {
-          action: 'get_channel_videos',
-          channel_id: channel.channel_id,
-          time_range: selectedTimeRange,
-          days: days,
-          duration_settings: {
-            min_duration_seconds: durationSettings?.min_duration_seconds || 240,
-            max_duration_seconds: durationSettings?.max_duration_seconds || 7200,
-            exclude_shorts: durationSettings?.exclude_shorts || false,
-            shorts_max_duration_seconds: durationSettings?.shorts_max_duration_seconds || 60
-          }
-        }
+      const { data: videoStats, error: videoError } = await supabase.rpc('get_simple_video_count', {
+        p_channel_id: channel.channel_id,
+        p_user_id: user.id,
+        p_days: days
       });
 
       if (videoError) {
@@ -734,18 +725,13 @@ const ChannelCard = ({
 
   const getCachedVideoData = async (channelId: string, days: number) => {
     try {
-      // Calculate cache validity period (1 hour for recent data, 6 hours for older data)
-      const cacheValidityHours = days <= 30 ? 1 : 6;
-      const cacheThreshold = new Date();
-      cacheThreshold.setHours(cacheThreshold.getHours() - cacheValidityHours);
-
-      // Query cached videos from youtube_videos table
+      // Use article_previews table instead of youtube_videos (which doesn't exist)
       const { data: cachedVideos, error: cacheError } = await supabase
-        .from('youtube_videos')
+        .from('article_previews')
         .select('*')
         .eq('channel_id', channelId)
-        .gte('updated_at', cacheThreshold.toISOString())
-        .order('published_at', { ascending: false });
+        .gte('created_at', new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString())
+        .order('created_at', { ascending: false });
 
       if (cacheError) {
         console.error('Error querying cache:', cacheError);
@@ -754,17 +740,6 @@ const ChannelCard = ({
 
       if (!cachedVideos || cachedVideos.length === 0) {
         return [];
-      }
-
-      // Filter by date if needed
-      if (days > 0) {
-        const thresholdDate = new Date();
-        thresholdDate.setDate(thresholdDate.getDate() - days);
-        
-        return cachedVideos.filter(video => {
-          const publishedAt = new Date(video.published_at);
-          return publishedAt >= thresholdDate;
-        });
       }
 
       return cachedVideos;
@@ -1289,19 +1264,7 @@ const ChannelCard = ({
     return num.toString();
   };
 
-  const refreshCacheData = async () => {
-    if (!channel.channel_id) return;
-    toast({
-      title: "Refreshing Cache",
-      description: `Refreshing cached data for ${channel.channel_name}...`,
-    });
-    await refreshChannelData(); // This will trigger a new fetch from YouTube API
-    await estimateVideoCount(); // Re-estimate based on new data
-    toast({
-      title: "Cache Refreshed",
-      description: `Cached data for ${channel.channel_name} has been refreshed.`,
-    });
-  };
+
 
   return <Card className="bg-white/5 backdrop-blur-md border-white/10 h-full flex flex-col" data-channel-card>
       <CardHeader className="pb-3">
@@ -1810,10 +1773,6 @@ const ChannelCard = ({
             </Button>
             <Button onClick={refreshChannelData} variant="outline" size="sm" className="bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20 w-10 h-8 p-0" title="Refresh channel data from YouTube">
               <RefreshCw className="w-4 h-4" />
-            </Button>
-            <Button onClick={refreshCacheData} variant="outline" size="sm" className="flex-1 bg-green-500/10 border-green-500/20 text-green-400 hover:bg-green-500/20" title="Refresh cached video data">
-              <Database className="w-4 h-4 mr-2" />
-              Cache
             </Button>
             <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 w-10 h-8 p-0" title="Remove Channel">
               <Trash2 className="w-4 h-4" />
