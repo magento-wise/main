@@ -82,11 +82,10 @@ serve(async (req) => {
 
 ARTICLE CONTEXT:
 Title: ${article.title}
-Video Title: ${article.video_title || article.title}
-Channel: ${article.channel_name}
+Channel: ${article.channel_name || 'Unknown Channel'}
 
-FULL VIDEO TRANSCRIPT:
-${article.transcript || 'No transcript available'}
+CONTENT SUMMARY:
+${article.content || article.excerpt || 'No content available'}
 
 USER'S COMPLETE STRATEGY SETTINGS:
 ${strategySettings.contentGoals ? `📝 Content Goals: ${strategySettings.contentGoals.join(', ')}` : ''}
@@ -157,17 +156,13 @@ Generate a complete, high-quality article based on the transcript and strategy s
     // Create excerpt from first 200 characters
     const excerpt = generatedContent.substring(0, 200).trim() + '...';
 
-    // Update article with generated content
+    // Update article with generated content (only basic columns)
     const { error: updateError } = await supabase
       .from('articles')
       .update({
         content: generatedContent,
-        excerpt: excerpt,
         workflow_stage: 'awaiting_final_approval',
         status: 'ready_for_review',
-        ai_generated_at: new Date().toISOString(),
-        enhanced_by: 'Claude AI',
-        enhanced_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       })
       .eq('id', article_id);
