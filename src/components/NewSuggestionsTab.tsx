@@ -37,8 +37,7 @@ interface ArticlePreview {
   suggested_title: string;
   client_feedback?: string;
   video_uuid?: string;
-  processed_at?: string;
-  article_id?: string;
+
 }
 
 interface NewSuggestionsContentProps {
@@ -91,8 +90,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           youtube_thumbnail_url,
           youtube_view_count,
           youtube_data_fetched_at,
-          processed_at,
-          article_id
+
         `)
         .eq('user_id', currentUser?.id)
         .order('created_at', { ascending: false });
@@ -101,23 +99,10 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
       if (error) throw error;
 
-      // Filter out processed previews (backward compatible with old system)
-      const unprocessedPreviews = (data as ArticlePreview[])?.filter(preview => {
-        // Show preview if:
-        // 1. processed_at is null (new system)
-        // 2. OR processed_at doesn't exist (old system compatibility)
-        // 3. AND article_id is null (hasn't been converted to article yet)
-        return !preview.processed_at && !preview.article_id;
-      }) || [];
+      console.log('🔍 NewSuggestionsTab: Successfully fetched previews:', data?.length);
 
-      console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
-
-      if (error) throw error;
-
-      console.log('🔍 NewSuggestionsTab: Total previews:', data?.length);
-      console.log('🔍 NewSuggestionsTab: Unprocessed previews:', unprocessedPreviews.length);
-
-      return unprocessedPreviews;
+      // For now, show all previews since we removed the filtering columns
+      return (data as ArticlePreview[]) || [];
     },
     refetchInterval: 3000, // Check every 3 seconds for completion status
   });
