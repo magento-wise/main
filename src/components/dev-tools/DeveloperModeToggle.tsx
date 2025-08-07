@@ -17,7 +17,7 @@ interface ComponentDebugInfo {
 const DeveloperModeToggle: React.FC = () => {
   const { user } = useAuth();
   const [isEnabled, setIsEnabled] = useState(false);
-  const [isVisible, setIsVisible] = useState(true); // Always show button initially
+  const [isVisible, setIsVisible] = useState(false); // Start folded by default
   const [debugPanels, setDebugPanels] = useState<Record<string, boolean>>({});
 
   // Only show for specific user

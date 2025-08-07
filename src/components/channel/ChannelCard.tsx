@@ -1227,16 +1227,12 @@ const ChannelCard = ({
   };
   const handleRemove = async () => {
     try {
-      const {
-        supabase
-      } = await import('@/integrations/supabase/client');
-      const {
-        useAuth
-      } = await import('@/hooks/useAuth');
+      const { supabase } = await import('@/integrations/supabase/client');
       
-      // Get current user
-      const { user } = useAuth();
-      if (!user) {
+      // Get current user from auth context instead of calling useAuth hook
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      
+      if (authError || !user) {
         throw new Error('User not authenticated');
       }
 
