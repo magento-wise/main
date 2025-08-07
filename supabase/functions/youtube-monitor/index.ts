@@ -187,6 +187,54 @@ async function filterVideosByDuration(videos: any[], durationSettings: any, supa
   return { filteredVideos, rejectedVideos };
 }
 
+// New function to check video qualification for transcript extraction
+async function checkVideoQualification(supabase: any, videoId: string, durationSeconds: number, language: string = 'en', publishedAt: string) {
+  try {
+    const { data: qualification, error } = await supabase.rpc('check_video_qualification', {
+      p_video_id: videoId,
+      p_duration_seconds: durationSeconds,
+      p_language: language,
+      p_published_at: publishedAt
+    });
+
+    if (error) {
+      console.error('Error checking video qualification:', error);
+      return { qualifies: false, reason: 'Error checking qualification' };
+    }
+
+    return qualification;
+  } catch (error) {
+    console.error('Error in checkVideoQualification:', error);
+    return { qualifies: false, reason: 'Error checking qualification' };
+  }
+}
+
+// New function to insert transcript
+async function insertTranscript(supabase: any, videoId: string, channelId: string, title: string, transcriptText: string, language: string = 'en', publishedAt: string, metadata: any = {}) {
+  try {
+    const { data: result, error } = await supabase.rpc('insert_transcript', {
+      p_video_id: videoId,
+      p_channel_id: channelId,
+      p_title: title,
+      p_transcript_text: transcriptText,
+      p_language: language,
+      p_published_at: publishedAt,
+      p_status: 'complete',
+      p_metadata: metadata
+    });
+
+    if (error) {
+      console.error('Error inserting transcript:', error);
+      return { success: false, error: error.message };
+    }
+
+    return result;
+  } catch (error) {
+    console.error('Error in insertTranscript:', error);
+    return { success: false, error: 'Error inserting transcript' };
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { 
@@ -245,7 +293,8 @@ serve(async (req) => {
       action = null,
       time_range = null,
       days = null,
-      duration_settings = null
+      duration_settings = null,
+      transcriptExtraction = false // New parameter for transcript extraction
     } = body
 
     console.log(`🎥 YouTube Monitor triggered for channel: ${channelId}`)
@@ -253,8 +302,108 @@ serve(async (req) => {
     console.log(`⚡ Trigger: ${trigger}, Scheduled: ${scheduledRun}`)
     console.log(`📝 Preview Mode: ${previewMode}, Manual: ${manual}, Force Latest: ${forceLatest}`)
     console.log(`🎯 Action: ${action}`)
+    console.log(`📄 Transcript Extraction: ${transcriptExtraction}`)
 
-    // Handle get_channel_videos action
+    // Handle transcript extraction mode
+    if (transcriptExtraction) {
+      console.log('📄 Starting transcript extraction mode')
+      
+      // Get channels that need monitoring
+      const { data: channelsToMonitor, error: channelsError } = await supabase.rpc('get_channels_for_monitoring')
+      
+      if (channelsError) {
+        console.error('❌ Error getting channels for monitoring:', channelsError)
+        throw new Error(`Failed to get channels for monitoring: ${channelsError.message}`)
+      }
+
+      console.log(`📊 Found ${channelsToMonitor?.length || 0} channels to monitor`)
+
+      const results = [];
+      const youtubeManager = new YouTubeApiManager(supabase)
+
+      for (const channel of channelsToMonitor || []) {
+        try {
+          console.log(`🔍 Processing channel: ${channel.channel_name}`)
+          
+          // Get videos from YouTube API
+          const videos = await youtubeManager.getChannelVideos(channel.channel_id, 30) // Get last 30 days
+          
+          if (!videos || videos.length === 0) {
+            console.log(`📊 No videos found for channel: ${channel.channel_name}`)
+            continue
+          }
+
+          console.log(`📊 Found ${videos.length} videos for channel ${channel.channel_name}`)
+
+          // Process each video for transcript extraction
+          for (const video of videos) {
+            try {
+              const durationSeconds = parseDuration(video.duration || 'PT0S')
+              const qualification = await checkVideoQualification(
+                supabase, 
+                video.video_id, 
+                durationSeconds, 
+                'en', // Default to English
+                video.published_at
+              )
+
+              if (qualification.qualifies) {
+                console.log(`✅ Video qualifies for transcript extraction: ${video.title}`)
+                
+                // Here you would call the transcript extractor
+                // For now, we'll just log that it qualifies
+                results.push({
+                  channel_id: channel.channel_id,
+                  video_id: video.video_id,
+                  title: video.title,
+                  qualifies: true,
+                  reason: 'Video meets all criteria'
+                })
+              } else {
+                console.log(`❌ Video does not qualify: ${video.title} - ${qualification.reason}`)
+                results.push({
+                  channel_id: channel.channel_id,
+                  video_id: video.video_id,
+                  title: video.title,
+                  qualifies: false,
+                  reason: qualification.reason
+                })
+              }
+            } catch (videoError) {
+              console.error(`❌ Error processing video ${video.video_id}:`, videoError)
+            }
+          }
+
+          // Update channel monitoring status
+          await supabase.rpc('update_channel_monitoring_status', {
+            p_channel_id: channel.channel_id,
+            p_status: 'checked'
+          })
+
+        } catch (channelError) {
+          console.error(`❌ Error processing channel ${channel.channel_name}:`, channelError)
+          
+          // Update channel with error status
+          await supabase.rpc('update_channel_monitoring_status', {
+            p_channel_id: channel.channel_id,
+            p_status: 'error',
+            p_error_message: channelError.message
+          })
+        }
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: 'Transcript extraction monitoring completed',
+          channels_processed: channelsToMonitor?.length || 0,
+          results: results
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Handle get_channel_videos action (existing functionality)
     if (action === 'get_channel_videos') {
       console.log('🔍 Processing get_channel_videos action')
       
