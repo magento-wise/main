@@ -38,17 +38,18 @@ export class ApprovalService {
     
     try {
       console.log(`🎯 ApprovalService: Starting approval for preview ${previewId}`);
+      console.log('📋 Request details:', { previewId, userId: request.userId, autoGenerate: request.autoGenerate });
       
       // Call the existing function that the database suggests
-      console.log('🔧 ApprovalService: Calling approve_preview_safely with params:', {
-        preview_id: previewId
-      });
+      console.log('🔧 ApprovalService: Calling approve_preview_safely...');
       
       const { data, error } = await supabase.rpc('approve_preview_safely', {
         preview_id: previewId
       });
       
-      console.log('🔧 ApprovalService: Database response - data:', data, 'error:', error);
+      console.log('🔧 ApprovalService: Database response received');
+      console.log('📊 Data:', data);
+      console.log('📊 Error:', error);
       
       if (error) {
         console.error('❌ ApprovalService: Database error:', error);
@@ -108,39 +109,84 @@ export class ApprovalService {
    */
   private static async triggerArticleGeneration(articleId: string, request: ApprovalRequest) {
     try {
-      console.log('🚀 ApprovalService: Triggering article generation via database function...');
+      console.log('🚀 ApprovalService: Starting article generation process...');
+      console.log('📋 Article ID:', articleId);
+      console.log('📋 User ID:', request.userId);
       
       // Use the direct database function to update status
+      console.log('🔧 Calling trigger_article_generation_directly...');
       const { data, error } = await supabase.rpc('trigger_article_generation_directly', {
         p_article_id: articleId
       });
       
       if (error) {
-        console.error('❌ Article generation trigger failed:', error);
+        console.error('❌ Database function failed:', error);
+        console.error('❌ Error details:', JSON.stringify(error, null, 2));
         return;
       } else {
-        console.log('✅ Article generation triggered successfully via database function:', data);
+        console.log('✅ Database function succeeded:', data);
       }
       
+      // Add a small delay to ensure database changes are committed
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
       // Now trigger the queue processor to immediately process the article
-      console.log('🔄 ApprovalService: Triggering queue processor...');
+      console.log('🔄 Calling process-queued-articles Edge Function...');
       
       try {
+        const startTime = Date.now();
         const { data: processorResult, error: processorError } = await supabase.functions.invoke('process-queued-articles', {
           body: {}
         });
+        const endTime = Date.now();
+        
+        console.log(`⏱️ Edge Function call took ${endTime - startTime}ms`);
         
         if (processorError) {
-          console.error('❌ Queue processor trigger failed:', processorError);
+          console.error('❌ Queue processor failed:', processorError);
+          console.error('❌ Processor error details:', JSON.stringify(processorError, null, 2));
         } else {
-          console.log('✅ Queue processor triggered successfully:', processorResult);
+          console.log('✅ Queue processor succeeded:', processorResult);
+          
+          // Check if any articles were actually processed
+          if (processorResult && processorResult.processed !== undefined) {
+            console.log(`📊 Articles processed: ${processorResult.processed}`);
+            if (processorResult.processed === 0) {
+              console.warn('⚠️ No articles were processed - article might not be in queue');
+            }
+          }
         }
       } catch (processorException) {
-        console.error('❌ Exception triggering queue processor:', processorException);
+        console.error('❌ Exception calling queue processor:', processorException);
+        console.error('❌ Exception details:', JSON.stringify(processorException, null, 2));
+      }
+      
+      // Final verification - check if article status changed
+      console.log('🔍 Verifying article status after processing...');
+      try {
+        const { data: articleCheck, error: checkError } = await supabase
+          .from('articles')
+          .select('id, workflow_stage, status, content')
+          .eq('id', articleId)
+          .single();
+        
+        if (checkError) {
+          console.error('❌ Error checking article status:', checkError);
+        } else {
+          console.log('📊 Article status after processing:', {
+            workflow_stage: articleCheck.workflow_stage,
+            status: articleCheck.status,
+            has_content: !!articleCheck.content,
+            content_length: articleCheck.content?.length || 0
+          });
+        }
+      } catch (checkException) {
+        console.error('❌ Exception checking article status:', checkException);
       }
       
     } catch (error) {
-      console.error('❌ Exception triggering article generation:', error);
+      console.error('❌ Exception in triggerArticleGeneration:', error);
+      console.error('❌ Full error details:', JSON.stringify(error, null, 2));
     }
   }
   
