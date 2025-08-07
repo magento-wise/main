@@ -1,5 +1,5 @@
 -- Database-only solution for article generation (no Edge Functions needed)
--- This creates a database function that generates content directly
+-- Run this in your Supabase SQL Editor to enable database-only article generation
 
 CREATE OR REPLACE FUNCTION generate_article_content_directly(p_article_id UUID)
 RETURNS JSONB
