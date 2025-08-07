@@ -593,8 +593,8 @@ const AuthorityDashboard = () => {
       }
       const channel = channels[0];
 
-      // Step 2: Use the enhanced safe deletion function
-      const { data: deletionResult, error: deletionError } = await supabase.rpc('delete_channel_safely', {
+      // Step 2: Use the simple deletion function
+      const { data: deletionResult, error: deletionError } = await supabase.rpc('simple_delete_channel', {
         p_channel_id: channel.id,
         p_user_id: user?.id
       });

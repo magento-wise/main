@@ -97,8 +97,8 @@ const ChannelListItem = ({
         throw new Error('Channel not found or access denied');
       }
 
-      // Use the enhanced safe deletion function
-      const { data: deletionResult, error } = await supabase.rpc('delete_channel_safely', {
+      // Use the simple deletion function
+      const { data: deletionResult, error } = await supabase.rpc('simple_delete_channel', {
         p_channel_id: channel.id,
         p_user_id: user.id
       });
@@ -117,10 +117,10 @@ const ChannelListItem = ({
         duration: 4000
       });
 
-      // Force a page refresh after a short delay to ensure UI consistency
+      // Trigger a reload of channels to ensure consistency
       setTimeout(() => {
-        window.location.reload();
-      }, 2000);
+        if (onRemove) onRemove(channel.id);
+      }, 500);
 
       // Optional: Track analytics
       console.log('Channel deleted successfully:', {
