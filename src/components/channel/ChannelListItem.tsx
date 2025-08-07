@@ -85,39 +85,22 @@ const ChannelListItem = ({
         return;
       }
 
-      // Debug: Log channel and user info
-      console.log('🔍 Debug - Channel deletion attempt:', {
-        channel_id: channel.id,
-        channel_title: channel.channel_title,
-        channel_name: channel.channel_name,
-        user_id: user.id
-      });
-
-      // Verify channel exists and user owns it before deletion
-      const { data: verifyChannel, error: verifyError } = await supabase
+      // Simple direct deletion approach (like main branch)
+      console.log('🔍 Debug - Attempting direct deletion for channel:', channel.id);
+      
+      const { error: deleteError } = await supabase
         .from('youtube_channels')
-        .select('id, title, channel_id, user_id')
-        .eq('id', channel.id)
-        .eq('user_id', user.id) // Security: only user's own channels
-        .single();
+        .delete()
+        .eq('id', channel.id);
       
-      console.log('🔍 Debug - Verification result:', { verifyChannel, verifyError });
+      if (deleteError) {
+        console.log('🔍 Debug - Deletion failed:', deleteError);
+        throw new Error(`Failed to delete channel: ${deleteError.message}`);
+      }
       
-      if (verifyError || !verifyChannel) {
-        throw new Error('Channel not found or access denied');
-      }
+      console.log('🔍 Debug - Deletion succeeded');
 
-      // Use the simple deletion function
-      const { data: deletionResult, error } = await supabase.rpc('simple_delete_channel', {
-        p_channel_id: channel.id,
-        p_user_id: user.id
-      });
-
-      if (error) throw error;
-
-      if (!deletionResult?.success) {
-        throw new Error(deletionResult?.error || 'Failed to delete channel');
-      }
+      // Success - no need for RPC function since direct deletion worked
 
       // Success feedback
       onRemove(channel.id);
