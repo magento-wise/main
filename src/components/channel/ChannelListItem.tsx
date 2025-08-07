@@ -85,13 +85,23 @@ const ChannelListItem = ({
         return;
       }
 
+      // Debug: Log channel and user info
+      console.log('🔍 Debug - Channel deletion attempt:', {
+        channel_id: channel.id,
+        channel_title: channel.channel_title,
+        channel_name: channel.channel_name,
+        user_id: user.id
+      });
+
       // Verify channel exists and user owns it before deletion
       const { data: verifyChannel, error: verifyError } = await supabase
         .from('youtube_channels')
-        .select('id, title, channel_id')
+        .select('id, title, channel_id, user_id')
         .eq('id', channel.id)
         .eq('user_id', user.id) // Security: only user's own channels
         .single();
+      
+      console.log('🔍 Debug - Verification result:', { verifyChannel, verifyError });
       
       if (verifyError || !verifyChannel) {
         throw new Error('Channel not found or access denied');
