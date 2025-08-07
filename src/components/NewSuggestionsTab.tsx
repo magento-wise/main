@@ -89,8 +89,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           youtube_upload_date,
           youtube_thumbnail_url,
           youtube_view_count,
-          youtube_data_fetched_at,
-
+          youtube_data_fetched_at
         `)
         .eq('user_id', currentUser?.id)
         .order('created_at', { ascending: false });
