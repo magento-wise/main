@@ -9,13 +9,16 @@ interface YouTubeChannel {
   id: string;
   channel_name: string;
   channel_id: string;
+  channel_url: string;
   avatar_url?: string;
   subscriber_count?: number;
   video_count?: number;
   active_status: boolean;
+  articles_generated: number;
   created_at: string;
   updated_at: string;
   user_id: string;
+  monitoring_status?: 'active' | 'error' | 'disabled';
 }
 
 interface ChannelManagerProps {
@@ -216,7 +219,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       />
       
       <ChannelList 
-        channels={channels}
+        channels={channels as any[]}
         onChannelToggle={handleChannelToggle}
         onChannelRemove={handleChannelRemove}
         onChannelsUpdated={loadChannels}
