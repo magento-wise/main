@@ -731,6 +731,7 @@ export type Database = {
           title: string
           user_id: string | null
           video_id: string | null
+          video_uuid: string | null
           wordpress_post_id: number | null
           workflow_stage: string | null
         }
@@ -763,6 +764,7 @@ export type Database = {
           title: string
           user_id?: string | null
           video_id?: string | null
+          video_uuid?: string | null
           wordpress_post_id?: number | null
           workflow_stage?: string | null
         }
@@ -795,6 +797,7 @@ export type Database = {
           title?: string
           user_id?: string | null
           video_id?: string | null
+          video_uuid?: string | null
           wordpress_post_id?: number | null
           workflow_stage?: string | null
         }
@@ -3824,6 +3827,14 @@ export type Database = {
         Args: { p_api_key: string; p_provider: string; p_daily_limit?: number }
         Returns: string
       }
+      approve_and_generate_article: {
+        Args: { preview_id: string }
+        Returns: Json
+      }
+      approve_and_generate_article_safe: {
+        Args: { preview_id: string }
+        Returns: Json
+      }
       approve_preview_directly: {
         Args: { p_preview_id: string }
         Returns: Json
@@ -3928,8 +3939,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      cleanup_old_transcripts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       debug_approve_preview: {
         Args: { preview_id: string }
+        Returns: Json
+      }
+      debug_channel_video_data: {
+        Args: { p_channel_id: string; p_user_id: string; p_days?: number }
         Returns: Json
       }
       decrypt_sensitive_data: {
@@ -3960,6 +3979,10 @@ export type Database = {
         Args: { preview_id: string }
         Returns: Json
       }
+      extract_youtube_transcript_at_preview: {
+        Args: { p_video_id: string; p_user_id?: string }
+        Returns: Json
+      }
       fix_article_workflow_progression: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3971,6 +3994,10 @@ export type Database = {
       generate_ticket_number: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      get_accurate_video_count: {
+        Args: { p_channel_id: string; p_user_id: string; p_days?: number }
+        Returns: Json
       }
       get_active_cron_jobs: {
         Args: Record<PropertyKey, never>
@@ -3986,6 +4013,14 @@ export type Database = {
         Args: { article_uuid: string }
         Returns: string
       }
+      get_article_with_video_data: {
+        Args: { p_article_id: string }
+        Returns: Json
+      }
+      get_channel_video_stats: {
+        Args: { p_channel_id: string; p_user_id: string; p_days?: number }
+        Returns: Json
+      }
       get_processing_events_by_user_id: {
         Args: { p_user_id: string }
         Returns: {
@@ -3999,6 +4034,10 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_simple_video_count: {
+        Args: { p_channel_id: string; p_user_id: string; p_days?: number }
+        Returns: Json
+      }
       get_stuck_article_cron_jobs: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4007,6 +4046,10 @@ export type Database = {
           description: string
           is_active: boolean
         }[]
+      }
+      get_transcript_for_article_generation: {
+        Args: { p_video_id: string; p_user_id?: string }
+        Returns: string
       }
       get_user_effective_limits: {
         Args: { p_user_id: string }
@@ -4037,6 +4080,10 @@ export type Database = {
           articles_generated: number
         }[]
       }
+      get_video_count_with_fallback: {
+        Args: { p_channel_id: string; p_user_id: string; p_days?: number }
+        Returns: Json
+      }
       get_video_info_for_banner: {
         Args: { p_banner_id: string }
         Returns: {
@@ -4045,6 +4092,10 @@ export type Database = {
           video_url: string
           article_title: string
         }[]
+      }
+      get_video_transcript: {
+        Args: { p_video_id: string; p_user_id?: string }
+        Returns: string
       }
       get_wordpress_credentials: {
         Args: { p_customer_id: string; p_user_id: string }
@@ -4170,6 +4221,10 @@ export type Database = {
         Args: { preview_id: string }
         Returns: Json
       }
+      mark_transcript_as_used: {
+        Args: { p_video_id: string; p_user_id?: string }
+        Returns: boolean
+      }
       move_completed_articles_to_final_approval: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4183,6 +4238,15 @@ export type Database = {
       }
       process_stuck_articles_batch: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      remove_channel_complete: {
+        Args: {
+          p_channel_id: string
+          p_channel_name: string
+          p_channel_url: string
+          p_user_id: string
+        }
         Returns: Json
       }
       reset_daily_api_usage: {
@@ -4213,6 +4277,10 @@ export type Database = {
           details: Json
           severity: string
         }[]
+      }
+      schedule_transcript_cleanup: {
+        Args: { p_video_id: string; p_cleanup_delay_hours?: number }
+        Returns: boolean
       }
       set_featured_banner: {
         Args: { article_uuid: string; banner_uuid: string }
@@ -4281,6 +4349,10 @@ export type Database = {
       update_system_health_check: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      update_video_transcript: {
+        Args: { p_video_id: string; p_transcript: string; p_user_id: string }
+        Returns: boolean
       }
       urlencode: {
         Args: { data: Json } | { string: string } | { string: string }
