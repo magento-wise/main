@@ -69,6 +69,8 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onCha
           subscriber_count: 0,
           articles_generated: 0,
           monitoring_enabled: true,
+          // Ensure first run fetches recent videos by not filtering by time
+          last_checked_at: null,
           min_views_threshold: 1000,
           processing_priority: 3
         })
