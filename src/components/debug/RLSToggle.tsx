@@ -33,6 +33,7 @@ export default function RLSToggle() {
   const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
+    console.log('🚨 RLS Toggle Component Mounted!');
     checkRLSStatus();
   }, []);
 
@@ -141,12 +142,28 @@ export default function RLSToggle() {
 
   return (
     <>
+      {/* TEST ELEMENT - Should be visible */}
+      <div style={{ 
+        position: 'fixed', 
+        top: '0', 
+        left: '0', 
+        backgroundColor: 'red', 
+        color: 'white', 
+        padding: '10px', 
+        zIndex: 10000,
+        fontSize: '20px',
+        fontWeight: 'bold'
+      }}>
+        🚨 RLS TOGGLE COMPONENT IS RENDERING! 🚨
+      </div>
+
       {/* Emergency Button - Top Right */}
-      <div className="fixed top-4 right-4 z-50">
+      <div className="fixed top-4 right-4 z-[9999]">
         <Button
           onClick={emergencyDisable}
           disabled={isLoading || isEmergencyMode}
-          className="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-lg shadow-lg border-2 border-red-500"
+          className="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-lg shadow-lg border-2 border-red-500 text-sm"
+          style={{ position: 'fixed', top: '1rem', right: '1rem', zIndex: 9999 }}
         >
           <AlertTriangle className="h-4 w-4 mr-2" />
           {isEmergencyMode ? 'DISABLING...' : 'EMERGENCY RLS DISABLE'}
@@ -154,51 +171,51 @@ export default function RLSToggle() {
       </div>
 
       {/* Red Banner - Top of Page */}
-      <Alert className="mb-6 border-red-500 bg-red-50">
+      <Alert className="mb-6 border-red-500 bg-red-50" style={{ borderWidth: '3px', backgroundColor: '#fef2f2' }}>
         <AlertCircle className="h-4 w-4 text-red-600" />
-        <AlertDescription className="text-red-800 font-semibold">
+        <AlertDescription className="text-red-800 font-semibold text-lg">
           🔴 RLS Debug Tool - Current Status: {rlsStatus.isEnabled ? 'ENABLED' : 'DISABLED'}
           {rlsStatus.error && ` (Error: ${rlsStatus.error})`}
         </AlertDescription>
       </Alert>
 
       {/* Detailed RLS Card */}
-      <Card className="mb-6 border-2 border-orange-200 bg-orange-50">
+      <Card className="mb-6 border-4 border-orange-300 bg-orange-50" style={{ borderWidth: '4px', backgroundColor: '#fff7ed' }}>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-orange-800">
-            <Database className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2 text-orange-800 text-xl">
+            <Database className="h-6 w-6" />
             RLS Security Management
           </CardTitle>
-          <CardDescription className="text-orange-700">
+          <CardDescription className="text-orange-700 text-base">
             Row Level Security controls access to database tables. Use with caution.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Current Status */}
-          <div className="flex items-center justify-between p-3 bg-white rounded-lg border">
+          <div className="flex items-center justify-between p-3 bg-white rounded-lg border-2 border-orange-200">
             <div className="flex items-center gap-3">
               {getStatusIcon()}
               <div>
-                <p className="font-medium">Current Status</p>
+                <p className="font-medium text-lg">Current Status</p>
                 <p className="text-sm text-gray-600">
                   Last checked: {new Date(rlsStatus.lastChecked).toLocaleTimeString()}
                 </p>
               </div>
             </div>
-            <Badge className={getStatusColor()}>
+            <Badge className={`${getStatusColor()} text-lg px-4 py-2`}>
               {rlsStatus.isEnabled ? 'ENABLED' : 'DISABLED'}
             </Badge>
           </div>
 
           {/* Toggle Controls */}
-          <div className="flex items-center justify-between p-3 bg-white rounded-lg border">
+          <div className="flex items-center justify-between p-3 bg-white rounded-lg border-2 border-orange-200">
             <div className="flex items-center gap-3">
               <Switch
                 checked={!rlsStatus.isEnabled}
                 onCheckedChange={(checked) => toggleRLS(!checked)}
                 disabled={isLoading}
               />
-              <Label className="font-medium">
+              <Label className="font-medium text-lg">
                 {rlsStatus.isEnabled ? 'Disable RLS' : 'Enable RLS'}
               </Label>
             </div>
@@ -206,18 +223,19 @@ export default function RLSToggle() {
               onClick={() => toggleRLS(!rlsStatus.isEnabled)}
               disabled={isLoading}
               variant={rlsStatus.isEnabled ? "destructive" : "default"}
-              size="sm"
+              size="lg"
+              className="px-6 py-3"
             >
               {isLoading ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
+                <RefreshCw className="h-5 w-5 animate-spin" />
               ) : rlsStatus.isEnabled ? (
                 <>
-                  <ShieldOff className="h-4 w-4 mr-2" />
+                  <ShieldOff className="h-5 w-5 mr-2" />
                   Disable
                 </>
               ) : (
                 <>
-                  <Shield className="h-4 w-4 mr-2" />
+                  <Shield className="h-5 w-5 mr-2" />
                   Enable
                 </>
               )}
@@ -230,20 +248,20 @@ export default function RLSToggle() {
               onClick={() => toggleRLS(false)}
               disabled={isLoading}
               variant="outline"
-              size="sm"
-              className="border-red-300 text-red-700 hover:bg-red-50"
+              size="lg"
+              className="border-red-300 text-red-700 hover:bg-red-50 py-3"
             >
-              <XCircle className="h-3 w-3 mr-1" />
+              <XCircle className="h-4 w-4 mr-1" />
               Force Disable
             </Button>
             <Button
               onClick={() => toggleRLS(true)}
               disabled={isLoading}
               variant="outline"
-              size="sm"
-              className="border-green-300 text-green-700 hover:bg-green-50"
+              size="lg"
+              className="border-green-300 text-green-700 hover:bg-green-50 py-3"
             >
-              <CheckCircle className="h-3 w-3 mr-1" />
+              <CheckCircle className="h-4 w-4 mr-1" />
               Force Enable
             </Button>
           </div>
@@ -253,10 +271,10 @@ export default function RLSToggle() {
             onClick={checkRLSStatus}
             disabled={isLoading}
             variant="outline"
-            size="sm"
-            className="w-full"
+            size="lg"
+            className="w-full py-3"
           >
-            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-5 w-5 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
             Refresh Status
           </Button>
 
