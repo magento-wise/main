@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
-// Temporary switch for when remote project is inactive
-const USE_LOCAL_SUPABASE = false; // Set to true to use local development
+// Use production database (local is corrupted)
+const USE_LOCAL_SUPABASE = false; // Always use production now
 
 const supabaseUrl = USE_LOCAL_SUPABASE 
   ? 'http://127.0.0.1:54321'  // Local development

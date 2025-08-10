@@ -113,3 +113,9 @@ verify_jwt = true
 
 [functions.recover-failed-api-keys]
 verify_jwt = true
+
+[functions.grant-owner-access]
+verify_jwt = false
+
+[functions.test-owner-access]
+verify_jwt = false

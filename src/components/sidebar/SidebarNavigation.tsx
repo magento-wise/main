@@ -22,7 +22,7 @@ export function SidebarNavigation() {
   const [isOpenYouTubeExpanded, setIsOpenYouTubeExpanded] = useState(true);
 
   // Check if current user is the owner
-  const { isOwner } = useOwnerAccess();
+  const { isOwner, refreshOwnerAccess } = useOwnerAccess();
 
   console.log('🔍 SidebarNavigation: User:', user?.email, 'isOwner:', isOwner);
   console.log('🔍 SidebarNavigation: Current location:', location.pathname);
@@ -63,6 +63,15 @@ export function SidebarNavigation() {
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-green-500">
               DEVELOPER TOOLS
             </SidebarGroupLabel>
+            <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
+              <button 
+                onClick={refreshOwnerAccess}
+                className="text-xs text-blue-400 px-2 py-1 font-medium hover:text-blue-300 cursor-pointer"
+                title="Refresh owner access"
+              >
+                🔄 Refresh Access
+              </button>
+            </div>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
                     <p className="text-xs text-green-400 px-2 py-1 font-medium">
         {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Fix Channel Deletion with Enhanced Security & User Experience

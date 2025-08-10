@@ -251,6 +251,7 @@ const AppContent = () => {
                   <ArticlePipelineDebug />
                 </SecurityGuard>
               } />
+              <Route path="/test-owner-access" element={<OwnerAccessTest />} />
               <Route path="/dev-tools/onboarding" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <OnBoarding />
