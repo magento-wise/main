@@ -14,62 +14,62 @@ import YouTubeChannelSuggestionPrompt from './YouTubeChannelSuggestionPrompt';
 const PromptCenterContent = () => {
   return (
     <div className="space-y-6">
-      <div className="text-center bg-slate-800/50 backdrop-blur-sm rounded-lg p-6 border border-slate-700/50">
-        <h1 className="text-3xl font-bold text-white mb-2">Prompt Management Center</h1>
-        <p className="text-gray-300">Configure AI prompts and view user-specific content strategies</p>
+      <div className="text-center bg-card backdrop-blur-sm rounded-lg p-6 border border-border">
+        <h1 className="text-3xl font-bold text-foreground mb-2">Prompt Management Center</h1>
+        <p className="text-muted-foreground">Configure AI prompts and view user-specific content strategies</p>
       </div>
 
       <Tabs defaultValue="claude-enhancement" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 grid-rows-2 gap-y-3 gap-x-2 bg-slate-800/70 backdrop-blur-md p-2 h-auto border border-slate-700/50">
-          <TabsTrigger value="claude-enhancement" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+        <TabsList className="grid w-full grid-cols-3 grid-rows-2 gap-y-3 gap-x-2 bg-muted backdrop-blur-md p-2 h-auto border border-border">
+          <TabsTrigger value="claude-enhancement" className="data-[state=active]:bg-accent text-foreground text-xs h-12 flex flex-col items-center justify-center">
             <Zap className="w-4 h-4 mb-1" />
             <span>Claude Enhancement</span>
           </TabsTrigger>
-          <TabsTrigger value="user-prompts" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+          <TabsTrigger value="user-prompts" className="data-[state=active]:bg-accent text-foreground text-xs h-12 flex flex-col items-center justify-center">
             <Users className="w-4 h-4 mb-1" />
             <span>User Prompts</span>
           </TabsTrigger>
-          <TabsTrigger value="wordpress-publishing" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+          <TabsTrigger value="wordpress-publishing" className="data-[state=active]:bg-accent text-foreground text-xs h-12 flex flex-col items-center justify-center">
             <Globe className="w-4 h-4 mb-1" />
             <span>WordPress Publishing</span>
           </TabsTrigger>
-          <TabsTrigger value="claude-stage5" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+          <TabsTrigger value="claude-stage5" className="data-[state=active]:bg-accent text-foreground text-xs h-12 flex flex-col items-center justify-center">
             <Sparkles className="w-4 h-4 mb-1" />
             <span>Claude Stage 5</span>
           </TabsTrigger>
-          <TabsTrigger value="youtube-channel-suggestion" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+          <TabsTrigger value="youtube-channel-suggestion" className="data-[state=active]:bg-accent text-foreground text-xs h-12 flex flex-col items-center justify-center">
             <Youtube className="w-4 h-4 mb-1" />
             <span>YouTube Channel Suggestion</span>
           </TabsTrigger>
-          <TabsTrigger value="full-prompt-editor" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+          <TabsTrigger value="full-prompt-editor" className="data-[state=active]:bg-accent text-foreground text-xs h-12 flex flex-col items-center justify-center">
             <Edit className="w-4 h-4 mb-1" />
             <span>Full Prompt Editor</span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="claude-enhancement" className="space-y-4 bg-slate-800/30 backdrop-blur-sm rounded-lg p-6 border border-slate-700/30">
+        <TabsContent value="claude-enhancement" className="space-y-4 bg-card/50 backdrop-blur-sm rounded-lg p-6 border border-border/50">
           <ArticleReviewsPrompt />
           <ClaudeEnhancementPrompt />
         </TabsContent>
 
-        <TabsContent value="user-prompts" className="space-y-4 bg-slate-800/30 backdrop-blur-sm rounded-lg p-6 border border-slate-700/30">
+        <TabsContent value="user-prompts" className="space-y-4 bg-card/50 backdrop-blur-sm rounded-lg p-6 border border-border/50">
           <UserListWithPrompts />
         </TabsContent>
 
-        <TabsContent value="wordpress-publishing" className="space-y-4 bg-slate-800/30 backdrop-blur-sm rounded-lg p-6 border border-slate-700/30">
+        <TabsContent value="wordpress-publishing" className="space-y-4 bg-card/50 backdrop-blur-sm rounded-lg p-6 border border-border/50">
           <ArticleStructurePrompt />
           <WordPressPublishingConfig />
         </TabsContent>
 
-        <TabsContent value="claude-stage5" className="space-y-4 bg-slate-800/30 backdrop-blur-sm rounded-lg p-6 border border-slate-700/30">
+        <TabsContent value="claude-stage5" className="space-y-4 bg-card/50 backdrop-blur-sm rounded-lg p-6 border border-border/50">
           <ClaudeStage5Prompt />
         </TabsContent>
 
-        <TabsContent value="youtube-channel-suggestion" className="space-y-4 bg-slate-800/30 backdrop-blur-sm rounded-lg p-6 border border-slate-700/30">
+        <TabsContent value="youtube-channel-suggestion" className="space-y-4 bg-card/50 backdrop-blur-sm rounded-lg p-6 border border-border/50">
           <YouTubeChannelSuggestionPrompt />
         </TabsContent>
 
-        <TabsContent value="full-prompt-editor" className="space-y-4 bg-slate-800/30 backdrop-blur-sm rounded-lg p-6 border border-slate-700/30">
+        <TabsContent value="full-prompt-editor" className="space-y-4 bg-card/50 backdrop-blur-sm rounded-lg p-6 border border-border/50">
           <FullPromptEditor />
         </TabsContent>
       </Tabs>
