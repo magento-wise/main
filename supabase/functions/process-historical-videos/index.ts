@@ -439,22 +439,28 @@ serve(async (req) => {
       // Create time range label for logging
       const timeRangeLabel = time_range_days === 0 ? 'All Time' : `${time_range_days} Days`
       
-      // Log processing to historical_processing_log table
-      const { error: logError } = await supabase
-        .from('historical_processing_log')
-        .insert({
-          user_id: user_id,
-          channel_id: channel_id,
-          channel_name: channel_name,
-          time_range: time_range_days === 0 ? 'all' : `${time_range_days}days`,
-          time_range_label: timeRangeLabel,
-          videos_processed: processedVideos.length,
-          status: 'completed',
-          processing_completed_at: new Date().toISOString()
-        })
+      // Log processing to historical_processing_log table (if it exists)
+      try {
+        const { error: logError } = await supabase
+          .from('historical_processing_log')
+          .insert({
+            user_id: user_id,
+            channel_id: channel_id,
+            channel_name: channel_name,
+            time_range: time_range_days === 0 ? 'all' : `${time_range_days}days`,
+            time_range_label: timeRangeLabel,
+            videos_processed: processedVideos.length,
+            status: 'completed',
+            processing_completed_at: new Date().toISOString()
+          })
 
-      if (logError) {
-        console.error('Error logging processing history:', logError)
+        if (logError) {
+          console.error('Error logging processing history:', logError)
+        } else {
+          console.log('✅ Processing logged to historical_processing_log')
+        }
+      } catch (logError) {
+        console.warn('⚠️ Could not log to historical_processing_log table (table may not exist):', logError)
       }
 
       // Update channel metadata to mark processing as completed

@@ -38,10 +38,9 @@ serve(async (req) => {
     
     console.log('🔑 Attempting to fetch user API key for user:', userId);
     const { data: userApiKeys, error: apiKeyError } = await supabase
-      .from('user_api_keys')
-      .select('api_key, api_provider')
+      .from('openai_api_keys')
+      .select('api_key')
       .eq('user_id', userId)
-      .eq('api_provider', 'openai')
       .eq('is_active', true)
       .single();
 

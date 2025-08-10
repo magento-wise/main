@@ -365,13 +365,12 @@ async function getVideoDetails(videoId: string, supabase: any) {
 
 async function getRotatedYouTubeAPIKey(supabase: any): Promise<string> {
   try {
-    // Get API key from user_api_keys table with rotation
+    // Get API key from youtube_api_keys table with rotation
     const { data: apiKeys, error } = await supabase
-      .from('user_api_keys')
-      .select('api_key, last_used, usage_count')
-      .eq('service', 'youtube')
+      .from('youtube_api_keys')
+      .select('api_key, last_used_at, usage_count')
       .eq('is_active', true)
-      .order('last_used', { ascending: true })
+      .order('last_used_at', { ascending: true })
       .limit(1)
 
     if (error || !apiKeys || apiKeys.length === 0) {
@@ -387,9 +386,9 @@ async function getRotatedYouTubeAPIKey(supabase: any): Promise<string> {
 
     // Update usage count
     await supabase
-      .from('user_api_keys')
+      .from('youtube_api_keys')
       .update({
-        last_used: new Date().toISOString(),
+        last_used_at: new Date().toISOString(),
         usage_count: (selectedKey.usage_count || 0) + 1
       })
       .eq('api_key', selectedKey.api_key)

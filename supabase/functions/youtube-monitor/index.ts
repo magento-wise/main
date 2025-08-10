@@ -537,33 +537,31 @@ serve(async (req) => {
 
     // Try to get user's OpenAI API key first
     const { data: userApiKey, error: userKeyError } = await supabase
-      .from('user_api_keys')
-      .select('api_key, is_valid')
+      .from('openai_api_keys')
+      .select('api_key, is_active')
       .eq('user_id', actualUserId)
-      .eq('service', 'OpenAI')
-      .eq('is_valid', true)
+      .eq('is_active', true)
       .order('last_used_at', { ascending: false })
       .limit(1)
       .single();
 
-    if (userApiKey && userApiKey.is_valid) {
+    if (userApiKey && userApiKey.is_active) {
       openaiApiKey = userApiKey.api_key;
       console.log('✅ Using user OpenAI API key');
     } else {
-      // Fallback to owner's API key
-      const { data: ownerApiKey, error: ownerKeyError } = await supabase
-        .from('user_api_keys')
-        .select('api_key, is_valid')
-        .eq('user_id', 'owner') // Assuming owner user ID
-        .eq('service', 'OpenAI')
-        .eq('is_valid', true)
+      // Fallback to system-wide API key
+      const { data: systemApiKey, error: systemKeyError } = await supabase
+        .from('openai_api_keys')
+        .select('api_key, is_active')
+        .is('user_id', null)
+        .eq('is_active', true)
         .order('last_used_at', { ascending: false })
         .limit(1)
         .single();
 
-      if (ownerApiKey && ownerApiKey.is_valid) {
-        openaiApiKey = ownerApiKey.api_key;
-        console.log('✅ Using owner OpenAI API key');
+      if (systemApiKey && systemApiKey.is_active) {
+        openaiApiKey = systemApiKey.api_key;
+        console.log('✅ Using system OpenAI API key');
       } else {
         // Final fallback to environment variable
         openaiApiKey = Deno.env.get('OPENAI_API_KEY');

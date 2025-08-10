@@ -75,10 +75,9 @@ serve(async (req) => {
     let openaiApiKey = Deno.env.get('OPENAI_API_KEY') // Fallback to system key
     
     const { data: userApiKey } = await supabaseClient
-      .from('user_api_keys')
+      .from('openai_api_keys')
       .select('api_key')
       .eq('user_id', userId)
-      .eq('api_provider', 'openai')
       .eq('is_active', true)
       .maybeSingle()
 
