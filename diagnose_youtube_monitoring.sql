@@ -56,8 +56,8 @@ SELECT
 SELECT
   'API_KEYS_CHECK' as check_name,
   COUNT(*) as total_youtube_keys,
-  COUNT(CASE WHEN is_active = true THEN 1 END) as active_youtube_keys,
-  COUNT(CASE WHEN is_active = false THEN 1 END) as inactive_youtube_keys,
+  COUNT(CASE WHEN status = 'active' THEN 1 END) as active_youtube_keys,
+  COUNT(CASE WHEN status != 'active' THEN 1 END) as inactive_youtube_keys,
   COUNT(CASE WHEN daily_quota_used < daily_quota_limit THEN 1 END) as available_keys
 FROM youtube_api_keys;
 
@@ -188,7 +188,7 @@ WITH diagnosis_summary AS (
   SELECT
     (SELECT COUNT(*) FROM youtube_channels WHERE active_status = true) as active_channels,
     (SELECT COUNT(*) FROM youtube_channels WHERE active_status = true AND monitoring_status = 'active') as monitoring_active,
-    (SELECT COUNT(*) FROM youtube_api_keys WHERE is_active = true) as available_api_keys,
+    (SELECT COUNT(*) FROM youtube_api_keys WHERE status = 'active') as available_api_keys,
     (SELECT enable_auto_monitoring FROM system_config LIMIT 1) as auto_monitoring_enabled
 )
 SELECT
@@ -217,7 +217,7 @@ SELECT 'RECOMMENDATIONS:' as info,
     ELSE 'Channels are available'
   END as recommendation_1,
   CASE 
-    WHEN (SELECT COUNT(*) FROM youtube_api_keys WHERE is_active = true) = 0 
+    WHEN (SELECT COUNT(*) FROM youtube_api_keys WHERE status = 'active') = 0 
     THEN 'Add YouTube API keys to youtube_api_keys table'
     ELSE 'API keys are available'
   END as recommendation_2,

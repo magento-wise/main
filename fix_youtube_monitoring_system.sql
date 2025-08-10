@@ -241,7 +241,7 @@ WITH final_status AS (
   SELECT
     (SELECT COUNT(*) FROM youtube_channels WHERE active_status = true) as active_channels,
     (SELECT COUNT(*) FROM youtube_channels WHERE active_status = true AND monitoring_status = 'active') as monitoring_active,
-    (SELECT COUNT(*) FROM youtube_api_keys WHERE is_active = true) as available_api_keys,
+    (SELECT COUNT(*) FROM youtube_api_keys WHERE status = 'active') as available_api_keys,
     (SELECT enable_auto_monitoring FROM system_config LIMIT 1) as auto_monitoring_enabled,
     (SELECT COUNT(*) FROM cron.job WHERE jobname = 'youtube-monitoring-schedule') as cron_job_exists
 )
