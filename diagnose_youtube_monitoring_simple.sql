@@ -80,7 +80,7 @@ SELECT
   CASE 
     WHEN EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'system_config') 
     THEN (SELECT enable_auto_monitoring FROM system_config LIMIT 1)
-    ELSE 'Unknown'
+    ELSE null
   END as auto_monitoring_enabled;
 
 -- =============================================================================
