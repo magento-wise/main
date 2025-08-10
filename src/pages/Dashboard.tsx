@@ -40,6 +40,7 @@ import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 import { PublishingTest } from '@/components/admin/queue/PublishingTest';
 import { SimplePublishTest } from '@/components/SimplePublishTest';
 import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
+import RLSToggle from '@/components/debug/RLSToggle';
 import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
 import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
@@ -638,6 +639,22 @@ const Dashboard = () => {
 
         {/* New Suggestions Diagnostic */}
         <NewSuggestionsDiagnostic />
+
+        {/* RLS Toggle System */}
+        <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center">
+              <Shield className="w-5 h-5 mr-2" />
+              RLS Toggle System
+            </CardTitle>
+            <CardDescription className="text-gray-300">
+              Toggle Row Level Security globally for testing and debugging
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <RLSToggle />
+          </CardContent>
+        </Card>
 
         {/* YouTube API Key Manager */}
         <YouTubeKeyManager />

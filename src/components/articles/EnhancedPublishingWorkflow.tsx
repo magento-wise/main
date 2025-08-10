@@ -307,13 +307,13 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
   };
 
   useEffect(() => {
-    if (customerId) {
+    if (userId) {
       loadPublishingItems();
     }
-  }, [customerId]);
+  }, [userId]);
 
   useEffect(() => {
-    if (!customerId) return;
+    if (!userId) return;
 
     const channel = supabase
       .channel('publishing-queue-updates')
@@ -330,7 +330,7 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [customerId]);
+  }, [userId]);
 
   if (loading) {
     return (
