@@ -142,6 +142,28 @@ export default function RLSToggle() {
 
   return (
     <>
+      {/* SUPER OBVIOUS TEST ELEMENT - Should be visible immediately */}
+      <div style={{ 
+        position: 'fixed', 
+        top: '0', 
+        left: '50%', 
+        transform: 'translateX(-50%)',
+        backgroundColor: 'red', 
+        color: 'white', 
+        padding: '15px', 
+        zIndex: 10000,
+        fontSize: '24px',
+        fontWeight: 'bold',
+        border: '3px solid yellow',
+        borderRadius: '10px',
+        textAlign: 'center',
+        minWidth: '400px'
+      }}>
+        🚨 RLS TOGGLE COMPONENT IS RENDERING! 🚨
+        <br />
+        <span style={{ fontSize: '16px' }}>If you can see this, the component is working!</span>
+      </div>
+
       {/* TEST ELEMENT - Should be visible */}
       <div style={{ 
         position: 'fixed', 

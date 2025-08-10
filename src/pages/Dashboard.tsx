@@ -45,6 +45,7 @@ import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
 import { ManualArticleGenerator } from '@/components/debug/ManualArticleGenerator';
 import RLSToggle from '@/components/debug/RLSToggle';
+import SimpleTestComponent from '@/components/debug/SimpleTestComponent';
 import UsageSummary from '@/components/customer/UsageSummary';
 import UpgradeBanner from '@/components/customer/UpgradeBanner';
 import ScanCountdown from '@/components/customer/ScanCountdown';
@@ -302,6 +303,10 @@ const Dashboard = () => {
 
   return (
     <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 min-h-[calc(100vh-2rem)]">
+      {/* RLS TOGGLE - ALWAYS RENDER AT TOP */}
+      <RLSToggle />
+      <SimpleTestComponent />
+      
       {/* Upgrade Banner */}
       {showUpgradeBanner && (
         <UpgradeBanner 
@@ -637,23 +642,42 @@ const Dashboard = () => {
         {/* Simple Publish Test */}
         <SimplePublishTest />
 
-        {/* New Suggestions Diagnostic */}
-        <NewSuggestionsDiagnostic />
-        
-        {/* RLS Toggle System */}
-        <RLSToggle />
+        {/* DEBUG COMPONENTS - ALWAYS SHOW */}
+        <div className="mb-6 p-4 border-2 border-red-500 bg-red-500/10 rounded-lg">
+          <div className="text-red-400 font-bold text-lg mb-2">🔧 DEBUG COMPONENTS</div>
+          
 
-        {/* YouTube API Key Manager */}
-        <YouTubeKeyManager />
-
-        {/* Fix Owner Access */}
-        <FixOwnerAccess />
-        
-        {/* Direct Owner Access Fix */}
-        <DirectOwnerAccessFix />
-        
-        {/* Manual Article Generator */}
-        <ManualArticleGenerator />
+          
+          {/* New Suggestions Diagnostic */}
+          <div className="mb-4">
+            <div className="text-red-300 font-semibold mb-2">New Suggestions Diagnostic:</div>
+            <NewSuggestionsDiagnostic />
+          </div>
+          
+          {/* YouTube API Key Manager */}
+          <div className="mb-4">
+            <div className="text-red-300 font-semibold mb-2">YouTube API Key Manager:</div>
+            <YouTubeKeyManager />
+          </div>
+          
+          {/* Fix Owner Access */}
+          <div className="mb-4">
+            <div className="text-red-300 font-semibold mb-2">Fix Owner Access:</div>
+            <FixOwnerAccess />
+          </div>
+          
+          {/* Direct Owner Access Fix */}
+          <div className="mb-4">
+            <div className="text-red-300 font-semibold mb-2">Direct Owner Access Fix:</div>
+            <DirectOwnerAccessFix />
+          </div>
+          
+          {/* Manual Article Generator */}
+          <div className="mb-4">
+            <div className="text-red-300 font-semibold mb-2">Manual Article Generator:</div>
+            <ManualArticleGenerator />
+          </div>
+        </div>
       </div>
     </div>
   );

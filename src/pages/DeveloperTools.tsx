@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
   Code, 
-  Youtube, 
   Database, 
   Settings, 
   Bug,
@@ -14,9 +13,8 @@ import {
   Wrench,
   Terminal
 } from 'lucide-react';
-import YouTubeMonitoringControls from '@/components/admin/YouTubeMonitoringControls';
-import YouTubeDebugPanel from '@/components/admin/YouTubeDebugPanel';
-import DeveloperManagement from '@/components/admin/DeveloperManagement';
+
+
 import DevElementToggle from '@/components/dev-tools/DevElementToggle';
 
 export const DeveloperTools: React.FC = () => {
@@ -62,9 +60,6 @@ export const DeveloperTools: React.FC = () => {
 
       <Routes>
         <Route path="/" element={<DeveloperToolsMain activeTab={activeTab} onTabChange={handleTabChange} />} />
-        <Route path="/youtube-monitor" element={<YouTubeMonitorPage />} />
-        <Route path="/database" element={<DatabaseToolsPage />} />
-        <Route path="/developers" element={<DeveloperManagementPage />} />
       </Routes>
     </div>
   );
@@ -76,15 +71,12 @@ const DeveloperToolsMain: React.FC<{
 }> = ({ activeTab, onTabChange }) => {
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="space-y-6">
-      <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:grid-cols-none lg:flex">
+      <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-none lg:flex">
         <TabsTrigger value="overview" className="flex items-center space-x-2 rtl:space-x-reverse">
           <Monitor className="h-4 w-4" />
           <span className="hidden sm:inline">סקירה</span>
         </TabsTrigger>
-        <TabsTrigger value="youtube-monitor" className="flex items-center space-x-2 rtl:space-x-reverse">
-          <Youtube className="h-4 w-4" />
-          <span className="hidden sm:inline">YouTube Monitor</span>
-        </TabsTrigger>
+
         <TabsTrigger value="database" className="flex items-center space-x-2 rtl:space-x-reverse">
           <Database className="h-4 w-4" />
           <span className="hidden sm:inline">מסד נתונים</span>
@@ -99,9 +91,7 @@ const DeveloperToolsMain: React.FC<{
         <DeveloperOverview />
       </TabsContent>
 
-      <TabsContent value="youtube-monitor" className="space-y-6">
-        <YouTubeMonitorPage />
-      </TabsContent>
+
 
       <TabsContent value="database" className="space-y-6">
         <DatabaseToolsPage />
@@ -114,21 +104,7 @@ const DeveloperToolsMain: React.FC<{
   );
 };
 
-const YouTubeMonitorPage: React.FC = () => {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">YouTube Monitoring System</h2>
-        <Badge variant="outline" className="bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300">
-          YouTube Tools
-        </Badge>
-      </div>
-      
-      <YouTubeMonitoringControls />
-      <YouTubeDebugPanel />
-    </div>
-  );
-};
+
 
 const DeveloperOverview: React.FC = () => {
   return (
@@ -136,20 +112,7 @@ const DeveloperOverview: React.FC = () => {
       {/* Dev Element Toggle - Only visible for yacov@ygl.co.il */}
       <DevElementToggle className="mb-4" />
       
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Youtube className="h-5 w-5" />
-              YouTube Monitor
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              ניטור וניהול מערכת YouTube API
-            </p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
         <Card>
           <CardHeader>
