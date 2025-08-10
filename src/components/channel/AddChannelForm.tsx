@@ -45,6 +45,8 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
   const [lastValidationResult, setLastValidationResult] = useState<ChannelValidationResult | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [processHistoricalData, setProcessHistoricalData] = useState(false);
+  const [channelAddedSuccess, setChannelAddedSuccess] = useState(false);
+  const [addedChannelData, setAddedChannelData] = useState<any>(null);
   const {
     extractChannelAvatar
   } = useChannelAvatarExtraction();
@@ -250,10 +252,12 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         description: `${validationResult.channelData!.title} has been added to your content sources`
       });
 
-      // Reset form
+      // Set success state and keep modal open to show historical processing option
+      setAddedChannelData(validationResult.channelData);
+      setChannelAddedSuccess(true);
       setChannelId('');
       setLastValidationResult(null);
-      setIsModalOpen(false); // Close modal on success
+      // Don't close modal immediately - let user see historical processing option
       onChannelAdded();
     } catch (error: any) {
       console.error('Error adding channel:', error);
@@ -275,6 +279,13 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
     }
   };
   const hasValidInput = channelId.trim().length > 0;
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setChannelAddedSuccess(false);
+    setAddedChannelData(null);
+    setProcessHistoricalData(false);
+  };
 
   // Create the form content that can be reused in both inline and modal versions
   const formContent = (
@@ -355,49 +366,8 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
             )}
           </div>
           
-          {/* Historical Processing Toggle - Only for debug user */}
-          {isDebugUser && lastValidationResult?.valid && (
-            <div className="flex items-center space-x-3 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-              <Checkbox
-                id="historical-processing"
-                checked={processHistoricalData}
-                onCheckedChange={(checked) => setProcessHistoricalData(checked as boolean)}
-                className="border-blue-400 data-[state=checked]:bg-blue-500"
-              />
-              <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-blue-400" />
-                <Label htmlFor="historical-processing" className="text-sm text-blue-300 cursor-pointer">
-                  Process last 3 months of content?
-                </Label>
-              </div>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-auto p-1 text-blue-400 hover:text-blue-300">
-                      <HelpCircle className="w-4 h-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent className="w-80 bg-white border border-gray-200 shadow-lg">
-                    <div className="space-y-3">
-                      <h4 className="font-medium text-gray-900">Historical Content Processing</h4>
-                      <div className="space-y-2 text-sm text-gray-600">
-                        <p>When enabled, the system will:</p>
-                        <ul className="list-disc list-inside space-y-1 pl-2">
-                          <li>Scan videos uploaded in the past 3 months</li>
-                          <li>Create article suggestions for historical content</li>
-                          <li>Respect your monthly article credit limits</li>
-                          <li>Process content in the background</li>
-                        </ul>
-                        <p className="text-xs text-gray-500 mt-2">
-                          This feature is currently in development and only available to debug users.
-                        </p>
-                      </div>
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-          )}
+          {/* Historical Processing Toggle - Only for debug user (moved to success state) */}
+          {/* This is now handled in the success state after channel addition */}
           
           <Button 
             type="submit" 
@@ -437,7 +407,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
   if (hasExistingChannels) {
     return (
       <div className="animate-fade-in">
-        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <Dialog open={isModalOpen} onOpenChange={handleCloseModal}>
           <DialogTrigger asChild>
             <Button 
               className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 text-white text-lg font-medium px-8 py-4 h-14 w-full md:w-auto hover-scale"
@@ -449,16 +419,175 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
           <DialogContent className="bg-slate-900 border-white/10 max-w-2xl">
             <DialogHeader>
               <DialogTitle className="text-white text-2xl lg:text-3xl flex items-center">
-                <Plus className="w-6 h-6 lg:w-7 lg:h-7 mr-3" />
-                Add YouTube Channel
+                {channelAddedSuccess ? (
+                  <>
+                    <CheckCircle className="w-6 h-6 lg:w-7 lg:h-7 mr-3 text-green-400" />
+                    Channel Added Successfully!
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-6 h-6 lg:w-7 lg:h-7 mr-3" />
+                    Add YouTube Channel
+                  </>
+                )}
               </DialogTitle>
               <DialogDescription className="text-gray-300 text-lg">
-                Enter a YouTube channel URL or ID. The channel will be automatically validated and added to your content sources.
+                {channelAddedSuccess 
+                  ? `${addedChannelData?.title} has been added to your content sources. You can now configure monitoring options.`
+                  : "Enter a YouTube channel URL or ID. The channel will be automatically validated and added to your content sources."
+                }
               </DialogDescription>
             </DialogHeader>
             
             <div className="space-y-6 mt-6">
-              {formContent}
+              {channelAddedSuccess ? (
+                <div className="space-y-6">
+                  {/* Success State with Historical Processing Option */}
+                  <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
+                    <div className="flex items-center gap-3 mb-4">
+                      <CheckCircle className="w-6 h-6 text-green-400" />
+                      <h3 className="text-green-300 font-medium">Channel Successfully Added!</h3>
+                    </div>
+                    <p className="text-green-200 text-sm">
+                      <strong>{addedChannelData?.title}</strong> is now being monitored for new content.
+                    </p>
+                  </div>
+
+                  {/* Historical Processing Section */}
+                  <div className="space-y-4">
+                    <h3 className="text-white text-lg font-medium flex items-center gap-2">
+                      <History className="w-5 h-5 text-blue-400" />
+                      Content Processing Options
+                    </h3>
+                    
+                    <div className="space-y-4">
+                      {/* Historical Processing Toggle */}
+                      <div className="flex items-center space-x-3 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                        <Checkbox
+                          id="historical-processing"
+                          checked={processHistoricalData}
+                          onCheckedChange={(checked) => setProcessHistoricalData(checked as boolean)}
+                          className="border-blue-400 data-[state=checked]:bg-blue-500"
+                        />
+                        <div className="flex-1">
+                          <Label htmlFor="historical-processing" className="text-sm text-blue-300 cursor-pointer font-medium">
+                            Process last 3 months of content
+                          </Label>
+                          <p className="text-xs text-blue-200 mt-1">
+                            Scan videos uploaded in the past 3 months and create article suggestions
+                          </p>
+                        </div>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="ghost" size="sm" className="h-auto p-1 text-blue-400 hover:text-blue-300">
+                                <HelpCircle className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent className="w-80 bg-white border border-gray-200 shadow-lg">
+                              <div className="space-y-3">
+                                <h4 className="font-medium text-gray-900">Historical Content Processing</h4>
+                                <div className="space-y-2 text-sm text-gray-600">
+                                  <p>When enabled, the system will:</p>
+                                  <ul className="list-disc list-inside space-y-1 pl-2">
+                                    <li>Scan videos uploaded in the past 3 months</li>
+                                    <li>Create article suggestions for historical content</li>
+                                    <li>Respect your monthly article credit limits</li>
+                                    <li>Process content in the background</li>
+                                  </ul>
+                                  <p className="text-xs text-gray-500 mt-2">
+                                    This feature is currently in development and only available to debug users.
+                                  </p>
+                                </div>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+
+                      {/* Channel Info */}
+                      <div className="bg-white/5 border border-white/10 rounded-lg p-4">
+                        <h4 className="text-white font-medium mb-2">Channel Information</h4>
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <span className="text-gray-400">Name:</span>
+                            <p className="text-white">{addedChannelData?.title}</p>
+                          </div>
+                          <div>
+                            <span className="text-gray-400">Subscribers:</span>
+                            <p className="text-white">{addedChannelData?.subscriberCount?.toLocaleString() || 'N/A'}</p>
+                          </div>
+                          <div>
+                            <span className="text-gray-400">Videos:</span>
+                            <p className="text-white">{addedChannelData?.videoCount?.toLocaleString() || 'N/A'}</p>
+                          </div>
+                          <div>
+                            <span className="text-gray-400">Views:</span>
+                            <p className="text-white">{addedChannelData?.viewCount?.toLocaleString() || 'N/A'}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-3 pt-4">
+                    <Button 
+                      onClick={handleCloseModal}
+                      className="flex-1 bg-gray-600 hover:bg-gray-700 text-white"
+                    >
+                      Done
+                    </Button>
+                    {processHistoricalData && (
+                      <Button 
+                        onClick={async () => {
+                          try {
+                            console.log('🔍 Triggering historical processing for channel:', addedChannelData?.channelId);
+                            
+                            const { error: historicalError } = await supabase.functions.invoke('process-historical-videos', {
+                              body: {
+                                channel_id: addedChannelData?.channelId,
+                                user_id: user?.id,
+                                time_range_days: 90, // 3 months
+                                channel_name: addedChannelData?.title || 'Unknown Channel',
+                                debugMode: true
+                              }
+                            });
+
+                            if (historicalError) {
+                              console.error('Historical processing trigger failed:', historicalError);
+                              toast({
+                                title: "Historical Processing Error",
+                                description: "Failed to start historical processing. You can still monitor new content.",
+                                variant: "destructive"
+                              });
+                            } else {
+                              toast({
+                                title: "Historical Processing Started",
+                                description: "Processing last 3 months of content in the background.",
+                              });
+                            }
+                          } catch (historicalError) {
+                            console.error('Historical processing error:', historicalError);
+                            toast({
+                              title: "Historical Processing Error",
+                              description: "Failed to start historical processing. You can still monitor new content.",
+                              variant: "destructive"
+                            });
+                          }
+                          handleCloseModal();
+                        }}
+                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                      >
+                        <History className="w-4 h-4 mr-2" />
+                        Start Processing
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                formContent
+              )}
             </div>
           </DialogContent>
         </Dialog>
