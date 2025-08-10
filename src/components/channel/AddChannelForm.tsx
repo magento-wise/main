@@ -247,11 +247,6 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       }
 
       // Step 5: Success!
-      toast({
-        title: "Channel Added Successfully!",
-        description: `${validationResult.channelData!.title} has been added to your content sources`
-      });
-
       // Set success state and keep modal open to show historical processing option
       setAddedChannelData(validationResult.channelData);
       setChannelAddedSuccess(true);
