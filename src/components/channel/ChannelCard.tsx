@@ -597,54 +597,72 @@ const ChannelCard = ({
       const days = getTimeRangeDays(selectedTimeRange);
       
       // Load current duration settings from the system
-      const { data: durationSettings, error: settingsError } = await supabase
-        .from('youtube_duration_settings')
-        .select('*')
-        .limit(1)
-        .single();
+      try {
+        const { data: durationSettings, error: settingsError } = await supabase
+          .from('youtube_duration_settings')
+          .select('*')
+          .limit(1)
+          .single();
 
-      if (settingsError) {
-        console.error('Error loading duration settings:', settingsError);
-        // Fallback to system_controls table
-        const { data: systemSettings, error: systemError } = await supabase
-          .from('system_controls')
-          .select('setting_key, setting_value')
-          .in('setting_key', [
-            'youtube_min_duration_seconds',
-            'youtube_shorts_max_duration_seconds',
-            'youtube_max_duration_seconds',
-            'youtube_exclude_shorts'
-          ]);
+        if (settingsError) {
+          console.error('Error loading duration settings:', settingsError);
+          // Fallback to system_controls table
+          const { data: systemSettings, error: systemError } = await supabase
+            .from('system_controls')
+            .select('setting_key, setting_value')
+            .in('setting_key', [
+              'youtube_min_duration_seconds',
+              'youtube_shorts_max_duration_seconds',
+              'youtube_max_duration_seconds',
+              'youtube_exclude_shorts'
+            ]);
 
-        if (systemError) {
-          console.error('Error loading system settings:', systemError);
-          return;
-        }
-
-        // Parse system settings
-        const settingsMap: any = {};
-        systemSettings?.forEach(item => {
-          if (item.setting_key === 'youtube_exclude_shorts') {
-            settingsMap[item.setting_key] = String(item.setting_value) === 'true';
-          } else {
-            settingsMap[item.setting_key] = parseInt(String(item.setting_value));
+          if (systemError) {
+            console.error('Error loading system settings:', systemError);
+            // Use default settings if both tables fail
+            setDurationSettings({
+              min_duration_seconds: 240,
+              max_duration_seconds: 7200,
+              exclude_shorts: false,
+              shorts_max_duration_seconds: 60
+            });
+            return;
           }
-        });
 
-        // Update duration settings with system values
+          // Parse system settings
+          const settingsMap: any = {};
+          systemSettings?.forEach(item => {
+            if (item.setting_key === 'youtube_exclude_shorts') {
+              settingsMap[item.setting_key] = String(item.setting_value) === 'true';
+            } else {
+              settingsMap[item.setting_key] = parseInt(String(item.setting_value));
+            }
+          });
+
+          // Update duration settings with system values
+          setDurationSettings({
+            min_duration_seconds: settingsMap.youtube_min_duration_seconds || 240,
+            max_duration_seconds: settingsMap.youtube_max_duration_seconds || 7200,
+            exclude_shorts: settingsMap.youtube_exclude_shorts || false,
+            shorts_max_duration_seconds: settingsMap.youtube_shorts_max_duration_seconds || 60
+          });
+        } else {
+          // Use settings from youtube_duration_settings table
+          setDurationSettings({
+            min_duration_seconds: durationSettings.min_duration_seconds,
+            max_duration_seconds: durationSettings.max_duration_seconds,
+            exclude_shorts: durationSettings.exclude_shorts,
+            shorts_max_duration_seconds: durationSettings.shorts_max_duration_seconds
+          });
+        }
+      } catch (error) {
+        console.error('Error loading duration settings:', error);
+        // Use default settings if all else fails
         setDurationSettings({
-          min_duration_seconds: settingsMap.youtube_min_duration_seconds || 240,
-          max_duration_seconds: settingsMap.youtube_max_duration_seconds || 7200,
-          exclude_shorts: settingsMap.youtube_exclude_shorts || false,
-          shorts_max_duration_seconds: settingsMap.youtube_shorts_max_duration_seconds || 60
-        });
-      } else {
-        // Use settings from youtube_duration_settings table
-        setDurationSettings({
-          min_duration_seconds: durationSettings.min_duration_seconds,
-          max_duration_seconds: durationSettings.max_duration_seconds,
-          exclude_shorts: durationSettings.exclude_shorts,
-          shorts_max_duration_seconds: durationSettings.shorts_max_duration_seconds
+          min_duration_seconds: 240,
+          max_duration_seconds: 7200,
+          exclude_shorts: false,
+          shorts_max_duration_seconds: 60
         });
       }
 
