@@ -40,7 +40,8 @@ export const ArticleBannerThumbnail = ({
   const [latestBanner, setLatestBanner] = useState<ArticleBanner | null>(null);
   
   const { loading, getArticleBanner, createArticleBanner } = useArticleBanners();
-  const bannerSettings = (useBannerSettings() as any)?.bannerSettings || {};
+  // Simple mock settings for now
+  const bannerSettings = { style: 'modern' };
 
   // Fetch banner for this article
   useEffect(() => {
