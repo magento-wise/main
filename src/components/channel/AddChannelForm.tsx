@@ -155,7 +155,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       const { data: existingChannel } = await supabase
         .from('youtube_channels')
         .select('id, channel_name')
-        .eq('user_id', customerId)
+        .eq('user_id', user?.id)
         .eq('channel_id', extractedChannelId)
         .single();
 
@@ -167,7 +167,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       const { data: userChannels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('id')
-        .eq('user_id', customerId);
+        .eq('user_id', user?.id);
 
       if (channelsError) {
         throw new Error('Failed to check existing channels');
@@ -175,7 +175,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
 
       // Get user's channel limit from their billing plan using the proper system
       const { data: userLimits, error: limitsError } = await supabase
-        .rpc('get_user_effective_limits', { p_user_id: customerId });
+        .rpc('get_user_effective_limits', { p_user_id: user?.id });
 
       if (limitsError) {
         console.error('Error fetching user limits:', limitsError);
@@ -199,7 +199,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
           video_count: validationResult.channelData!.videoCount,
           avatar_url: validationResult.channelData!.thumbnailUrl,
           active_status: true,
-          user_id: customerId,
+          user_id: user?.id,
           created_at: new Date().toISOString()
         }])
         .select()

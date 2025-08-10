@@ -303,8 +303,7 @@ const Dashboard = () => {
 
   return (
     <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 min-h-[calc(100vh-2rem)]">
-      {/* RLS TOGGLE - ALWAYS RENDER AT TOP */}
-      <RLSToggle />
+      {/* Simple Test Component */}
       <SimpleTestComponent />
       
       {/* Upgrade Banner */}
@@ -642,11 +641,15 @@ const Dashboard = () => {
         {/* Simple Publish Test */}
         <SimplePublishTest />
 
+        {/* RLS TOGGLE - POSITIONED ABOVE NEW SUGGESTIONS */}
+        <div className="mb-6 p-4 border-4 border-red-600 bg-red-600/20 rounded-lg">
+          <div className="text-red-300 font-bold text-xl mb-4">🚨 RLS TOGGLE SYSTEM</div>
+          <RLSToggle />
+        </div>
+
         {/* DEBUG COMPONENTS - ALWAYS SHOW */}
         <div className="mb-6 p-4 border-2 border-red-500 bg-red-500/10 rounded-lg">
           <div className="text-red-400 font-bold text-lg mb-2">🔧 DEBUG COMPONENTS</div>
-          
-
           
           {/* New Suggestions Diagnostic */}
           <div className="mb-4">
