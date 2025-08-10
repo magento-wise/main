@@ -222,7 +222,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
         const activeChannelsWithPriority = youtubeChannels
           .filter(channel => channel.active_status)
           .map(channel => {
-            const scanPriority = (channel as any).scan_priority || 'MEDIUM';
+            const scanPriority = channel.scan_priority || 'MEDIUM';
             const priorityMinutes = {
               'HIGH': 15,
               'MEDIUM': 30,
@@ -230,7 +230,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
             }[scanPriority] || 30;
 
             // Calculate next scan based on last scan + priority interval
-            const lastScan = (channel as any).last_scan_at ? new Date((channel as any).last_scan_at) : null;
+            const lastScan = channel.last_scanned_at ? new Date(channel.last_scanned_at) : null;
             const nextScan = lastScan 
               ? new Date(lastScan.getTime() + (priorityMinutes * 60 * 1000))
               : new Date(Date.now() + (priorityMinutes * 60 * 1000));
@@ -241,7 +241,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
               priorityMinutes,
               lastScannedAt: lastScan,
               nextScanAt: nextScan,
-              isScanning: (channel as any).is_scanning || false
+              isScanning: channel.is_scanning || false
             };
           })
           .sort((a, b) => a.nextScanAt.getTime() - b.nextScanAt.getTime());
@@ -302,9 +302,9 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
           currentTime: currentTime.toISOString(),
           cronJobQueue: youtubeChannels?.filter(ch => ch.active_status).map(ch => ({
             channel: ch.channel_name,
-            priority: (ch as any).scan_priority || 'MEDIUM',
-            lastScannedAt: (ch as any).last_scan_at,
-            isScanning: (ch as any).is_scanning
+            priority: ch.scan_priority || 'MEDIUM',
+            lastScannedAt: ch.last_scanned_at,
+            isScanning: ch.is_scanning
           })) || []
         });
       }
@@ -345,7 +345,7 @@ const UnifiedDataBanner: React.FC<UnifiedDataBannerProps> = ({
           finalApproval: pipelineStats.finalApproval,
           publishingQueue: pipelineStats.publishingQueue,
           totalArticles: articles?.length || 0,
-          articlesWithStages: articles?.map(a => ({ id: (a as any).id, stage: a.workflow_stage })) || []
+          articlesWithStages: articles?.map(a => ({ id: a.id, stage: a.workflow_stage })) || []
         });
 
         console.log('🔍 DEBUG USER - System Status Details:', {

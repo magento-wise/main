@@ -1,9 +1,12 @@
+
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Image, Download } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { Sparkles, Image, Download, Trash2 } from 'lucide-react';
+import { useArticleBanners } from '@/hooks/useArticleBanners';
+import { useBannerSettings } from '@/hooks/useBannerSettings';
+import { EnhancedDalleBannerService } from '@/services/EnhancedDalleBannerService';
 import { toast } from '@/hooks/use-toast';
 
 interface ArticleBannerManagerProps {
@@ -23,12 +26,37 @@ const ArticleBannerManager: React.FC<ArticleBannerManagerProps> = ({
   articleExcerpt,
   openaiApiKey
 }) => {
-  const { user } = useAuth();
+  const { bannerSettings } = useBannerSettings();
+  const { getArticleBanner, hasArticleBanner } = useArticleBanners();
   const [banner, setBanner] = useState<any>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [hasBanner, setHasBanner] = useState(false);
 
+  useEffect(() => {
+    loadBanner();
+    checkBannerExists();
+  }, [articleId]);
+
+  const loadBanner = async () => {
+    const bannerData = await getArticleBanner(articleId);
+    setBanner(bannerData);
+  };
+
+  const checkBannerExists = async () => {
+    const exists = await hasArticleBanner(articleId);
+    setHasBanner(exists);
+  };
+
   const generateBanner = async () => {
+    if (!bannerSettings) {
+      toast({
+        title: "Banner Settings Required",
+        description: "Please configure your banner settings first.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     if (!openaiApiKey) {
       toast({
         title: "API Key Required",
@@ -40,20 +68,41 @@ const ArticleBannerManager: React.FC<ArticleBannerManagerProps> = ({
 
     setIsGenerating(true);
     try {
-      // Mock banner generation
-      const mockBanner = {
-        banner_url: 'https://via.placeholder.com/1536x1024',
-        banner_prompt: `Banner for ${articleTitle}`,
-        ai_service_used: 'dalle',
-        generation_status: 'completed'
-      };
+      const service = new EnhancedDalleBannerService(openaiApiKey);
       
-      setBanner(mockBanner);
-      setHasBanner(true);
-      toast({
-        title: "Banner Generated",
-        description: `Created article-specific banner for "${articleTitle}"`,
-      });
+      const articleData = {
+        id: articleId,
+        title: articleTitle,
+        category: articleCategory || 'general',
+        content: articleContent || '',
+        excerpt: articleExcerpt
+      };
+
+      const result = await service.generateBannerWithUserSettings(
+        articleData,
+        bannerSettings
+      );
+
+      if (result) {
+        // Create banner record in database
+        const bannerData = {
+          banner_url: result.imageUrl,
+          banner_prompt: result.bannerPrompt,
+          ai_service_used: 'dalle',
+          generation_status: 'completed',
+          generation_completed_at: new Date().toISOString(),
+          banner_width: 1536,
+          banner_height: 1024,
+          file_format: 'png'
+        };
+        
+        setBanner(bannerData);
+        setHasBanner(true);
+        toast({
+          title: "Banner Generated",
+          description: `Created article-specific banner for "${articleTitle}"`,
+        });
+      }
     } catch (error) {
       console.error('Banner generation failed:', error);
       toast({
@@ -68,7 +117,7 @@ const ArticleBannerManager: React.FC<ArticleBannerManagerProps> = ({
 
   const downloadBanner = async () => {
     if (!banner?.banner_url) return;
-    
+
     try {
       const response = await fetch(banner.banner_url);
       const blob = await response.blob();
@@ -82,6 +131,11 @@ const ArticleBannerManager: React.FC<ArticleBannerManagerProps> = ({
       document.body.removeChild(a);
     } catch (error) {
       console.error('Download failed:', error);
+      toast({
+        title: "Download Failed",
+        description: "Failed to download banner",
+        variant: "destructive"
+      });
     }
   };
 
@@ -135,11 +189,16 @@ const ArticleBannerManager: React.FC<ArticleBannerManagerProps> = ({
             </p>
             <Button
               onClick={generateBanner}
-              disabled={isGenerating}
+              disabled={isGenerating || !bannerSettings}
             >
               <Sparkles className="w-4 h-4 mr-2" />
               {isGenerating ? 'Generating Banner...' : 'Generate Article-Specific Banner'}
             </Button>
+            {!bannerSettings && (
+              <p className="text-sm text-gray-500 mt-2">
+                Configure banner settings first
+              </p>
+            )}
           </div>
         )}
       </CardContent>

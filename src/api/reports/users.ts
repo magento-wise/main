@@ -79,19 +79,18 @@ export const fetchUserReports = async (
         articles(count)
       `, { count: 'exact' });
 
-    // Apply filters with proper type handling
+    // Apply filters
     if (filters.search) {
       query = query.or(`full_name.ilike.%${filters.search}%,email.ilike.%${filters.search}%,youtube_channels.channel_name.ilike.%${filters.search}%`);
     }
 
-    // Simplify filtering to avoid type issues
-    // if (filters.plan_type) {
-    //   query = query.eq('subscription_plan', filters.plan_type);
-    // }
+    if (filters.plan_type) {
+      query = query.eq('subscription_plan', filters.plan_type);
+    }
 
-    // if (filters.status) {
-    //   query = query.eq('account_status', filters.status);
-    // }
+    if (filters.status) {
+      query = query.eq('account_status', filters.status);
+    }
 
     if (filters.date_from) {
       query = query.gte('last_login', filters.date_from);
@@ -169,8 +168,8 @@ export const fetchUserReportsAlternative = async (
       customerQuery = customerQuery.or(`full_name.ilike.%${filters.search}%,email.ilike.%${filters.search}%`);
     }
 
-    if (filters.plan_type && ['free', 'premium', 'ltd'].includes(filters.plan_type.toLowerCase())) {
-      customerQuery = customerQuery.eq('plan', filters.plan_type.toLowerCase() as 'free' | 'premium' | 'ltd');
+    if (filters.plan_type) {
+      customerQuery = customerQuery.eq('plan', filters.plan_type.toLowerCase());
     }
 
     if (filters.status) {

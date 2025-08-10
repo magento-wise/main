@@ -46,10 +46,7 @@ export const useYouTubeMonitoring = () => {
           userId: user.id,
           userEmail: user.email,
           manual: true,
-          // Use preview mode to process all channels for the user
-          previewMode: true,
-          // Ensure we don't miss videos due to stale timestamps
-          forceLatest: true
+          previewMode: false
         }
       });
 

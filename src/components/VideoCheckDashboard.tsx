@@ -7,7 +7,7 @@ import { useYouTubeMonitoring } from '@/hooks/admin/useYouTubeMonitoring';
 import CheckNewVideosButton from './admin/CheckNewVideosButton';
 
 const VideoCheckDashboard = () => {
-  const [channels, setChannels] = useState<any[]>([]);
+  const [channels, setChannels] = useState([]);
   const [loading, setLoading] = useState(true);
   const { runMonitoring, isRunning, lastResult } = useYouTubeMonitoring();
 
@@ -32,6 +32,7 @@ const VideoCheckDashboard = () => {
         .from('youtube_channels')
         .select('*')
         .eq('user_id', customer.user_id)
+        .eq('status', 'pending')
         .order('last_checked_at', { ascending: false });
 
       setChannels(youtubeChannels || []);

@@ -121,7 +121,7 @@ export const AdminAccessFixer: React.FC = () => {
 
       const { error: privilegesError } = await supabase
         .from('user_privileges')
-        .upsert(privilegeRecords as any[], { 
+        .upsert(privilegeRecords, { 
           onConflict: 'user_id,privilege',
           ignoreDuplicates: false 
         });
@@ -135,7 +135,7 @@ export const AdminAccessFixer: React.FC = () => {
       const { error: customerError } = await supabase
         .from('customers')
         .update({
-          plan: 'premium' as 'free' | 'premium' | 'ltd',
+          plan: 'unlimited',
           automation_status: 'active',
           updated_at: new Date().toISOString()
         })

@@ -678,7 +678,7 @@ const DevDebugDashboard = () => {
                           </div>
                           <div className="text-sm text-gray-300 space-y-1">
                             <div>📅 Created: {new Date(article.created_at).toLocaleString()}</div>
-                            <div>👤 Customer: {article.user_id?.slice(0, 8) || 'Unknown'}...</div>
+                            <div>👤 Customer: {article.user_id.slice(0, 8)}...</div>
                             <div>📊 Status: {article.status}</div>
                           </div>
                           

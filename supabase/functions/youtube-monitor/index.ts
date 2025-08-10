@@ -575,7 +575,6 @@ serve(async (req) => {
       }
     }
 
-<<<<<<< HEAD
     // Simple test response
     if (body.test) {
       console.log('🧪 Test mode - returning simple response')
@@ -815,25 +814,6 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
       .rpc('get_active_channels_excluding_removed', {
         p_user_id: userId
       })
-=======
-    // Get user's customer record first
-    const { data: customer, error: customerError } = await supabase
-      .from('customers')
-      .select('id, user_id')
-      .eq('user_id', userId)
-      .single();
-
-    if (customerError || !customer) {
-      throw new Error(`Customer not found: ${customerError?.message || 'No customer record'}`);
-    }
-
-    // Get user's active YouTube channels using provided userId
-    const { data: channels, error: channelsError } = await supabase
-      .from('youtube_channels')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('active_status', true);
->>>>>>> 0739dbf7 (DEVELOPER TOOLS 08/09/2025 11:47 PM - Channel Manager: Fix 'No new video' detection and YouTube proxy - Cursor)
 
     if (channelsError) {
       console.error('❌ Error fetching channels:', channelsError)
@@ -844,7 +824,6 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
     return new Response(
       JSON.stringify({
         success: true,
-<<<<<<< HEAD
         message: 'No active channels found for customer',
         channelsProcessed: 0,
         previewsCreated: 0,
@@ -852,152 +831,6 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
-=======
-        message: 'No active channels found',
-        previewsCreated: 0
-      }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    // Get user's brand strategy (we already have customer data)
-    const { data: customerStrategy } = await supabase
-      .from('customers')
-      .select('strategy_settings')
-      .eq('id', customer.id)
-      .single();
-
-    const userStrategy = customerStrategy?.strategy_settings || null;
-    console.log(`🎯 User strategy loaded: ${userStrategy ? 'Available' : 'Not available'}`);
-
-    let totalPreviewsCreated = 0;
-
-    // Process each channel
-    for (const channel of channels) {
-      try {
-        console.log(`📺 Processing channel: ${channel.channel_name} (${channel.channel_id})`);
-        
-        // Fetch recent videos from this channel
-        const videos = await fetchChannelVideos(channel.channel_id, youtubeApiKey);
-        
-        let processedForChannel = 0;
-        let lastProcessedVideoId: string | null = null;
-
-        for (const video of videos) {
-          try {
-            const videoId = video.id.videoId;
-            
-            // Check if this video has already been processed
-            const alreadyProcessed = await checkIfVideoProcessed(videoId, userId);
-            if (alreadyProcessed) {
-              console.log(`⏭️ Skipping already processed video: ${video.snippet.title}`);
-              continue;
-            }
-
-            console.log(`📝 Processing new video: ${video.snippet.title}`);
-            
-            // Extract transcript
-            const transcript = await getVideoTranscript(videoId);
-            
-    // Generate article preview using AI
-    const preview = await generateArticlePreview(video, transcript, userStrategy, openaiApiKey);
-    
-    // Record AI service usage for article preview generation
-    const { error: usageError } = await supabase
-      .from('ai_service_usage')
-      .insert({
-        user_id: userId,
-        service_name: 'GPT-4',
-        usage_type: 'article_preview_generation',
-        content_type: 'article_preview',
-        content_id: videoId,
-        tokens_consumed: 800, // Estimated tokens for preview generation
-        cost_usd: 0.024, // ~800 tokens * $0.03/1K tokens
-        metadata: {
-          video_id: videoId,
-          video_title: video.snippet.title,
-          channel_name: channel.channel_name,
-          preview_title: preview.title,
-          model_used: 'gpt-4.1-2025-04-14'
-        }
-      });
-
-    if (usageError) {
-      console.error(`❌ Error recording AI usage for video ${videoId}:`, usageError);
-    } else {
-      console.log(`📊 Recorded AI usage for preview generation: ${preview.title}`);
-    }
-    
-    // Store in article_previews table with proper security
-            const { error: insertError } = await supabase
-              .from('article_previews')
-              .insert({
-                user_id: userId, // This will be validated by RLS policy
-                video_id: videoId,
-                video_title: video.snippet.title,
-                video_url: `https://www.youtube.com/watch?v=${videoId}`,
-                channel_name: channel.channel_name,
-                suggested_title: preview.title,
-                summary: preview.summary,
-                strategic_value: `Strategic content from ${channel.channel_name}`,
-                strategic_fit: 'AI Generated',
-                status: 'pending'
-              });
-
-            if (insertError) {
-              console.error(`❌ Error inserting preview for video ${videoId}:`, insertError);
-            } else {
-              console.log(`✅ Created preview for: ${preview.title}`);
-              totalPreviewsCreated++;
-              processedForChannel++;
-              lastProcessedVideoId = videoId;
-            }
-            
-          } catch (videoError) {
-            console.error(`❌ Error processing video ${video.id.videoId}:`, videoError);
-            continue; // Continue with next video
-          }
-        }
-
-        // Update channel last checked time and last processed video
-        await supabase
-          .from('youtube_channels')
-          .update({
-            last_checked_at: new Date().toISOString(),
-            last_video_processed: lastProcessedVideoId,
-          })
-          .eq('id', channel.id);
-        
-      } catch (channelError) {
-        console.error(`❌ Error processing channel ${channel.channel_name}:`, channelError);
-        continue; // Continue with next channel
-      }
-    }
-
-    console.log(`✅ Article preview generation complete. Created ${totalPreviewsCreated} previews.`);
-
-    return new Response(JSON.stringify({
-      success: true,
-      message: `Generated ${totalPreviewsCreated} article previews`,
-      previewsCreated: totalPreviewsCreated,
-      channelsProcessed: channels.length,
-      timestamp: new Date().toISOString()
-    }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-
-  } catch (error: any) {
-    console.error('❌ YouTube monitor error:', error);
-    
-    return new Response(JSON.stringify({ 
-      error: error.message,
-      success: false,
-      stack: error.stack
-    }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
->>>>>>> 0739dbf7 (DEVELOPER TOOLS 08/09/2025 11:47 PM - Channel Manager: Fix 'No new video' detection and YouTube proxy - Cursor)
   }
 
   console.log(`📺 Found ${channels.length} active channels for processing`)

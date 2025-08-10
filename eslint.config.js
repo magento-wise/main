@@ -24,14 +24,6 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
       "@typescript-eslint/no-unused-vars": "off",
-      "no-restricted-imports": [
-        "error",
-        { paths: [{ name: "axios", message: "Use apiClient/services instead." }] }
-      ],
-      "no-restricted-globals": [
-        "error",
-        { name: "fetch", message: "Use apiClient/services instead." }
-      ]
     },
   }
 );

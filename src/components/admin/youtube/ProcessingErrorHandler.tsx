@@ -58,9 +58,8 @@ const ProcessingErrorHandler: React.FC<ProcessingErrorHandlerProps> = ({
       const threeMonthsAgo = new Date();
       threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
       
-      // Use content_queue instead of processing_queue
       const { data: failedJobs, error } = await supabase
-        .from('content_queue')
+        .from('processing_queue')
         .select('*')
         .eq('status', 'failed')
         .gte('created_at', threeMonthsAgo.toISOString())
@@ -73,23 +72,22 @@ const ProcessingErrorHandler: React.FC<ProcessingErrorHandlerProps> = ({
       }
 
       // Transform to ProcessingError format
-      const processedJobs = (failedJobs || []).map((job: any) => ({
+      const processingErrors: ProcessingError[] = (failedJobs || []).map(job => ({
         id: job.id,
         error_type: 'processing_failure',
-        error_message: job.last_error || 'Unknown error',
-        processing_step: job.status || 'failed',
+        error_message: job.error_message || 'Unknown error',
+        processing_step: job.processing_step || 'unknown',
         created_at: job.created_at,
-        retry_count: job.retry_count || 0,
-        max_retries: 3,
-        call_id: job.id,
-        video_id: job.video_id,
-        channel_id: job.channel_id
+        retry_count: job.attempts || 0,
+        max_retries: job.max_attempts || 3,
+        call_id: job.call_id,
+        video_id: job.metadata?.video_id,
+        channel_id: job.metadata?.channel_id
       }));
 
-      setErrors(processedJobs);
+      setErrors(processingErrors);
     } catch (error) {
       console.error('Error fetching processing errors:', error);
-      setErrors([]);
     } finally {
       setIsLoading(false);
     }
@@ -98,30 +96,39 @@ const ProcessingErrorHandler: React.FC<ProcessingErrorHandlerProps> = ({
   // Check system status
   const checkSystemStatus = async () => {
     try {
-      // Temporarily disable API quota check due to table issues
-      // const { data: apiKeys } = await supabase
-      //   .from('youtube_api_keys')
-      //   .select('daily_quota_used, daily_quota_limit')
-      //   .eq('is_active', true);
+      // Check YouTube API quota
+      const { data: apiKeys } = await supabase
+        .from('youtube_api_keys')
+        .select('daily_quota_used, daily_quota_limit')
+        .eq('is_active', true);
 
-      const totalQuotaUsed = 0;
-      const totalQuotaLimit = 1;
-      const quotaPercentage = 0;
+      const totalQuotaUsed = apiKeys?.reduce((sum, key) => sum + (key.daily_quota_used || 0), 0) || 0;
+      const totalQuotaLimit = apiKeys?.reduce((sum, key) => sum + (key.daily_quota_limit || 10000), 0) || 1;
+      const quotaPercentage = (totalQuotaUsed / totalQuotaLimit) * 100;
+
+      // Check OpenAI API status (simplified)
+      const { data: openaiKeys } = await supabase
+        .from('user_api_keys')
+        .select('is_active')
+        .eq('api_provider', 'openai')
+        .eq('is_active', true);
+
+      // Check last processing attempt
+      const { data: lastJob } = await supabase
+        .from('processing_queue')
+        .select('created_at')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
 
       setSystemStatus({
         youtubeApiQuota: quotaPercentage,
-        openaiApiStatus: 'available',
+        openaiApiStatus: openaiKeys && openaiKeys.length > 0 ? 'available' : 'unavailable',
         databaseConnection: 'connected',
-        lastProcessingAttempt: new Date().toISOString()
+        lastProcessingAttempt: lastJob?.created_at || null
       });
     } catch (error) {
       console.error('Error checking system status:', error);
-      setSystemStatus({
-        youtubeApiQuota: 0,
-        openaiApiStatus: 'unknown',
-        databaseConnection: 'unknown',
-        lastProcessingAttempt: null
-      });
     }
   };
 
@@ -130,11 +137,11 @@ const ProcessingErrorHandler: React.FC<ProcessingErrorHandlerProps> = ({
     try {
       // Update job status to retry
       const { error } = await supabase
-        .from('content_queue')
+        .from('processing_queue')
         .update({ 
           status: 'pending',
-          retry_count: 0,
-          last_error: null
+          attempts: 0,
+          error_message: null
         })
         .eq('id', errorId);
 
@@ -355,4 +362,4 @@ const ProcessingErrorHandler: React.FC<ProcessingErrorHandlerProps> = ({
   );
 };
 
-export default ProcessingErrorHandler;
+export default ProcessingErrorHandler; 

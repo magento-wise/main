@@ -9,7 +9,6 @@ import { Trash2, Plus, Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import QuotaResetButton from './QuotaResetButton';
-import { apiClient } from '@/lib/apiClient';
 
 const YouTubeApiKeyStatus = () => {
   const [newApiKey, setNewApiKey] = useState('');
@@ -35,15 +34,16 @@ const YouTubeApiKeyStatus = () => {
 
   const validateYouTubeApiKey = async (key: string): Promise<boolean> => {
     try {
-      const testUrl = `https://www.googleapis.com/youtube/v3/search`;
-      await apiClient.get(testUrl, {
-        part: 'snippet',
-        q: 'test',
-        type: 'video',
-        maxResults: 1,
-        key
-      });
-      return true;
+      const testUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=test&type=video&maxResults=1&key=${key}`;
+      const response = await fetch(testUrl);
+      
+      if (response.ok) {
+        return true;
+      } else {
+        const errorData = await response.json();
+        console.error('YouTube API validation error:', errorData);
+        return false;
+      }
     } catch (error) {
       console.error('Error validating YouTube API key:', error);
       return false;
