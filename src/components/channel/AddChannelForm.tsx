@@ -287,6 +287,16 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
     setProcessHistoricalData(false);
   };
 
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      // Only reset state when closing
+      handleCloseModal();
+    } else {
+      // When opening, just set the modal open
+      setIsModalOpen(true);
+    }
+  };
+
   // Create the form content that can be reused in both inline and modal versions
   const formContent = (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -407,7 +417,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
   if (hasExistingChannels) {
     return (
       <div className="animate-fade-in">
-        <Dialog open={isModalOpen} onOpenChange={handleCloseModal}>
+        <Dialog open={isModalOpen} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
             <Button 
               className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 text-white text-lg font-medium px-8 py-4 h-14 w-full md:w-auto hover-scale"
