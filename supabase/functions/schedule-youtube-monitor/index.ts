@@ -20,16 +20,16 @@ serve(async (req) => {
     
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const { scheduled = false, trigger = 'manual' } = await req.json()
-    console.log('Request body parsed:', { scheduled, trigger })
+    const { scheduled = false, trigger = 'manual', user_id = null } = await req.json()
+    console.log('Request body parsed:', { scheduled, trigger, user_id })
 
     console.log(`YouTube Monitor Scheduler triggered`)
     console.log(`Trigger: ${trigger}`)
     console.log(`Scheduled: ${scheduled}`)
+    console.log(`User ID: ${user_id || 'All users'}`)
 
-    // Get all active channels that need monitoring
-    console.log('About to query youtube_channels table')
-    const { data: activeChannels, error: channelsError } = await supabase
+    // Build query based on whether this is user-specific or general monitoring
+    let channelsQuery = supabase
       .from('youtube_channels')
       .select(`
         id,
@@ -42,6 +42,16 @@ serve(async (req) => {
         next_retry_at
       `)
       .eq('active_status', true)
+
+    // If user_id is provided, only monitor that user's channels
+    if (user_id) {
+      console.log(`Monitoring channels for specific user: ${user_id}`)
+      channelsQuery = channelsQuery.eq('user_id', user_id)
+    } else {
+      console.log('Monitoring all active channels (general monitoring)')
+    }
+
+    const { data: activeChannels, error: channelsError } = await channelsQuery
 
     console.log('Query completed. Data:', activeChannels)
     console.log('Query error:', channelsError)
