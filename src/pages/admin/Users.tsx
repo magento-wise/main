@@ -209,14 +209,36 @@ const Users = () => {
         if (!plan) throw new Error('Plan not found');
       }
 
-      console.log('Updating user plan:', { userId, planId, planName: plan.name || plan.plan });
+      console.log('Updating user plan:', { userId, planId, planName: (plan as any).name || (plan as any).plan });
+
+      // Map plan name to valid enum values: 'free' | 'premium' | 'ltd'
+      const planNameLower = ((plan as any).name || (plan as any).plan || '').toString().toLowerCase();
+      let enumPlan: 'free' | 'premium' | 'ltd' = 'free';
+      if (planNameLower.includes('unlimited') || planNameLower === 'ltd') {
+        enumPlan = 'ltd';
+      } else if (
+        planNameLower.includes('premium') ||
+        planNameLower.includes('pro') ||
+        planNameLower.includes('professional') ||
+        planNameLower.includes('agency') ||
+        planNameLower.includes('enterprise') ||
+        (typeof (plan as any).price_usd === 'number' && (plan as any).price_usd > 0)
+      ) {
+        enumPlan = 'premium';
+      } else {
+        enumPlan = 'free';
+      }
+
+      // Build update payload safely: only set plan_id if it's a real billing plan record
+      const updatePayload: any = { plan: enumPlan };
+      const isBillingPlanRecord = (plan as any)?.id && (plan as any)?.max_channels !== undefined;
+      if (isBillingPlanRecord) {
+        updatePayload.plan_id = planId;
+      }
 
       const { error } = await supabase
         .from('customers')
-        .update({
-          plan_id: planId,
-          plan: plan.name?.toLowerCase() || plan.plan
-        })
+        .update(updatePayload)
         .eq('user_id', userId); // Use user_id for updates
 
       if (error) {

@@ -40,7 +40,6 @@ import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 import { PublishingTest } from '@/components/admin/queue/PublishingTest';
 import { SimplePublishTest } from '@/components/SimplePublishTest';
 import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
-import AuthDebugger from '@/components/debug/AuthDebugger';
 import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
 import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
@@ -639,9 +638,6 @@ const Dashboard = () => {
 
         {/* New Suggestions Diagnostic */}
         <NewSuggestionsDiagnostic />
-
-        {/* Authentication Debugger */}
-        <AuthDebugger />
 
         {/* YouTube API Key Manager */}
         <YouTubeKeyManager />

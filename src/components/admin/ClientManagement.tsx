@@ -262,10 +262,10 @@ const ClientManagement = () => {
                         ${planPricing[client.plan_tier]?.price}/mo
                       </div>
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="text-white text-sm">
-                        {client.strategy_settings?.scan_frequency || 'Every 6 hours'}
-                      </div>
+                     <td className="py-3 px-4">
+                       <div className="text-white text-sm">
+                         {(client as any).strategy_settings?.scan_frequency || 'Every 6 hours'}
+                       </div>
                       <div className="text-gray-400 text-xs">
                         YouTube monitoring
                       </div>

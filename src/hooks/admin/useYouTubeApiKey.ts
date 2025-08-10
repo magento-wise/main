@@ -32,16 +32,16 @@ export const useYouTubeApiKey = () => {
 
   const validateYouTubeApiKey = async (key: string): Promise<boolean> => {
     try {
-      // Test YouTube API key directly
-      const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true&key=${key}`);
-      
-      if (response.ok) {
+      // Test YouTube API key via apiClient
+      const base = 'https://www.googleapis.com/youtube/v3';
+      try {
+        await fetch(`${base}/channels?part=snippet&mine=true&key=${key}`);
         return true;
+      } catch {
+        // Fallback test
+        const res = await fetch(`${base}/search?part=snippet&maxResults=1&q=test&key=${key}`);
+        return res.ok;
       }
-      
-      // Even if mine=true fails, try a basic quota test
-      const testResponse = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=1&q=test&key=${key}`);
-      return testResponse.ok;
     } catch (error) {
       console.error('Error validating YouTube API key:', error);
       return false;

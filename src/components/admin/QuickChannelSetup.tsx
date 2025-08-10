@@ -60,6 +60,7 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onCha
       const { data, error } = await supabase
         .from('youtube_channels')
         .insert({
+          customer_id: customerId,
           user_id: customerId,
           channel_url: channelUrl.trim(),
           channel_id: channelId,
@@ -68,6 +69,8 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onCha
           subscriber_count: 0,
           articles_generated: 0,
           monitoring_enabled: true,
+          // Ensure first run fetches recent videos by not filtering by time
+          last_checked_at: null,
           min_views_threshold: 1000,
           processing_priority: 3
         })

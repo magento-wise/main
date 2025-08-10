@@ -26,7 +26,7 @@ const ArticleBannerManager: React.FC<ArticleBannerManagerProps> = ({
   articleExcerpt,
   openaiApiKey
 }) => {
-  const { bannerSettings } = useBannerSettings();
+  const bannerSettings = (useBannerSettings() as any)?.bannerSettings || {};
   const { getArticleBanner, hasArticleBanner } = useArticleBanners();
   const [banner, setBanner] = useState<any>(null);
   const [isGenerating, setIsGenerating] = useState(false);
