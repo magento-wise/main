@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Youtube, Plus, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 interface QuickChannelSetupProps {
   customerId: string;
@@ -14,6 +15,7 @@ interface QuickChannelSetupProps {
 }
 
 const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onChannelAdded }) => {
+  const { user } = useAuth();
   const [channelUrl, setChannelUrl] = useState('');
   const [isAdding, setIsAdding] = useState(false);
 
@@ -60,8 +62,7 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onCha
       const { data, error } = await supabase
         .from('youtube_channels')
         .insert({
-          customer_id: customerId,
-          user_id: customerId,
+          user_id: user?.id,
           channel_url: channelUrl.trim(),
           channel_id: channelId,
           channel_name: channelName,
