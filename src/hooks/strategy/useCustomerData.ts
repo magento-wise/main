@@ -42,9 +42,41 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         } as Customer;
       }
 
-      // If we have multiple customers, this is a data integrity issue - let's handle it
+      // If no customer exists, try to create one using the Edge Function
+      if (!existingCustomer || existingCustomer.length === 0) {
+        console.log('No customer found, attempting to create one...');
+        
+        try {
+          const { data: createResult, error: createError } = await supabase.functions.invoke('create-customer-if-missing');
+          
+          if (createError) {
+            console.error('Error creating customer via Edge Function:', createError);
+            throw new Error(`Failed to create customer: ${createError.message}`);
+          }
+          
+          if (createResult && createResult.success && createResult.customer) {
+            console.log('Customer created successfully:', createResult.customer.id);
+            return {
+              ...createResult.customer,
+              publishing_mode: (createResult.customer.publishing_mode as 'automatic' | 'manual') || 'manual',
+              automation_status: (createResult.customer.automation_status as 'active' | 'inactive' | 'setup') || 'active',
+              audience_challenges: createResult.customer.audience_challenges || [],
+              audience_aspirations: createResult.customer.audience_aspirations || '',
+              website_analysis_data: createResult.customer.website_analysis_data || {},
+              strategy_settings: createResult.customer.strategy_settings || defaultSettings
+            } as Customer;
+          } else {
+            throw new Error('Failed to create customer record');
+          }
+        } catch (createError) {
+          console.error('Error in customer creation process:', createError);
+          throw new Error(`Customer creation failed: ${createError instanceof Error ? createError.message : 'Unknown error'}`);
+        }
+      }
+
+      // If we have multiple customers (shouldn't happen), use the first one
       if (existingCustomer && existingCustomer.length > 1) {
-        console.warn('Multiple customers found for user, using the first one:', existingCustomer.length);
+        console.warn('Multiple customers found, using the first one:', existingCustomer[0].id);
         const customer = existingCustomer[0];
         return {
           ...customer,
@@ -57,86 +89,10 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         } as Customer;
       }
 
-      // If no customer exists, create a new one
-      console.log('No customer found, creating new customer for user:', user.id, user.email);
-      const newCustomerData = {
-        user_id: user.id,
-        email: user.email || '',
-        full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
-        publishing_mode: 'manual' as const,
-        automation_status: 'active' as const,
-        audience_challenges: [],
-        audience_aspirations: '',
-        website_analysis_data: {},
-        strategy_settings: defaultSettings as any
-      };
-
-      console.log('Attempting to create customer with data:', newCustomerData);
-
-      const { data: newCustomer, error: createError } = await supabase
-        .from('customers')
-        .insert(newCustomerData)
-        .select()
-        .single();
-
-      if (createError) {
-        console.error('Customer creation error:', createError);
-        // If it's a duplicate key error, try to fetch the customer again
-        if (createError.code === '23505') {
-          console.log('Customer already exists (duplicate), attempting to fetch again...');
-          const { data: retryCustomer, error: retryError } = await supabase
-            .from('customers')
-            .select('*')
-            .eq('user_id', user.id)
-            .single();
-          
-          if (retryError) {
-            console.error('Retry fetch error:', retryError);
-            throw new Error(`Failed to fetch customer after duplicate error: ${retryError.message}`);
-          }
-          
-          if (retryCustomer) {
-            console.log('Successfully fetched customer on retry:', retryCustomer.id);
-            return {
-              ...retryCustomer,
-              publishing_mode: (retryCustomer.publishing_mode as 'automatic' | 'manual') || 'manual',
-              automation_status: (retryCustomer.automation_status as 'active' | 'inactive' | 'setup') || 'active',
-              audience_challenges: retryCustomer.audience_challenges || [],
-              audience_aspirations: retryCustomer.audience_aspirations || '',
-              website_analysis_data: retryCustomer.website_analysis_data || {},
-              strategy_settings: retryCustomer.strategy_settings || defaultSettings
-            } as Customer;
-          }
-        }
-        throw new Error(`Failed to create customer: ${createError.message}`);
-      }
-
-      if (!newCustomer) {
-        throw new Error('Failed to create customer - no data returned');
-      }
-
-      console.log('Successfully created customer:', newCustomer.id);
-      return {
-        ...newCustomer,
-        publishing_mode: 'manual',
-        automation_status: 'active',
-        audience_challenges: [],
-        audience_aspirations: '',
-        website_analysis_data: {},
-        strategy_settings: defaultSettings
-      } as Customer;
+      throw new Error('No customer record found and could not create one');
     },
-    enabled: !!user?.id && !authLoading,
-    retry: (failureCount, error) => {
-      console.log('Query retry attempt:', failureCount, 'Error:', error.message);
-      // Don't retry auth errors
-      if (error.message.includes('not authenticated')) {
-        return false;
-      }
-      return failureCount < 3;
-    },
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes
+    enabled: !!user && !authLoading,
+    retry: 3,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
 };

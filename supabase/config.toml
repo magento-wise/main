@@ -119,3 +119,6 @@ verify_jwt = false
 
 [functions.test-owner-access]
 verify_jwt = false
+
+[functions.create-customer-if-missing]
+verify_jwt = false
