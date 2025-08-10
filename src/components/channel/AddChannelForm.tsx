@@ -173,14 +173,16 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         throw new Error('Failed to check existing channels');
       }
 
-      // Get user's channel limit from their plan
-      const { data: userPlan } = await supabase
-        .from('customers')
-        .select('strategy_settings')
-        .eq('user_id', customerId)
-        .single();
+      // Get user's channel limit from their billing plan using the proper system
+      const { data: userLimits, error: limitsError } = await supabase
+        .rpc('get_user_effective_limits', { p_user_id: customerId });
 
-      const channelLimit = userPlan?.strategy_settings?.youtube_channels_limit || 5;
+      if (limitsError) {
+        console.error('Error fetching user limits:', limitsError);
+        throw new Error('Failed to check user plan limits');
+      }
+
+      const channelLimit = userLimits?.[0]?.max_channels || 5;
 
       if (userChannels && userChannels.length >= channelLimit) {
         throw new Error(`You have reached your limit of ${channelLimit} YouTube channels. Please remove a channel before adding a new one.`);

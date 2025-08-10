@@ -79,14 +79,22 @@ const UsageDashboardWidget = () => {
       const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
       const daysRemaining = Math.max(0, Math.ceil((periodEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
 
+      // Get user's effective limits from billing plan system
+      const { data: userLimits, error: limitsError } = await supabase
+        .rpc('get_user_effective_limits', { p_user_id: user?.id });
+
+      if (limitsError) {
+        console.error('Error fetching user limits:', limitsError);
+      }
+
       // Calculate usage statistics
       const articlesUsed = articlesCount || 0;
-      const articlesLimit = 10; // Default limit since articles_per_month doesn't exist
+      const articlesLimit = userLimits?.[0]?.max_articles_per_month || 10;
       const articlesRemaining = Math.max(0, articlesLimit - articlesUsed);
       const articlesPercentage = articlesLimit > 0 ? (articlesUsed / articlesLimit) * 100 : 0;
 
       const channelsUsed = channelsCount || 0;
-      const channelsLimit = 2; // Default limit since youtube_channels_limit doesn't exist
+      const channelsLimit = userLimits?.[0]?.max_channels || 2;
       const channelsRemaining = Math.max(0, channelsLimit - channelsUsed);
       const channelsPercentage = channelsLimit > 0 ? (channelsUsed / channelsLimit) * 100 : 0;
 
