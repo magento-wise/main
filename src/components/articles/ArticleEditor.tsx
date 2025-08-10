@@ -134,7 +134,6 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
             content: formData.content,
             excerpt: formData.excerpt,
             status: formData.status,
-            
             workflow_stage: 'draft'
           })
           .select()

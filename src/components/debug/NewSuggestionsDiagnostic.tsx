@@ -177,13 +177,11 @@ export const NewSuggestionsDiagnostic = () => {
     try {
       console.log('🚀 Triggering YouTube monitoring...');
       
-      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+      const { data, error } = await supabase.functions.invoke('simple-youtube-monitor', {
         body: {
           customerId: diagnosticData.customer.id,
           userId: diagnosticData.user.id,
-          previewMode: true,
-          manual: true,
-          forceLatest: true
+          test: true
         }
       });
 
