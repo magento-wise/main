@@ -1460,6 +1460,32 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                   {totalInfos > 0 && <div>• {totalInfos} informational messages</div>}
                   <div className="text-yellow-400 font-medium mt-1">⚠️ These issues need to be addressed</div>
                 </div>
+                
+                {/* Detailed Error List */}
+                <div className="mt-3 space-y-2">
+                  <div className="text-yellow-400 font-semibold text-sm">📋 DETAILED ERROR BREAKDOWN:</div>
+                  {relationshipErrors.map((error, idx) => (
+                    <div key={idx} className="text-xs p-2 bg-yellow-500/5 border border-yellow-500/20 rounded">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className={`px-2 py-1 rounded text-xs font-bold ${
+                          error.severity === 'error' ? 'bg-red-500/20 text-red-400' : 
+                          error.severity === 'warning' ? 'bg-yellow-500/20 text-yellow-400' : 
+                          'bg-blue-500/20 text-blue-400'
+                        }`}>
+                          {error.severity.toUpperCase()}
+                        </span>
+                        <span className="text-yellow-300 font-semibold">{error.type.toUpperCase()}</span>
+                      </div>
+                      <div className="text-yellow-200 font-semibold mb-1">{error.description}</div>
+                      <div className="grid grid-cols-2 gap-2 text-yellow-300">
+                        <div><span className="font-medium">Table:</span> {error.table}</div>
+                        <div><span className="font-medium">Field:</span> {error.field}</div>
+                        <div><span className="font-medium">Value:</span> {error.value}</div>
+                        {error.expected_value && <div><span className="font-medium">Expected:</span> {error.expected_value}</div>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             );
           }
@@ -1871,7 +1897,17 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                 <AlertTriangle className="w-3 h-3 inline-block mr-1" />
                                 <div className="font-bold">RELATIONSHIP ERRORS:</div>
                                 {article.relationship_errors.map((error, idx) => (
-                                  <div key={idx} className="text-orange-300">• {error.description}</div>
+                                  <div key={idx} className="text-orange-300 mb-1 p-1 bg-orange-500/10 rounded border border-orange-500/20">
+                                    <div className="font-semibold">• {error.description}</div>
+                                    <div className="text-orange-200 text-xs">
+                                      <div>Type: {error.type}</div>
+                                      <div>Table: {error.table}</div>
+                                      <div>Field: {error.field}</div>
+                                      <div>Value: {error.value}</div>
+                                      {error.expected_value && <div>Expected: {error.expected_value}</div>}
+                                      <div>Severity: <span className={`font-bold ${error.severity === 'error' ? 'text-red-400' : error.severity === 'warning' ? 'text-yellow-400' : 'text-blue-400'}`}>{error.severity.toUpperCase()}</span></div>
+                                    </div>
+                                  </div>
                                 ))}
                               </div>
                             )}
