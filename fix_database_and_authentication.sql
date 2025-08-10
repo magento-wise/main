@@ -93,7 +93,15 @@ CREATE TABLE IF NOT EXISTS articles (
 );
 
 -- 5. Add unique constraint on customers.user_id
-ALTER TABLE customers ADD CONSTRAINT IF NOT EXISTS customers_user_id_unique UNIQUE (user_id);
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint 
+        WHERE conname = 'customers_user_id_unique'
+    ) THEN
+        ALTER TABLE customers ADD CONSTRAINT customers_user_id_unique UNIQUE (user_id);
+    END IF;
+END $$;
 
 -- 6. Create basic indexes
 CREATE INDEX IF NOT EXISTS idx_customers_user_id ON customers(user_id);
