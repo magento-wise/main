@@ -151,7 +151,7 @@ const ChannelCard = ({
     loadProcessedVideosCount();
     loadUserPreferences();
     loadProcessingHistory();
-    refreshChannelData(); // Refresh channel data to get current video count
+            // Individual refresh removed - use Sync Channels button instead
     estimateVideoCount(); // Add video count estimation
   }, [channel.id, user?.id]);
 
@@ -172,87 +172,7 @@ const ChannelCard = ({
     }
   }, [user?.id, channel.channel_id]);
 
-  const refreshChannelData = async () => {
-    if (!channel.channel_id) return;
-    
-    try {
-      console.log('Refreshing channel data for:', channel.channel_id);
-      
-      // Show loading state
-      toast({
-        title: "Refreshing Channel Data",
-        description: `Updating ${channel.channel_name} from YouTube...`,
-      });
-      
-      // Call the extract-youtube-channel function to get current data
-      const { data, error } = await supabase.functions.invoke('extract-youtube-channel', {
-        body: {
-          channelUrl: channel.channel_url
-        }
-      });
-
-      if (error) {
-        console.error('Error refreshing channel data:', error);
-        toast({
-          title: "Refresh Failed",
-          description: error.message || "Failed to refresh channel data",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      if (data && data.success && data.data) {
-        console.log('Updated channel data:', data.data);
-        
-        // Update the channel data in the database
-        const { error: updateError } = await supabase
-          .from('youtube_channels')
-          .update({
-            channel_title: data.data.channelTitle,
-            subscriber_count: data.data.subscriberCount,
-            video_count: data.data.videoCount,
-            avatar_url: data.data.avatarUrl,
-            avatar_extracted_at: data.data.extractedAt
-          })
-          .eq('id', channel.id);
-
-        if (updateError) {
-          console.error('Error updating channel in database:', updateError);
-          toast({
-            title: "Update Failed",
-            description: "Channel data refreshed but failed to save to database",
-            variant: "destructive"
-          });
-          return;
-        }
-
-        // Show success message
-        toast({
-          title: "Channel Refreshed",
-          description: `Updated ${channel.channel_name} with latest data from YouTube`,
-        });
-
-        // Trigger a re-render by calling the parent's refresh function
-        if (onChannelsUpdated) {
-          onChannelsUpdated();
-        }
-      } else {
-        console.error('Invalid response from extract-youtube-channel:', data);
-        toast({
-          title: "Refresh Failed",
-          description: "Invalid response from YouTube API",
-          variant: "destructive"
-        });
-      }
-    } catch (error: any) {
-      console.error('Error refreshing channel data:', error);
-      toast({
-        title: "Refresh Failed",
-        description: error.message || "Failed to refresh channel data",
-        variant: "destructive"
-      });
-    }
-  };
+  // Individual refresh functionality removed - use Sync Channels button instead
 
   const getRecentVideoCount = async (days: number) => {
     if (!channel.channel_id) return 0;
@@ -1836,9 +1756,7 @@ const ChannelCard = ({
               <ExternalLink className="w-4 h-4 mr-2" />
               Visit
             </Button>
-            <Button onClick={refreshChannelData} variant="outline" size="sm" className="bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20 w-10 h-8 p-0" title="Refresh channel data from YouTube">
-              <RefreshCw className="w-4 h-4" />
-            </Button>
+            {/* Individual refresh button removed - use Sync Channels button instead */}
             <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 w-10 h-8 p-0" title="Remove Channel">
               <Trash2 className="w-4 h-4" />
             </Button>
