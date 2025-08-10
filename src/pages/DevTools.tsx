@@ -20,7 +20,6 @@ import { SupabaseStatus } from '@/components/dev-tools/SupabaseStatus';
 import { ManualArticleGenerator } from '@/components/dev-tools/ManualArticleGenerator';
 import { YouTubeApiKeyDiagnostic } from '@/components/debug/YouTubeApiKeyDiagnostic';
 import { AccessDiagnostic } from '@/components/debug/AccessDiagnostic';
-import RLSToggle from '@/components/debug/RLSToggle';
 
 interface ConnectionResult {
   success: boolean;
@@ -239,22 +238,6 @@ const DevTools = () => {
 
           {/* NEW: Access Diagnostic */}
           <AccessDiagnostic />
-
-          {/* NEW: RLS Toggle System */}
-          <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center">
-                <Shield className="w-5 h-5 mr-2" />
-                RLS Toggle System
-              </CardTitle>
-              <CardDescription className="text-gray-300">
-                Toggle Row Level Security globally for testing and debugging
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RLSToggle />
-            </CardContent>
-          </Card>
 
           {/* WordPress Simple Connection Test */}
           <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">

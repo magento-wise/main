@@ -146,7 +146,7 @@ const ArticleList = ({
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center text-red-400">
-          <p>Error loading articles: {error.message || 'Unknown error'}</p>
+          <p>Error loading articles: {error}</p>
           <button 
             onClick={loadArticles}
             className="mt-4 px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
@@ -199,7 +199,7 @@ const ArticleList = ({
                   id: processingArticle.id,
                   title: processingArticle.title,
                   previewId: processingArticle.previewId,
-                  customerId: processingArticle.userId,
+                  customerId: processingArticle.customerId,
                   startedAt: processingArticle.timestamp
                 }}
                 onComplete={handleProcessingComplete}

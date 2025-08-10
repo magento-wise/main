@@ -283,7 +283,7 @@ const ArticleWritingWorkflow: React.FC<ArticleWritingWorkflowProps> = ({
               onSave={handleSaveArticle}
               onCancel={handleCancelEdit}
               mode={editingArticle ? 'edit' : 'create'}
-              userId={customerId}
+              customerId={customerId}
             />
           ) : (
             <Card className="bg-white/5 backdrop-blur-md border-white/10">

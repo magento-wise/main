@@ -8,13 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Palette, Settings, Save } from 'lucide-react';
-import { useBannerSettings } from '@/hooks/useBannerSettings';
-import { useAuth } from '@/hooks/useAuth';
+import { useBannerSettings, UserBannerSettings } from '@/hooks/useBannerSettings';
 
 const BannerSettingsManager: React.FC = () => {
-  const { user } = useAuth();
-  const { settings, isLoading, updateSettings } = useBannerSettings(user?.id || '');
-  const [localSettings, setLocalSettings] = useState(settings || {});
+  const { bannerSettings, loading, saveBannerSettings } = useBannerSettings();
+  const [localSettings, setLocalSettings] = useState<Partial<UserBannerSettings>>(bannerSettings || {});
   const [newKeyword, setNewKeyword] = useState('');
   const [newAvoidElement, setNewAvoidElement] = useState('');
 
@@ -32,16 +30,16 @@ const BannerSettingsManager: React.FC = () => {
   ];
 
   React.useEffect(() => {
-    if (settings) {
-      setLocalSettings(settings);
+    if (bannerSettings) {
+      setLocalSettings(bannerSettings);
     }
-  }, [settings]);
+  }, [bannerSettings]);
 
   const handleSave = async () => {
-    await updateSettings.mutateAsync(localSettings);
+    await saveBannerSettings(localSettings);
   };
 
-  const updateSetting = (key: string, value: any) => {
+  const updateSetting = (key: keyof UserBannerSettings, value: any) => {
     setLocalSettings(prev => ({ ...prev, [key]: value }));
   };
 
@@ -84,7 +82,7 @@ const BannerSettingsManager: React.FC = () => {
     }
   };
 
-  if (isLoading && !localSettings) {
+  if (loading && !localSettings) {
     return <div className="p-4">Loading banner settings...</div>;
   }
 

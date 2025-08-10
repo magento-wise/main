@@ -15,7 +15,7 @@ import {
   Clock, CheckCircle, AlertCircle, TrendingUp, Zap,
   Image as ImageIcon, Target, Shield, Globe
 } from 'lucide-react';
-import { useBannerSettings } from '@/hooks/useBannerSettings';
+import { useBannerSettings, UserBannerSettings } from '@/hooks/useBannerSettings';
 import { useBannerPreviewLimits } from '@/hooks/useBannerPreviewLimits';
 import { useBannerAnalytics } from '@/hooks/useBannerAnalytics';
 import { useBannerApiKeys } from '@/hooks/useBannerApiKeys';
@@ -23,7 +23,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
-interface ExtendedBannerSettings {
+interface ExtendedBannerSettings extends UserBannerSettings {
   banner_style?: string;
   complexity_level?: string;
   color_intensity?: string;
@@ -34,8 +34,6 @@ interface ExtendedBannerSettings {
   visual_elements?: string[];
   default_ai_service?: string;
   ai_service_settings?: any;
-  primary_brand_color?: string;
-  secondary_brand_color?: string;
 }
 
 interface AdvancedControls {
@@ -54,12 +52,12 @@ interface AdvancedControls {
 
 const ComprehensiveBannerSettingsManager: React.FC = () => {
   const { user } = useAuth();
-  const { settings, isLoading: settingsLoading, updateSettings } = useBannerSettings(user?.id || '');
+  const { bannerSettings, loading: settingsLoading, saveBannerSettings } = useBannerSettings();
   const { limits, loading: limitsLoading, incrementUsage, getTimeUntilReset } = useBannerPreviewLimits();
-  const { analytics, isLoading: analyticsLoading } = useBannerAnalytics(user?.id || '');
+  const { analytics, loading: analyticsLoading, recordBannerGeneration } = useBannerAnalytics();
   const { apiKeys, loading: apiKeysLoading, saveApiKey, testExistingApiKey, deleteApiKey, hasValidApiKey } = useBannerApiKeys();
   
-  const [localSettings, setLocalSettings] = useState<Partial<ExtendedBannerSettings>>(settings || {});
+  const [localSettings, setLocalSettings] = useState<Partial<ExtendedBannerSettings>>(bannerSettings || {});
   const [advancedControls, setAdvancedControls] = useState<AdvancedControls>({
     auto_generate: true,
     include_logo: true,
@@ -94,13 +92,13 @@ const ComprehensiveBannerSettingsManager: React.FC = () => {
   ];
 
   useEffect(() => {
-    if (settings) {
-      setLocalSettings(settings);
+    if (bannerSettings) {
+      setLocalSettings(bannerSettings);
     }
-  }, [settings]);
+  }, [bannerSettings]);
 
   const handleSave = async () => {
-    await updateSettings.mutateAsync(localSettings);
+    await saveBannerSettings(localSettings);
   };
 
   const updateSetting = (key: keyof ExtendedBannerSettings, value: any) => {
@@ -137,8 +135,8 @@ const ComprehensiveBannerSettingsManager: React.FC = () => {
       // For demo purposes, use a placeholder
       setPreviewBanner(`https://via.placeholder.com/800x400/6366f1/ffffff?text=${encodeURIComponent(testTitle)}`);
       
-      // Record analytics (placeholder - implement actual analytics recording)
-      console.log('Banner generation recorded:', {
+      // Record analytics
+      await recordBannerGeneration({
         article_title: testTitle,
         generation_type: 'preview' as 'preview' | 'production',
         quality_score: 4.2,
