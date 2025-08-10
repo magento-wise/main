@@ -416,16 +416,16 @@ Make the content valuable, engaging, and actionable for readers.`;
         // Create the full article in the articles table
         const { data: articleData, error: articleError } = await supabase
           .from('articles')
-          .insert({
-            user_id: userId,
-            title: title,
-            excerpt: excerpt,
-            content: articleContent,
-            status: 'pending',
-            // channel_name not supported in current schema
-            video_id: preview.video_id,
-            source_channel_id: null // We don't have this info from previews
-          })
+        .insert({
+          customer_id: userId,
+          title: title,
+          excerpt: excerpt,
+          content: articleContent,
+          status: 'pending',
+          // channel_name not supported in current schema
+          video_id: preview.video_id,
+          source_channel_id: null // We don't have this info from previews
+        })
           .select()
           .single();
 

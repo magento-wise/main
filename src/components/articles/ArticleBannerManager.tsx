@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +15,7 @@ interface ArticleBannerManagerProps {
   articleContent?: string;
   articleExcerpt?: string;
   openaiApiKey?: string;
+  customerId: string;
 }
 
 const ArticleBannerManager: React.FC<ArticleBannerManagerProps> = ({
@@ -24,9 +24,10 @@ const ArticleBannerManager: React.FC<ArticleBannerManagerProps> = ({
   articleCategory,
   articleContent,
   articleExcerpt,
-  openaiApiKey
+  openaiApiKey,
+  customerId
 }) => {
-  const bannerSettings = (useBannerSettings() as any)?.bannerSettings || {};
+  const bannerSettings = (useBannerSettings(customerId) as any)?.settings || {};
   const { getArticleBanner, hasArticleBanner } = useArticleBanners();
   const [banner, setBanner] = useState<any>(null);
   const [isGenerating, setIsGenerating] = useState(false);

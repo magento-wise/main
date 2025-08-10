@@ -128,14 +128,14 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
         // Create new article
         const { data, error } = await supabase
           .from('articles')
-          .insert({
-            user_id: userId,
-            title: formData.title,
-            content: formData.content,
-            excerpt: formData.excerpt,
-            status: formData.status,
-            workflow_stage: 'draft'
-          })
+        .insert({
+          customer_id: userId,
+          title: formData.title,
+          content: formData.content,
+          excerpt: formData.excerpt,
+          status: formData.status,
+          workflow_stage: 'draft'
+        })
           .select()
           .single();
 

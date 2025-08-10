@@ -32,20 +32,20 @@ const UserListWithPrompts = () => {
       />
 
       {/* Time Frame Selector */}
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle className="text-white flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-blue-400" />
+          <CardTitle className="text-foreground flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-primary" />
             Article Processing Time Frame
           </CardTitle>
-          <CardDescription className="text-gray-300">
+          <CardDescription className="text-muted-foreground">
             Select a time frame to process article amounts and display real data.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
             <div className="flex-1">
-              <label className="text-sm font-medium text-white mb-2 block">
+              <label className="text-sm font-medium text-foreground mb-2 block">
                 Time Frame
               </label>
               <Select 
@@ -53,15 +53,15 @@ const UserListWithPrompts = () => {
                 onValueChange={handleTimeFrameChange}
                 disabled={processingState.isProcessing}
               >
-                <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                <SelectTrigger className="bg-muted border-border text-foreground">
                   <SelectValue placeholder="Select time frame" />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-800 border-slate-700">
+                <SelectContent className="bg-background border-border">
                   {timeFrameOptions.map((option) => (
                     <SelectItem 
                       key={option.value} 
                       value={option.value}
-                      className="text-white hover:bg-slate-700"
+                      className="text-foreground hover:bg-accent"
                     >
                       {option.label}
                     </SelectItem>
@@ -73,7 +73,7 @@ const UserListWithPrompts = () => {
             <Button
               onClick={() => handleTimeFrameChange(selectedTimeFrame)}
               disabled={processingState.isProcessing}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               <RefreshCw className={`w-4 h-4 mr-2 ${processingState.isProcessing ? 'animate-spin' : ''}`} />
               Process Articles
@@ -81,11 +81,11 @@ const UserListWithPrompts = () => {
           </div>
 
           {/* Article Amount Display */}
-          <div className="bg-slate-800/50 rounded-lg p-4 border border-slate-700/50">
+          <div className="bg-muted rounded-lg p-4 border border-border">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-white font-medium">Article Amounts</h4>
-                <p className="text-gray-300 text-sm">
+                <h4 className="text-foreground font-medium">Article Amounts</h4>
+                <p className="text-muted-foreground text-sm">
                   {processingState.isProcessing 
                     ? 'Processing...' 
                     : processingState.isSuccess 
@@ -95,10 +95,10 @@ const UserListWithPrompts = () => {
                 </p>
               </div>
               <div className="text-right">
-                <div className="text-2xl font-bold text-blue-400">
+                <div className="text-2xl font-bold text-primary">
                   {processingState.isProcessing ? '...' : processingState.isSuccess ? '42' : '0'}
                 </div>
-                <div className="text-xs text-gray-400">Articles</div>
+                <div className="text-xs text-muted-foreground">Articles</div>
               </div>
             </div>
           </div>
@@ -106,19 +106,19 @@ const UserListWithPrompts = () => {
       </Card>
 
       {/* User List Placeholder */}
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
-          <CardTitle className="text-white flex items-center gap-2">
-            <Users className="w-5 h-5 text-blue-400" />
+          <CardTitle className="text-foreground flex items-center gap-2">
+            <Users className="w-5 h-5 text-primary" />
             User-Specific Prompts
           </CardTitle>
-          <CardDescription className="text-gray-300">
+          <CardDescription className="text-muted-foreground">
             Manage user-specific article writing prompts and preferences.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="text-center text-gray-400 py-8">
-            <Users className="w-12 h-12 mx-auto mb-4 text-gray-500" />
+          <div className="text-center text-muted-foreground py-8">
+            <Users className="w-12 h-12 mx-auto mb-4 text-muted-foreground/50" />
             <p>User-specific prompt management coming soon.</p>
             <p className="text-sm mt-2">This will allow customizing prompts for individual users.</p>
           </div>

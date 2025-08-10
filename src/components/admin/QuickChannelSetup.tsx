@@ -62,7 +62,7 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onCha
       const { data, error } = await supabase
         .from('youtube_channels')
         .insert({
-          user_id: user?.id,
+          customer_id: customerId,
           channel_url: channelUrl.trim(),
           channel_id: channelId,
           channel_name: channelName,
