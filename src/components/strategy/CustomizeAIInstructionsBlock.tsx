@@ -19,12 +19,10 @@ interface CustomInstructionHistory {
 
 interface CustomizeAIInstructionsBlockProps {
   userId: string;
-  customerId: string;
 }
 
 const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> = ({ 
-  userId, 
-  customerId 
+  userId 
 }) => {
   const [instructions, setInstructions] = useState<CustomInstructionHistory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,7 +42,6 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
           .from('user_prompt_overrides')
           .select('id, custom_prompt_content, created_at, updated_at, metadata')
           .eq('user_id', userId)
-          .eq('customer_id', customerId)
           .eq('prompt_type', 'content_generation')
           .order('created_at', { ascending: false })
           .limit(10);
@@ -63,7 +60,7 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
     };
 
     fetchInstructions();
-  }, [userId, customerId]);
+  }, [userId]);
 
   const truncateText = (text: string, maxLength: number = 100) => {
     if (text.length <= maxLength) return text;
@@ -163,7 +160,6 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
         .from('user_prompt_overrides')
         .insert({
           user_id: userId,
-          customer_id: customerId, // Include customer_id for backward compatibility
           prompt_type: 'content_generation',
           prompt_name: uniquePromptName,
           custom_prompt_content: newInstructionContent,
