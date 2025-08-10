@@ -31,11 +31,28 @@ export const CustomerArticleSummary: React.FC = () => {
     setLoading(true);
     
     try {
-      // Target customer IDs from the user's data
+      // Target customer IDs from the user's data - FIXED to use correct IDs
       const targetCustomerIds = [
-        '543ee13b-2aee-46c0-bfde-c3ec127f6af0',
-        'a8bb1e5c-617e-4850-94cd-2b31174ca482'
+        '543ee13b-2aee-46c0-bfde-c3ec127f6af0',  // Keep this one if it exists
+        // Remove the non-existent ID: 'a8bb1e5c-617e-4850-94cd-2b31174ca482'
       ];
+
+      // Get the current user's customer ID instead of hardcoded IDs
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: currentCustomer } = await supabase
+          .from('customers')
+          .select('id')
+          .eq('user_id', user.id)
+          .single();
+        
+        if (currentCustomer) {
+          // Add the current user's customer ID to the list
+          if (!targetCustomerIds.includes(currentCustomer.id)) {
+            targetCustomerIds.push(currentCustomer.id);
+          }
+        }
+      }
 
       const customerSummaries: CustomerSummary[] = [];
 
