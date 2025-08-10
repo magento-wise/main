@@ -31,9 +31,17 @@ ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCAD
 ALTER TABLE youtube_channels ALTER COLUMN user_id SET NOT NULL;
 
 -- Add unique constraint on user_id + channel_id to prevent duplicates
-ALTER TABLE youtube_channels 
-ADD CONSTRAINT IF NOT EXISTS youtube_channels_user_channel_unique 
-UNIQUE (user_id, channel_id);
+DO $$ 
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint 
+        WHERE conname = 'youtube_channels_user_channel_unique'
+    ) THEN
+        ALTER TABLE youtube_channels 
+        ADD CONSTRAINT youtube_channels_user_channel_unique 
+        UNIQUE (user_id, channel_id);
+    END IF;
+END $$;
 
 -- Add index for performance
 CREATE INDEX IF NOT EXISTS idx_youtube_channels_user_id 
