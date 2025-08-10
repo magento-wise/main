@@ -154,6 +154,22 @@ END $$;
 -- =============================================================================
 
 -- Check which tables have both customer_id and user_id
+WITH table_columns AS (
+    SELECT 
+        table_name,
+        column_name
+    FROM information_schema.columns 
+    WHERE column_name IN ('customer_id', 'user_id')
+    AND table_schema = 'public'
+),
+migration_check AS (
+    SELECT 
+        table_name,
+        MAX(CASE WHEN column_name = 'customer_id' THEN true ELSE false END) as customer_id_exists,
+        MAX(CASE WHEN column_name = 'user_id' THEN true ELSE false END) as user_id_exists
+    FROM table_columns
+    GROUP BY table_name
+)
 SELECT 
     'TABLES WITH BOTH CUSTOMER_ID AND USER_ID' as info,
     table_name,
@@ -165,20 +181,7 @@ SELECT
         WHEN NOT customer_id_exists AND user_id_exists THEN 'MIGRATED'
         ELSE 'UNKNOWN'
     END as migration_status
-FROM (
-    SELECT 
-        table_name,
-        EXISTS(SELECT 1 FROM information_schema.columns 
-               WHERE table_name = c.table_name 
-               AND column_name = 'customer_id') as customer_id_exists,
-        EXISTS(SELECT 1 FROM information_schema.columns 
-               WHERE table_name = c.table_name 
-               AND column_name = 'user_id') as user_id_exists
-    FROM information_schema.columns c
-    WHERE column_name IN ('customer_id', 'user_id')
-    AND table_schema = 'public'
-    GROUP BY table_name
-) migration_check
+FROM migration_check
 ORDER BY table_name;
 
 -- =============================================================================
