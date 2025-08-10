@@ -28,7 +28,8 @@ interface HistoricalProcessingStatus {
 async function getYouTubeApiKey(supabase: any): Promise<string> {
   console.log('🔍 Getting YouTube API key...')
   
-  const { data: apiKeys, error } = await supabase
+  // Try to get API key with is_active column first
+  let { data: apiKeys, error } = await supabase
     .from('youtube_api_keys')
     .select('api_key, is_active, last_used_at')
     .eq('is_active', true)
@@ -36,9 +37,23 @@ async function getYouTubeApiKey(supabase: any): Promise<string> {
     .limit(1)
     .single()
 
+  // If that fails, try with status column
   if (error) {
-    console.error('❌ Error fetching YouTube API keys:', error)
-    throw new Error(`Failed to fetch YouTube API keys: ${error.message}`)
+    console.log('🔍 Trying with status column...')
+    const { data: apiKeysWithStatus, error: statusError } = await supabase
+      .from('youtube_api_keys')
+      .select('api_key, status, last_used_at')
+      .eq('status', 'active')
+      .order('last_used_at', { ascending: false })
+      .limit(1)
+      .single()
+
+    if (statusError) {
+      console.error('❌ Error fetching YouTube API keys:', statusError)
+      throw new Error(`Failed to fetch YouTube API keys: ${statusError.message}`)
+    }
+
+    apiKeys = apiKeysWithStatus
   }
 
   if (!apiKeys || !apiKeys.api_key) {
@@ -52,32 +67,64 @@ async function getYouTubeApiKey(supabase: any): Promise<string> {
 
 // Helper function to get duration settings
 async function getDurationSettings(supabase: any, userId: string) {
-  // Try to get user-specific settings first
-  const { data: userSettings } = await supabase
-    .from('youtube_duration_settings')
-    .select('*')
-    .eq('user_id', userId)
-    .single()
+  try {
+    // Try to get user-specific settings first
+    const { data: userSettings } = await supabase
+      .from('youtube_duration_settings')
+      .select('*')
+      .eq('user_id', userId)
+      .single()
 
-  if (userSettings) {
-    return {
-      minDuration: userSettings.min_duration_seconds || 300, // 5 minutes
-      maxDuration: userSettings.max_duration_seconds || 3600, // 1 hour
-      excludeShorts: userSettings.exclude_shorts || true
+    if (userSettings) {
+      return {
+        minDuration: userSettings.min_duration_seconds || 300, // 5 minutes
+        maxDuration: userSettings.max_duration_seconds || 3600, // 1 hour
+        excludeShorts: userSettings.exclude_shorts || true
+      }
     }
+
+    // Try to get global settings
+    const { data: globalSettings } = await supabase
+      .from('youtube_duration_settings')
+      .select('*')
+      .is('user_id', null)
+      .single()
+
+    if (globalSettings) {
+      return {
+        minDuration: globalSettings.min_duration_seconds || 300,
+        maxDuration: globalSettings.max_duration_seconds || 3600,
+        excludeShorts: globalSettings.exclude_shorts || true
+      }
+    }
+  } catch (error) {
+    console.log('⚠️ Could not fetch duration settings, using defaults')
   }
 
-  // Fallback to system-wide settings
-  const { data: systemSettings } = await supabase
-    .from('system_controls')
-    .select('youtube_min_duration, youtube_max_duration, youtube_exclude_shorts')
-    .eq('key', 'youtube_duration_settings')
-    .single()
+  // Fallback to system-wide settings or defaults
+  try {
+    const { data: systemSettings } = await supabase
+      .from('system_controls')
+      .select('youtube_min_duration, youtube_max_duration, youtube_exclude_shorts')
+      .eq('key', 'youtube_duration_settings')
+      .single()
 
+    if (systemSettings) {
+      return {
+        minDuration: systemSettings?.youtube_min_duration || 300,
+        maxDuration: systemSettings?.youtube_max_duration || 3600,
+        excludeShorts: systemSettings?.youtube_exclude_shorts !== false
+      }
+    }
+  } catch (error) {
+    console.log('⚠️ Could not fetch system controls, using defaults')
+  }
+
+  // Default settings
   return {
-    minDuration: systemSettings?.youtube_min_duration || 300,
-    maxDuration: systemSettings?.youtube_max_duration || 3600,
-    excludeShorts: systemSettings?.youtube_exclude_shorts !== false
+    minDuration: 300, // 5 minutes
+    maxDuration: 3600, // 1 hour
+    excludeShorts: true
   }
 }
 
