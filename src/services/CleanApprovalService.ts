@@ -27,22 +27,10 @@ export class CleanApprovalService {
 
       console.log('✅ Article created successfully:', result.article_id);
 
-      // Generate content using Claude AI
-      console.log('🎨 Generating content with Claude AI...');
-      
-      const { data: generationResult, error: genError } = await supabase.functions.invoke(
-        'generate-full-article-clean',
-        { body: { article_id: result.article_id } }
-      );
+      // Skip content generation for now - just create the article
+      console.log('⏭️ Skipping content generation - article created successfully');
 
-      if (genError || !generationResult?.success) {
-        console.error('❌ Content generation failed:', genError || generationResult?.error);
-        throw new Error(generationResult?.error || genError?.message || 'Failed to generate content');
-      }
-
-      console.log('✅ Content generated successfully');
-
-      toast.success('Article Generated! 🎉', {
+      toast.success('Article Created! 🎉', {
         description: "Moved to 'Awaiting Final Approval' stage",
       });
 

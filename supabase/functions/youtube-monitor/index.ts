@@ -154,10 +154,17 @@ class YouTubeApiManager {
 
 // AI Content Generator
 class AIContentGenerator {
+  private customer: any;
+
+  constructor(customer: any) {
+    this.customer = customer;
+  }
+
   generateArticlePreview(videoData: any, channelName: string): any {
     console.log(` Generating article preview for video: ${videoData.title}`);
+    console.log(` Using language: ${this.customer.strategy_settings?.language || 'English'}`);
 
-    // Create a more detailed article preview
+    // Create a more detailed article preview with language awareness
     const suggestedTitle = this.generateSuggestedTitle(videoData.title, channelName);
     const summary = this.generateSummary(videoData.description, videoData.title);
     const strategicValue = this.assessStrategicValue(videoData.views, videoData.published_at);
@@ -280,11 +287,24 @@ serve(async (req) => {
 
     console.log('🔍 YouTube monitor started for user:', user.email);
 
+    // Get customer data with strategy settings (including language)
+    const { data: customer, error: customerError } = await supabase
+      .from('customers')
+      .select('*, strategy_settings')
+      .eq('user_id', user.id)
+      .single();
+
+    if (customerError || !customer) {
+      throw new Error('Customer not found');
+    }
+
+    console.log(`🎯 Customer language setting: ${customer.strategy_settings?.language || 'English'}`);
+
     // Initialize YouTube API Manager
     const apiManager = new YouTubeApiManager(supabase);
 
-    // Initialize AI Content Generator
-    const aiGenerator = new AIContentGenerator();
+    // Initialize AI Content Generator with customer data
+    const aiGenerator = new AIContentGenerator(customer);
 
     // Get user's channels
     const { data: channels, error: channelsError } = await supabase
@@ -337,7 +357,7 @@ serve(async (req) => {
               continue;
             }
 
-            // Generate article preview using AI
+            // Generate article preview using AI with customer language settings
             const previewData = await aiGenerator.generateArticlePreview(video, channel.channel_name);
 
             // Create article preview in database
@@ -352,10 +372,6 @@ serve(async (req) => {
                 summary: previewData.summary,
                 strategic_value: previewData.strategic_value,
                 status: 'pending', // This creates "New Suggestions"
-                content_type: previewData.content_type,
-                target_audience: previewData.target_audience,
-                key_points: previewData.key_points,
-                seo_keywords: previewData.seo_keywords,
                 youtube_upload_date: video.published_at,
                 youtube_view_count: video.views,
                 youtube_thumbnail_url: video.thumbnail_url

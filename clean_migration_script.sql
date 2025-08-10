@@ -613,3 +613,12 @@ SELECT
     '🎉 CLEAN MIGRATION COMPLETE - FRESH START READY' as status,
     'All articles cleared, transcript system ready for fresh generation' as message,
     'System ready to extract real YouTube transcripts from scratch' as ready_status;
+
+-- Drop the problematic foreign key constraint
+ALTER TABLE processing_events 
+DROP CONSTRAINT IF EXISTS processing_events_article_id_fkey;
+
+-- Recreate it with proper CASCADE options
+ALTER TABLE processing_events 
+ADD CONSTRAINT processing_events_article_id_fkey 
+FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE ON UPDATE CASCADE;
