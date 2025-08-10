@@ -84,6 +84,7 @@ import ArticleCountInvestigation from "./pages/ArticleCountInvestigation";
 import UserArticlesOverview from "./pages/UserArticlesOverview";
 import FixAccess from "./pages/FixAccess";
 import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
+import { OwnerAccessTest } from "./components/debug/OwnerAccessTest";
 import DeveloperTools from "./pages/DeveloperTools";
 import User from "./pages/User";
 import YouTubeSettings from "./pages/admin/YouTubeSettings";
