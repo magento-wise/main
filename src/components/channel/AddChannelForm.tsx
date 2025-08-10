@@ -39,7 +39,9 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
   onChannelAdded,
   hasExistingChannels = false
 }) => {
-  const { user } = useAuth();
+  const {
+    user
+  } = useAuth();
   const [channelId, setChannelId] = useState('');
   const [loading, setLoading] = useState(false);
   const [lastValidationResult, setLastValidationResult] = useState<ChannelValidationResult | null>(null);
@@ -57,8 +59,11 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
     console.log('🔍 Starting backend validation for channel:', channelId);
     try {
       // Get current user to pass to edge function
-      const { data: { user } } = await supabase.auth.getUser();
-      
+      const {
+        data: {
+          user
+        }
+      } = await supabase.auth.getUser();
       const {
         data,
         error
@@ -154,63 +159,56 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       }
 
       // Check if channel already exists for this user
-      const { data: existingChannel } = await supabase
-        .from('youtube_channels')
-        .select('id, channel_name')
-        .eq('user_id', user?.id)
-        .eq('channel_id', extractedChannelId)
-        .single();
-
+      const {
+        data: existingChannel
+      } = await supabase.from('youtube_channels').select('id, channel_name').eq('user_id', user?.id).eq('channel_id', extractedChannelId).single();
       if (existingChannel) {
         throw new Error(`Channel "${existingChannel.channel_name}" is already added to your account.`);
       }
 
       // Check if user has reached their channel limit
-      const { data: userChannels, error: channelsError } = await supabase
-        .from('youtube_channels')
-        .select('id')
-        .eq('user_id', user?.id);
-
+      const {
+        data: userChannels,
+        error: channelsError
+      } = await supabase.from('youtube_channels').select('id').eq('user_id', user?.id);
       if (channelsError) {
         throw new Error('Failed to check existing channels');
       }
 
       // Get user's channel limit from their billing plan using the proper system
-      const { data: userLimits, error: limitsError } = await supabase
-        .rpc('get_user_effective_limits', { p_user_id: user?.id });
-
+      const {
+        data: userLimits,
+        error: limitsError
+      } = await supabase.rpc('get_user_effective_limits', {
+        p_user_id: user?.id
+      });
       if (limitsError) {
         console.error('Error fetching user limits:', limitsError);
         throw new Error('Failed to check user plan limits');
       }
-
       const channelLimit = userLimits?.[0]?.max_channels || 5;
-
       if (userChannels && userChannels.length >= channelLimit) {
         throw new Error(`You have reached your limit of ${channelLimit} YouTube channels. Please remove a channel before adding a new one.`);
       }
 
       // Insert the new channel
-      const { data: newChannel, error: insertError } = await supabase
-        .from('youtube_channels')
-        .insert([{
-          channel_id: extractedChannelId,
-          channel_name: validationResult.channelData!.title,
-          channel_url: `https://www.youtube.com/channel/${extractedChannelId}`,
-          subscriber_count: validationResult.channelData!.subscriberCount,
-          video_count: validationResult.channelData!.videoCount,
-          avatar_url: validationResult.channelData!.thumbnailUrl,
-          active_status: true,
-          user_id: user?.id,
-          created_at: new Date().toISOString()
-        }])
-        .select()
-        .single();
-
+      const {
+        data: newChannel,
+        error: insertError
+      } = await supabase.from('youtube_channels').insert([{
+        channel_id: extractedChannelId,
+        channel_name: validationResult.channelData!.title,
+        channel_url: `https://www.youtube.com/channel/${extractedChannelId}`,
+        subscriber_count: validationResult.channelData!.subscriberCount,
+        video_count: validationResult.channelData!.videoCount,
+        avatar_url: validationResult.channelData!.thumbnailUrl,
+        active_status: true,
+        user_id: user?.id,
+        created_at: new Date().toISOString()
+      }]).select().single();
       if (insertError) {
         throw new Error(`Failed to add channel: ${insertError.message}`);
       }
-
       console.log('✅ Channel added successfully:', newChannel);
 
       // Extract channel avatar if user has the feature enabled
@@ -222,18 +220,20 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       if (processHistoricalData && isDebugUser) {
         try {
           console.log('🔍 DEBUG USER - Triggering historical processing for channel:', extractedChannelId);
-          
+
           // Trigger historical processing in background
-          const { error: historicalError } = await supabase.functions.invoke('process-historical-videos', {
+          const {
+            error: historicalError
+          } = await supabase.functions.invoke('process-historical-videos', {
             body: {
               channel_id: extractedChannelId,
               user_id: user?.id,
-              time_range_days: 90, // 3 months
+              time_range_days: 90,
+              // 3 months
               channel_name: validationResult.channelData?.title || 'Unknown Channel',
               debugMode: true
             }
           });
-
           if (historicalError) {
             console.error('Historical processing trigger failed:', historicalError);
             // Don't fail the channel addition if historical processing fails
@@ -274,14 +274,12 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
     }
   };
   const hasValidInput = channelId.trim().length > 0;
-
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setChannelAddedSuccess(false);
     setAddedChannelData(null);
     setProcessHistoricalData(false);
   };
-
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       // Only reset state when closing
@@ -293,8 +291,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
   };
 
   // Create the form content that can be reused in both inline and modal versions
-  const formContent = (
-    <form onSubmit={handleSubmit} className="space-y-6">
+  const formContent = <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <Label htmlFor="channel-id" className="text-white text-lg lg:text-xl font-medium">
@@ -331,65 +328,35 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         
         <div className="flex gap-3">
           <div className="flex-1 space-y-3">
-            <Input 
-              id="channel-id" 
-              type="text" 
-              placeholder="https://youtube.com/@channelname or UCxxxxxxxxxxxxxxxxxx" 
-              value={channelId} 
-              onChange={e => handleChannelIdChange(e.target.value)} 
-              className="bg-white/10 border-white/20 text-white placeholder-gray-400 h-12 text-lg" 
-              disabled={loading} 
-            />
+            <Input id="channel-id" type="text" placeholder="https://youtube.com/@channelname or UCxxxxxxxxxxxxxxxxxx" value={channelId} onChange={e => handleChannelIdChange(e.target.value)} className="bg-white/10 border-white/20 text-white placeholder-gray-400 h-12 text-lg" disabled={loading} />
             
             {/* Last validation result display */}
-            {lastValidationResult && (
-              <div className={`flex items-start space-x-2 p-3 rounded-lg border ${
-                lastValidationResult.valid 
-                  ? 'bg-green-500/10 border-green-500/20 text-green-400' 
-                  : 'bg-red-500/10 border-red-500/20 text-red-400'
-              }`}>
-                {lastValidationResult.valid ? (
-                  <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                ) : (
-                  <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                )}
+            {lastValidationResult && <div className={`flex items-start space-x-2 p-3 rounded-lg border ${lastValidationResult.valid ? 'bg-green-500/10 border-green-500/20 text-green-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>
+                {lastValidationResult.valid ? <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> : <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />}
                 <div className="flex-1">
                   <p className="text-sm font-medium">
                     {lastValidationResult.valid ? 'Channel Validated' : 'Validation Failed'}
                   </p>
-                  {lastValidationResult.valid && lastValidationResult.channelData ? (
-                    <div className="text-xs mt-1 space-y-1">
+                  {lastValidationResult.valid && lastValidationResult.channelData ? <div className="text-xs mt-1 space-y-1">
                       <p><strong>Channel:</strong> {lastValidationResult.channelData.title}</p>
                       <p><strong>Subscribers:</strong> {lastValidationResult.channelData.subscriberCount.toLocaleString()}</p>
                       <p><strong>Videos:</strong> {lastValidationResult.channelData.videoCount.toLocaleString()}</p>
-                    </div>
-                  ) : (
-                    <p className="text-xs mt-1">{lastValidationResult.error || lastValidationResult.message}</p>
-                  )}
+                    </div> : <p className="text-xs mt-1">{lastValidationResult.error || lastValidationResult.message}</p>}
                 </div>
-              </div>
-            )}
+              </div>}
           </div>
           
           {/* Historical Processing Toggle - Only for debug user (moved to success state) */}
           {/* This is now handled in the success state after channel addition */}
           
-          <Button 
-            type="submit" 
-            disabled={!hasValidInput || loading} 
-            className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 px-8 py-3 h-12 min-w-[140px] text-white text-lg font-medium"
-          >
-            {loading ? (
-              <>
+          <Button type="submit" disabled={!hasValidInput || loading} className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 px-8 py-3 h-12 min-w-[140px] text-white text-lg font-medium">
+            {loading ? <>
                 <Loader2 className="w-5 h-5 mr-2 animate-spin" />
                 Adding...
-              </>
-            ) : (
-              <>
+              </> : <>
                 <Youtube className="w-5 h-5 mr-2" />
                 Add Channel
-              </>
-            )}
+              </>}
           </Button>
         </div>
         
@@ -405,48 +372,26 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
           </div>
         </div>
       </div>
-    </form>
-  );
+    </form>;
 
   // If user has existing channels, show compact button with modal
   if (hasExistingChannels) {
-    return (
-      <div className="animate-fade-in">
+    return <div className="animate-fade-in">
         <Dialog open={isModalOpen} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
-            <Button 
-              className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 text-white text-lg font-medium px-8 py-4 h-14 w-full md:w-auto hover-scale"
-            >
+            <Button className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 text-white text-lg font-medium px-8 py-4 h-14 w-full md:w-auto hover-scale">
               <Plus className="w-6 h-6 mr-3" />
               Add New Channel
             </Button>
           </DialogTrigger>
           <DialogContent className="bg-slate-900 border-white/10 max-w-2xl">
             <DialogHeader>
-              <DialogTitle className="text-white text-2xl lg:text-3xl flex items-center">
-                {channelAddedSuccess ? (
-                  <>
-                    <CheckCircle className="w-6 h-6 lg:w-7 lg:h-7 mr-3 text-green-400" />
-                    Channel Added Successfully!
-                  </>
-                ) : (
-                  <>
-                    <Plus className="w-6 h-6 lg:w-7 lg:h-7 mr-3" />
-                    Add YouTube Channel
-                  </>
-                )}
-              </DialogTitle>
-              <DialogDescription className="text-gray-300 text-lg">
-                {channelAddedSuccess 
-                  ? `${addedChannelData?.title} has been added to your content sources. You can now configure monitoring options.`
-                  : "Enter a YouTube channel URL or ID. The channel will be automatically validated and added to your content sources."
-                }
-              </DialogDescription>
+              
+              
             </DialogHeader>
             
             <div className="space-y-6 mt-6">
-              {channelAddedSuccess ? (
-                <div className="space-y-6">
+              {channelAddedSuccess ? <div className="space-y-6">
                   {/* Success State with Historical Processing Option */}
                   <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
                     <div className="flex items-center gap-3 mb-4">
@@ -468,12 +413,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
                     <div className="space-y-4">
                       {/* Historical Processing Toggle */}
                       <div className="flex items-center space-x-3 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-                        <Checkbox
-                          id="historical-processing"
-                          checked={processHistoricalData}
-                          onCheckedChange={(checked) => setProcessHistoricalData(checked as boolean)}
-                          className="border-blue-400 data-[state=checked]:bg-blue-500"
-                        />
+                        <Checkbox id="historical-processing" checked={processHistoricalData} onCheckedChange={checked => setProcessHistoricalData(checked as boolean)} className="border-blue-400 data-[state=checked]:bg-blue-500" />
                         <div className="flex-1">
                           <Label htmlFor="historical-processing" className="text-sm text-blue-300 cursor-pointer font-medium">
                             Process last 3 months of content
@@ -537,72 +477,60 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
 
                   {/* Action Buttons */}
                   <div className="flex gap-3 pt-4">
-                    <Button 
-                      onClick={handleCloseModal}
-                      className="flex-1 bg-gray-600 hover:bg-gray-700 text-white"
-                    >
+                    <Button onClick={handleCloseModal} className="flex-1 bg-gray-600 hover:bg-gray-700 text-white">
                       Done
                     </Button>
-                    {processHistoricalData && (
-                      <Button 
-                        onClick={async () => {
-                          try {
-                            console.log('🔍 Triggering historical processing for channel:', addedChannelData?.channelId);
-                            
-                            const { error: historicalError } = await supabase.functions.invoke('process-historical-videos', {
-                              body: {
-                                channel_id: addedChannelData?.channelId,
-                                user_id: user?.id,
-                                time_range_days: 90, // 3 months
-                                channel_name: addedChannelData?.title || 'Unknown Channel',
-                                debugMode: true
-                              }
-                            });
-
-                            if (historicalError) {
-                              console.error('Historical processing trigger failed:', historicalError);
-                              toast({
-                                title: "Historical Processing Error",
-                                description: "Failed to start historical processing. You can still monitor new content.",
-                                variant: "destructive"
-                              });
-                            } else {
-                              toast({
-                                title: "Historical Processing Started",
-                                description: "Processing last 3 months of content in the background.",
-                              });
-                            }
-                          } catch (historicalError) {
-                            console.error('Historical processing error:', historicalError);
-                            toast({
-                              title: "Historical Processing Error",
-                              description: "Failed to start historical processing. You can still monitor new content.",
-                              variant: "destructive"
-                            });
-                          }
-                          handleCloseModal();
-                        }}
-                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
-                      >
+                    {processHistoricalData && <Button onClick={async () => {
+                  try {
+                    console.log('🔍 Triggering historical processing for channel:', addedChannelData?.channelId);
+                    const {
+                      error: historicalError
+                    } = await supabase.functions.invoke('process-historical-videos', {
+                      body: {
+                        channel_id: addedChannelData?.channelId,
+                        user_id: user?.id,
+                        time_range_days: 90,
+                        // 3 months
+                        channel_name: addedChannelData?.title || 'Unknown Channel',
+                        debugMode: true
+                      }
+                    });
+                    if (historicalError) {
+                      console.error('Historical processing trigger failed:', historicalError);
+                      toast({
+                        title: "Historical Processing Error",
+                        description: "Failed to start historical processing. You can still monitor new content.",
+                        variant: "destructive"
+                      });
+                    } else {
+                      toast({
+                        title: "Historical Processing Started",
+                        description: "Processing last 3 months of content in the background."
+                      });
+                    }
+                  } catch (historicalError) {
+                    console.error('Historical processing error:', historicalError);
+                    toast({
+                      title: "Historical Processing Error",
+                      description: "Failed to start historical processing. You can still monitor new content.",
+                      variant: "destructive"
+                    });
+                  }
+                  handleCloseModal();
+                }} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white">
                         <History className="w-4 h-4 mr-2" />
                         Start Processing
-                      </Button>
-                    )}
+                      </Button>}
                   </div>
-                </div>
-              ) : (
-                formContent
-              )}
+                </div> : formContent}
             </div>
           </DialogContent>
         </Dialog>
-      </div>
-    );
+      </div>;
   }
 
   // For new users (no existing channels), show the full inline form
-  return (
-    <div className="animate-fade-in">
+  return <div className="animate-fade-in">
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
           <CardTitle className="text-white text-2xl lg:text-3xl flex items-center">
@@ -617,8 +545,6 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
           {formContent}
         </CardContent>
       </Card>
-    </div>
-  );
+    </div>;
 };
-
 export default AddChannelForm;
