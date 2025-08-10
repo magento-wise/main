@@ -106,7 +106,7 @@ const ChannelListItem = ({
       onRemove(channel.id);
       toast({
         title: "Channel removed successfully",
-        description: `"${deletionResult.channel_title || channelName}" has been removed from your account.`,
+        description: `"${channelName}" has been removed from your account.`,
         duration: 4000
       });
 
@@ -117,8 +117,8 @@ const ChannelListItem = ({
 
       // Optional: Track analytics
       console.log('Channel deleted successfully:', {
-        channel_id: deletionResult.channel_id,
-        title: deletionResult.channel_title
+        channel_id: channel.channel_id,
+        title: channel.channel_name
       });
 
     } catch (error: any) {

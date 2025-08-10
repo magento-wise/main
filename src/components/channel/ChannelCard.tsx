@@ -1266,8 +1266,8 @@ const ChannelCard = ({
 
       // Optional: Track analytics
       console.log('Channel deleted successfully:', {
-        channel_id: deletionResult.channel_id,
-        title: deletionResult.channel_title
+        channel_id: channel.channel_id,
+        title: channel.channel_name
       });
 
     } catch (error: any) {
