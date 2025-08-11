@@ -180,7 +180,8 @@ export function SidebarNavigation() {
                     </SidebarMenuItem>
                   ))}
                 </SidebarMenu>
-            </SidebarGroupContent>
+              </SidebarGroupContent>
+            )}
           </SidebarGroup>
 
           <SidebarGroup>
