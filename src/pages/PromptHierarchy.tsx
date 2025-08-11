@@ -22,7 +22,7 @@ import {
 const PromptHierarchy = () => {
   return (
     <DeveloperOnlyFeature>
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900">
+      <div className="min-h-screen bg-gradient-to-br from-black via-slate-800 to-slate-400">
         <SidebarProvider>
           <div className="min-h-screen flex w-full">
             <AppSidebar />
