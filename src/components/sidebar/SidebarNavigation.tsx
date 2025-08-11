@@ -75,7 +75,7 @@ export function SidebarNavigation() {
             </div>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
                     <p className="text-xs text-green-400 px-2 py-1 font-medium">
-        {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Fix Channel Deletion with Enhanced Security & User Experience
+        {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Add Cron Dashboard
       </p>
             </div>
             <SidebarGroupContent>
@@ -163,22 +163,22 @@ export function SidebarNavigation() {
               <SidebarGroupContent>
                 <SidebarMenu>
                   {promptsCenterItems.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={location.pathname === item.url}
-                      tooltip={item.title}
-                      className=""
-                    >
-                      <Link to={item.url}>
-                        <item.icon className="w-5 h-5 shrink-0" />
-                        <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
-                          {item.title}
-                        </span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={location.pathname === item.url}
+                        tooltip={item.title}
+                        className=""
+                      >
+                        <Link to={item.url}>
+                          <item.icon className="w-5 h-5 shrink-0" />
+                          <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                            {item.title}
+                          </span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

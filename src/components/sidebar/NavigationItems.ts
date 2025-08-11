@@ -204,6 +204,13 @@ export const developerItems = [
     icon: TrendingUp,
     description: 'Demo of website analysis progress visualization'
   },
+  {
+    title: 'Cron Dashboard',
+    url: '/dev-tools/cron-dashboard',
+    icon: Clock,
+    description: 'Monitor automated processes, schedules, and task queues',
+    badge: 'NEW'
+  },
 ];
 
 export const openYouTubeItems = [

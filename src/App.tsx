@@ -76,6 +76,7 @@ import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 import ApprovalSystemMonitor from "./pages/ApprovalSystemMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
+import CronPanel from "./components/admin/CronPanel";
 import ArticlePipelineDebug from "./pages/ArticlePipelineDebug";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
 import YouTubeDiagnostics from "./pages/YouTubeDiagnostics";
@@ -286,6 +287,11 @@ const AppContent = () => {
               <Route path="/dev-tools/analysis-progress-flow" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <WebsiteAnalysisProgressFlow />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/cron-dashboard" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <CronPanel />
                 </SecurityGuard>
               } />
               <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />
