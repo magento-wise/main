@@ -416,13 +416,18 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                           onClick={() => handleApprove(preview.id)}
                           disabled={CleanApprovalService.isProcessing(preview.id)}
                           size="default"
-                          className="h-10 w-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center rounded-full"
-                          title="Approve & Generate"
+                          className="h-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
                         >
                           {CleanApprovalService.isProcessing(preview.id) ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Generating...
+                            </>
                           ) : (
-                            <Check className="h-4 w-4" />
+                            <>
+                              <Check className="h-4 w-4 mr-2" />
+                              Approve & Generate
+                            </>
                           )}
                         </Button>
                         
