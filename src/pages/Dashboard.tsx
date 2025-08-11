@@ -5,11 +5,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
+import {
   FileText, 
   Eye, 
-  TrendingUp, 
-  Users, 
+  TrendingUp,
+  Users,
   ExternalLink,
   Play,
   Settings,
@@ -204,7 +204,7 @@ const Dashboard = () => {
   };
 
   if (loading) {
-    return (
+  return (
       <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 flex items-center justify-center min-h-[calc(100vh-2rem)]">
         <div className="text-foreground text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-foreground mx-auto mb-4"></div>
@@ -251,7 +251,7 @@ const Dashboard = () => {
                      >
                        <Target className="w-5 h-5 mr-2" />
                        Set Up Content Strategy
-                     </Button>
+          </Button>
                    </div>
                 </div>
               </div>
@@ -324,8 +324,8 @@ const Dashboard = () => {
           <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/5 to-orange-500/5"></div>
           
           <CardContent className="p-8 relative z-10">
-              <div className="flex items-center justify-between">
-                <div>
+            <div className="flex items-center justify-between">
+              <div>
                   <h1 className="text-4xl font-bold text-foreground mb-2 flex items-center gap-3">
                     {stats.totalArticles > 0 ? 'Amazing Progress' : 'Getting Started'}, {userName}!
                     <Trophy className="w-8 h-8 text-yellow-400 animate-pulse" />
@@ -372,8 +372,8 @@ const Dashboard = () => {
                     ) : (
                       <span className="text-foreground/90">Publish your first article to start building authority!</span>
                     )}
-                  </div>
-                </div>
+              </div>
+            </div>
               </CardContent>
             </Card>
           </CardContent>
@@ -536,8 +536,8 @@ const Dashboard = () => {
                   <TrendingUp className="w-3 h-3" />
                   +12% improvement
                 </p>
-              </CardContent>
-            </Card>
+          </CardContent>
+        </Card>
           </div>
         )}
 
@@ -602,14 +602,14 @@ const Dashboard = () => {
             </Card>
 
             <Card className="bg-blue-500/10 backdrop-blur-md border-blue-500/30">
-              <CardHeader>
+            <CardHeader>
                 <CardTitle className="text-foreground flex items-center gap-2">
                   <BarChart3 className="w-5 h-5 text-blue-400" />
                   Your Content Performance
                 </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-foreground">Total Articles:</span>
                     <span className="text-2xl font-bold text-blue-400">{stats.totalArticles}</span>
@@ -623,21 +623,21 @@ const Dashboard = () => {
                       📈 {stats.articlesThisMonth} articles published this month
                     </p>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
         )}
 
         {/* Next Steps */}
         <Card className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 backdrop-blur-md border-purple-500/30 shadow-2xl shadow-purple-500/20">
-          <CardHeader>
+            <CardHeader>
             <CardTitle className="text-foreground flex items-center gap-2">
               <Sparkles className="w-6 h-6 text-purple-400" />
               Next Steps to Grow Your Authority
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
@@ -655,9 +655,9 @@ const Dashboard = () => {
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
                     <Settings className="w-4 h-4 text-green-300" />
-                  </div>
+              </div>
                   <span className="text-foreground">Fine-tune your content strategy</span>
-                </div>
+                      </div>
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
                     <Users className="w-4 h-4 text-blue-300" />
@@ -682,9 +682,9 @@ const Dashboard = () => {
                   Review Articles
                 </Button>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+              </div>
+            </CardContent>
+          </Card>
 
         {/* New Suggestions Countdown - Temporarily disabled */}
         <div className="mb-6">
@@ -733,7 +733,7 @@ const Dashboard = () => {
         <div className="mb-6 p-4 border-4 border-red-600 bg-red-600/20 rounded-lg">
           <div className="text-red-300 font-bold text-xl mb-4">🚨 RLS TOGGLE SYSTEM</div>
           <RLSToggle />
-        </div>
+      </div>
 
         {/* DEBUG COMPONENTS - ALWAYS SHOW */}
         <div className="mb-6 p-4 border-2 border-red-500 bg-red-500/10 rounded-lg">
@@ -743,25 +743,25 @@ const Dashboard = () => {
           <div className="mb-4">
             <div className="text-red-300 font-semibold mb-2">New Suggestions Diagnostic:</div>
             <NewSuggestionsDiagnostic />
-          </div>
-          
+            </div>
+            
           {/* YouTube API Key Manager */}
           <div className="mb-4">
             <div className="text-red-300 font-semibold mb-2">YouTube API Key Manager:</div>
             <YouTubeKeyManager />
-          </div>
-          
+            </div>
+            
           {/* Fix Owner Access */}
           <div className="mb-4">
             <div className="text-red-300 font-semibold mb-2">Fix Owner Access:</div>
             <FixOwnerAccess />
-          </div>
-          
+            </div>
+            
           {/* Direct Owner Access Fix */}
           <div className="mb-4">
             <div className="text-red-300 font-semibold mb-2">Direct Owner Access Fix:</div>
             <DirectOwnerAccessFix />
-          </div>
+            </div>
           
           {/* Manual Article Generator */}
           <div className="mb-4">

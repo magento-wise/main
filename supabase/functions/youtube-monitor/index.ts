@@ -26,8 +26,8 @@ class YouTubeApiManager {
         .eq('status', 'active')
         .order('priority', { ascending: true })
         .order('daily_quota_used', { ascending: true })
-        .limit(1)
-        .single();
+      .limit(1)
+      .single();
 
       if (error || !apiKeys) {
         console.log('🔍 Trying platform_api_keys table...');
@@ -341,7 +341,7 @@ serve(async (req) => {
       throw new Error(`Failed to fetch channels: ${channelsError.message}`);
     }
 
-    if (!channels || channels.length === 0) {
+  if (!channels || channels.length === 0) {
       return new Response(JSON.stringify({
         success: true,
         message: 'No active channels found',
@@ -363,7 +363,7 @@ serve(async (req) => {
         
         // Get recent videos from YouTube API
         const videos = await apiManager.getRecentVideos(channel.channel_id, 3);
-
+        
         // Process each video
         for (const video of videos) {
           try {
