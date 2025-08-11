@@ -1,75 +1,58 @@
--- Comprehensive check of current database state
--- Run this in Supabase SQL Editor
+-- Check current database state after restoration
+-- This will help us understand what's available
 
--- Check processing_events table structure
+-- Check if auth.users table exists and has data
 SELECT 
-  'processing_events_structure' as check_type,
-  column_name,
-  data_type,
-  is_nullable,
-  column_default
-FROM information_schema.columns 
-WHERE table_name = 'processing_events' 
-  AND table_schema = 'public'
-ORDER BY ordinal_position;
+    'auth.users count' as table_name,
+    COUNT(*) as count
+FROM auth.users;
 
--- Check if customer_id still exists and has NOT NULL constraint
+-- Check if customers table exists
 SELECT 
-  'customer_id_constraint' as check_type,
-  EXISTS(
-    SELECT 1 FROM information_schema.columns 
-    WHERE table_name = 'processing_events' 
-      AND column_name = 'customer_id'
-      AND table_schema = 'public'
-  ) as customer_id_exists,
-  CASE 
-    WHEN EXISTS(
-      SELECT 1 FROM information_schema.columns 
-      WHERE table_name = 'processing_events' 
-        AND column_name = 'customer_id'
-        AND is_nullable = 'NO'
-        AND table_schema = 'public'
-    ) THEN 'NOT NULL'
-    ELSE 'NULLABLE'
-  END as customer_id_constraint;
+    'customers table exists' as check_type,
+    EXISTS (
+        SELECT 1 FROM information_schema.tables 
+        WHERE table_schema = 'public' 
+        AND table_name = 'customers'
+    ) as exists;
 
--- Check user_id column
+-- Check if youtube_channels table exists
 SELECT 
-  'user_id_status' as check_type,
-  EXISTS(
-    SELECT 1 FROM information_schema.columns 
-    WHERE table_name = 'processing_events' 
-      AND column_name = 'user_id'
-      AND table_schema = 'public'
-  ) as user_id_exists,
-  CASE 
-    WHEN EXISTS(
-      SELECT 1 FROM information_schema.columns 
-      WHERE table_name = 'processing_events' 
-        AND column_name = 'user_id'
-        AND is_nullable = 'NO'
-        AND table_schema = 'public'
-    ) THEN 'NOT NULL'
-    ELSE 'NULLABLE'
-  END as user_id_constraint;
+    'youtube_channels table exists' as check_type,
+    EXISTS (
+        SELECT 1 FROM information_schema.tables 
+        WHERE table_schema = 'public' 
+        AND table_name = 'youtube_channels'
+    ) as exists;
 
--- Check sample data
+-- Check if system_config table exists
 SELECT 
-  'data_check' as check_type,
-  COUNT(*) as total_records,
-  COUNT(CASE WHEN customer_id IS NOT NULL THEN 1 END) as with_customer_id,
-  COUNT(CASE WHEN user_id IS NOT NULL THEN 1 END) as with_user_id,
-  COUNT(CASE WHEN customer_id IS NULL AND user_id IS NULL THEN 1 END) as with_neither
-FROM processing_events;
+    'system_config table exists' as check_type,
+    EXISTS (
+        SELECT 1 FROM information_schema.tables 
+        WHERE table_schema = 'public' 
+        AND table_name = 'system_config'
+    ) as exists;
 
--- Check articles table structure
+-- Check if owner_config table exists
 SELECT 
-  'articles_structure' as check_type,
-  column_name,
-  data_type,
-  is_nullable
-FROM information_schema.columns 
-WHERE table_name = 'articles' 
-  AND table_schema = 'public'
-  AND column_name IN ('id', 'user_id', 'customer_id')
-ORDER BY ordinal_position; 
+    'owner_config table exists' as check_type,
+    EXISTS (
+        SELECT 1 FROM information_schema.tables 
+        WHERE table_schema = 'public' 
+        AND table_name = 'owner_config'
+    ) as exists;
+
+-- Check for yacov@ygl.co.il in auth.users
+SELECT 
+    'yacov user in auth.users' as check_type,
+    COUNT(*) as count
+FROM auth.users 
+WHERE email = 'yacov@ygl.co.il';
+
+-- Check for yacov@ygl.co.il in customers
+SELECT 
+    'yacov user in customers' as check_type,
+    COUNT(*) as count
+FROM customers 
+WHERE email = 'yacov@ygl.co.il'; 
