@@ -59,10 +59,21 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ userId, onChannel
         ? channelUrl.split('@')[1].split('/')[0] 
         : `Channel-${channelId.substring(0, 8)}`;
 
+      // Get customer_id for this user first
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', userId)
+        .single();
+
+      if (customerError) {
+        throw new Error('Failed to find customer record');
+      }
+
       const { data, error } = await supabase
         .from('youtube_channels')
         .insert({
-          user_id: userId,
+          customer_id: customer.id,
           channel_url: channelUrl.trim(),
           channel_id: channelId,
           channel_name: channelName,

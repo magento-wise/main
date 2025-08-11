@@ -83,12 +83,12 @@ const ArticleList = ({
 
   // Use articles directly from useArticleData hook since filtering is done at database level
   useEffect(() => {
-    setFilteredArticles(articles);
+    setFilteredArticles(articles as Article[]);
   }, [articles]);
 
   // Update channel options for filtering
   useEffect(() => {
-    const uniqueChannels = Array.from(new Set(articles.map(article => article.video_id).filter(Boolean)));
+    const uniqueChannels = Array.from(new Set(articles.map(article => article.title).filter(Boolean)));
     setChannelOptions(['all', ...uniqueChannels.map(channel => ({ value: channel!, label: channel! }))]);
   }, [articles]);
 

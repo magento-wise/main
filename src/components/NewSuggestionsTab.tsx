@@ -24,7 +24,7 @@ interface ArticlePreview {
   video_title: string;
   video_url: string;
   channel_name: string;
-  video_duration: string;
+  video_duration?: string;
   summary: string;
   strategic_fit: string;
   strategic_value: string;
@@ -78,18 +78,12 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           summary,
           strategic_value,
           strategic_fit,
-          client_feedback,
           created_at,
           user_id,
-          video_duration,
-          channel_name,
           video_title,
           video_url,
-          video_uuid,
-          youtube_upload_date,
-          youtube_thumbnail_url,
-          youtube_view_count,
-          youtube_data_fetched_at
+          channel_name,
+          status
         `)
         .eq('user_id', currentUser?.id)
         .order('created_at', { ascending: false });
