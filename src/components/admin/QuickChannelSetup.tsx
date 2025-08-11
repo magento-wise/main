@@ -10,11 +10,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
 interface QuickChannelSetupProps {
-  customerId: string;
+  userId: string;
   onChannelAdded?: () => void;
 }
 
-const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onChannelAdded }) => {
+const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ userId, onChannelAdded }) => {
   const { user } = useAuth();
   const [channelUrl, setChannelUrl] = useState('');
   const [isAdding, setIsAdding] = useState(false);
@@ -62,7 +62,7 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onCha
       const { data, error } = await supabase
         .from('youtube_channels')
         .insert({
-          customer_id: customerId,
+          user_id: userId,
           channel_url: channelUrl.trim(),
           channel_id: channelId,
           channel_name: channelName,

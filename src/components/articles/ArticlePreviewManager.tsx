@@ -417,7 +417,7 @@ Make the content valuable, engaging, and actionable for readers.`;
         const { data: articleData, error: articleError } = await supabase
           .from('articles')
         .insert({
-          customer_id: userId,
+          user_id: userId,
           title: title,
           excerpt: excerpt,
           content: articleContent,
