@@ -93,6 +93,7 @@ import YouTubeApiKeys from "./pages/admin/YouTubeApiKeys";
 import YouTubeDurationSettingsPage from "./pages/admin/YouTubeDurationSettings";
 import YouTubeQuotaManagerPage from "./pages/admin/YouTubeQuotaManager";
 import YouTubeSystemStats from "./pages/admin/YouTubeSystemStats";
+import Cron from "./pages/Cron";
 
 
 import Articles from "./pages/Articles";
@@ -292,6 +293,11 @@ const AppContent = () => {
               <Route path="/dev-tools/cron-dashboard" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <CronPanel />
+                </SecurityGuard>
+              } />
+              <Route path="/cron" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <Cron />
                 </SecurityGuard>
               } />
               <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />

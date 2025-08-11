@@ -137,6 +137,13 @@ export const ownerOnlyItems = [
     icon: Workflow,
     description: 'Article processing pipeline (backup version)'
   },
+  {
+    title: 'Cron',
+    url: '/cron',
+    icon: Clock,
+    description: 'Manage automated tasks and scheduled jobs',
+    badge: 'NEW'
+  },
 ];
 
 export const developerItems = [
