@@ -152,7 +152,7 @@ const DevDebugDashboard = () => {
 
   // Calculate pipeline statistics
   const getPipelineStats = (): ArticleFlowStage[] => {
-    if (!articles) return [];
+    if (!articles || !Array.isArray(articles)) return [];
     
     const stages: ArticleFlowStage[] = [
       { id: 'youtube', name: 'YouTube Detection', status: 'completed' as const, count: 0 },
@@ -665,7 +665,7 @@ const DevDebugDashboard = () => {
                 ) : (
                   <ScrollArea className="h-96">
                     <div className="space-y-3">
-                      {articles?.slice(0, 10).map((article: any) => (
+                      {articles && articles.length > 0 ? articles.slice(0, 10).map((article: any) => (
                         <div key={article.id} className="bg-black/30 p-4 rounded-lg">
                           <div className="flex items-center justify-between mb-2">
                             <h4 className="text-white font-medium">{article.title}</h4>
@@ -678,7 +678,7 @@ const DevDebugDashboard = () => {
                           </div>
                           <div className="text-sm text-gray-300 space-y-1">
                             <div>📅 Created: {new Date(article.created_at).toLocaleString()}</div>
-                            <div>👤 Customer: {article.user_id.slice(0, 8)}...</div>
+                            <div>👤 Customer: {article.user_id ? article.user_id.slice(0, 8) + '...' : 'Unknown'}</div>
                             <div>📊 Status: {article.status}</div>
                           </div>
                           
@@ -694,7 +694,12 @@ const DevDebugDashboard = () => {
                             </div>
                           </div>
                         </div>
-                      ))}
+                      )) : (
+                        <div className="text-center py-8">
+                          <FileText className="w-8 h-8 mx-auto text-gray-400 mb-2" />
+                          <p className="text-gray-300">No articles found</p>
+                        </div>
+                      )}
                     </div>
                   </ScrollArea>
                 )}
