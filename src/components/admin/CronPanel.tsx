@@ -1,9 +1,12 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Clock, Activity, ListOrdered, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
+import { Clock, Activity, ListOrdered, AlertCircle, CheckCircle, XCircle, RefreshCw, ChevronDown, ChevronRight, Database } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import CronActivitiesTable from './cron/CronActivitiesTable';
 import WaitingQueueTable from './cron/WaitingQueueTable';
 import CronScheduleOverview from './cron/CronScheduleOverview';
@@ -13,6 +16,14 @@ import AccountCleanupManager from './AccountCleanupManager';
 import MultiApiKeyStatus from './MultiApiKeyStatus';
 
 const CronPanel = () => {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastRefresh, setLastRefresh] = useState(new Date());
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [cronJobs, setCronJobs] = useState([]);
+  const [errors, setErrors] = useState([]);
+  const [stuckJobs, setStuckJobs] = useState([]);
+  const { toast } = useToast();
+
   // Cron job definitions with detailed information
   const cronJobDefinitions = [
     {
@@ -137,6 +148,64 @@ const CronPanel = () => {
     }
   ];
 
+  // Function to refresh cron jobs data
+  const refreshCronData = async () => {
+    setIsRefreshing(true);
+    setRefreshCount(prev => prev + 1);
+    
+    try {
+      // Get current cron jobs from database
+      const { data: currentJobs, error: jobsError } = await supabase
+        .rpc('get_active_cron_jobs');
+      
+      if (jobsError) {
+        console.error('Error fetching cron jobs:', jobsError);
+        toast({
+          title: "Error",
+          description: "Failed to fetch cron jobs data",
+          variant: "destructive"
+        });
+      } else {
+        setCronJobs(currentJobs || []);
+        
+        // Check for stuck jobs (jobs that haven't run recently)
+        const stuckJobsList = (currentJobs || []).filter(job => {
+          // This is a simplified check - you might want to add more sophisticated logic
+          return job.active && !job.last_run;
+        });
+        setStuckJobs(stuckJobsList);
+        
+        // Check for errors (jobs with recent failures)
+        const errorJobs = (currentJobs || []).filter(job => {
+          // This is a simplified check - you might want to add more sophisticated logic
+          return job.active && job.error_count > 0;
+        });
+        setErrors(errorJobs);
+        
+        toast({
+          title: "Success",
+          description: `Refreshed cron data. Found ${currentJobs?.length || 0} jobs, ${stuckJobsList.length} stuck, ${errorJobs.length} with errors.`
+        });
+      }
+      
+      setLastRefresh(new Date());
+    } catch (error) {
+      console.error('Error refreshing cron data:', error);
+      toast({
+        title: "Error",
+        description: "Failed to refresh cron data",
+        variant: "destructive"
+      });
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  // Initial load
+  useEffect(() => {
+    refreshCronData();
+  }, []);
+
   return (
     <div className="space-y-6 bg-black min-h-screen p-6">
       {/* Header */}
@@ -144,12 +213,69 @@ const CronPanel = () => {
         <div>
           <h2 className="text-3xl font-bold text-white">Cron Management</h2>
           <p className="text-gray-300 mt-2">Monitor automated processes, schedules, and task queues</p>
+          <p className="text-gray-400 text-sm mt-1">
+            Last refresh: {lastRefresh.toLocaleTimeString()} | Refresh count: {refreshCount}
+          </p>
         </div>
-        <Badge className="bg-green-500/20 text-green-400 px-4 py-2">
-          <Activity className="w-4 h-4 mr-2" />
-          System Active
-        </Badge>
+        <div className="flex items-center space-x-3">
+          <Badge className="bg-green-500/20 text-green-400 px-4 py-2">
+            <Activity className="w-4 h-4 mr-2" />
+            System Active
+          </Badge>
+          <Button
+            onClick={refreshCronData}
+            disabled={isRefreshing}
+            variant="outline"
+            className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+            {isRefreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+        </div>
       </div>
+
+      {/* Refresh Status Summary */}
+      {(errors.length > 0 || stuckJobs.length > 0) && (
+        <Card className="bg-white/5 backdrop-blur-md border-white/10">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center">
+              <AlertCircle className="w-5 h-5 mr-2" />
+              System Status Alert
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {errors.length > 0 && (
+                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
+                  <h4 className="text-red-400 font-medium mb-2">Jobs with Errors ({errors.length})</h4>
+                  <div className="space-y-1">
+                    {errors.slice(0, 3).map((job, index) => (
+                      <p key={index} className="text-red-300 text-sm">• {job.jobname}</p>
+                    ))}
+                    {errors.length > 3 && (
+                      <p className="text-red-300 text-sm">• ... and {errors.length - 3} more</p>
+                    )}
+                  </div>
+                </div>
+              )}
+              
+              {stuckJobs.length > 0 && (
+                <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+                  <h4 className="text-yellow-400 font-medium mb-2">Stuck Jobs ({stuckJobs.length})</h4>
+                  <div className="space-y-1">
+                    {stuckJobs.slice(0, 3).map((job, index) => (
+                      <p key={index} className="text-yellow-300 text-sm">• {job.jobname}</p>
+                    ))}
+                    {stuckJobs.length > 3 && (
+                      <p className="text-yellow-300 text-sm">• ... and {stuckJobs.length - 3} more</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Status Cards */}
       <CronStatusCards />
