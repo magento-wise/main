@@ -771,6 +771,21 @@ export default function YouTubeDiagnostics() {
           </CardContent>
         </Card>
 
+        <Card className="bg-blue-50 border-blue-200">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Database className="h-4 w-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-800">Data Source</span>
+            </div>
+            <div className="text-sm text-blue-700">
+              <p><strong>Table:</strong> <code className="bg-blue-100 px-1 rounded">platform_api_keys</code></p>
+              <p><strong>Schema:</strong> <code className="bg-blue-100 px-1 rounded">public</code></p>
+              <p><strong>Filter:</strong> <code className="bg-blue-100 px-1 rounded">provider = 'youtube'</code></p>
+              <p><strong>Order:</strong> <code className="bg-blue-100 px-1 rounded">created_at DESC</code></p>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="flex items-center gap-2">
           <Settings className="h-5 w-5" />
           <h2 className="text-xl font-semibold">API Key Details</h2>

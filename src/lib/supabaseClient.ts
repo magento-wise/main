@@ -1,16 +1,15 @@
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 
-let _client: SupabaseClient | null = null;
+let client: ReturnType<typeof createClient> | null = null;
 
 export function getSupabaseClient() {
-  if (_client) return _client;
-  const url = import.meta.env.VITE_SUPABASE_URL as string;
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
-  _client = createClient(url, key, {
-    realtime: { params: { eventsPerSecond: 2 } },
-    auth: { persistSession: true, autoRefreshToken: true },
-  });
-  return _client;
+  if (client) return client;
+  client = createClient(
+    import.meta.env.VITE_SUPABASE_URL!,
+    import.meta.env.VITE_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: true, autoRefreshToken: true } }
+  );
+  return client;
 }
 
 

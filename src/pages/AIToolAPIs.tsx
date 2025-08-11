@@ -697,7 +697,7 @@ const AIToolAPIs = () => {
   };
 
   // Process service groups with API keys
-  const processedGroups: ServiceGroup[] = Object.entries(SERVICE_GROUPS).map(([key, group]) => {
+  const processedGroups: ServiceGroup[] = Object.entries(SERVICE_GROUPS).map(([key, group], index) => {
     const filteredKeys = apiKeys.filter(apiKey => 
       group.providers.includes(apiKey.api_provider) &&
       (searchQuery === '' || 
@@ -716,7 +716,7 @@ const AIToolAPIs = () => {
       keys: filteredKeys,
       healthyCount,
       totalCount: filteredKeys.length,
-      groupKey: key // Use the object key instead of group.name for unique React keys
+      groupKey: `${key}-${index}` // Make keys more unique by adding index
     };
   }).filter(group => group.keys.length > 0 || searchQuery === '');
 

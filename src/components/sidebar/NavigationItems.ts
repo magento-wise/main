@@ -138,12 +138,13 @@ export const ownerOnlyItems = [
     description: 'Article processing pipeline (backup version)'
   },
   {
-    title: 'Cron',
-    url: '/cron',
+    title: 'Admin Cron',
+    url: '/admin/cron',
     icon: Clock,
-    description: 'Manage automated tasks and scheduled jobs',
+    description: 'Manage all cron jobs and schedules',
     badge: 'NEW'
   },
+
 ];
 
 export const developerItems = [
@@ -210,20 +211,6 @@ export const developerItems = [
     url: '/dev-tools/analysis-progress-flow',
     icon: TrendingUp,
     description: 'Demo of website analysis progress visualization'
-  },
-  {
-    title: 'Cron',
-    url: '/cron',
-    icon: Clock,
-    description: 'Manage automated tasks and scheduled jobs',
-    badge: 'NEW'
-  },
-  {
-    title: 'Cron Dashboard',
-    url: '/dev-tools/cron-dashboard',
-    icon: Clock,
-    description: 'Monitor automated processes, schedules, and task queues',
-    badge: 'NEW'
   },
 ];
 
