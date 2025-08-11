@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-// import OnboardingProvider from "./components/onboarding/OnboardingProvider";
+import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { ProcessingNotificationProvider } from "./components/notifications/ProcessingNotifications";
 import { ProcessingProvider } from "./contexts/ProcessingContext";
@@ -360,8 +360,10 @@ const App = () => (
             <Sonner />
             <DebugInfo />
             <BrowserRouter>
-              <AppContent />
-              <DeveloperModeToggle />
+              <OnboardingProvider>
+                <AppContent />
+                <DeveloperModeToggle />
+              </OnboardingProvider>
             </BrowserRouter>
             {/* Global Scripts - Body End */}
             <GlobalScripts position="body_end" />

@@ -179,43 +179,46 @@ export type Database = {
           content_type: string | null
           cost_usd: number | null
           created_at: string | null
-          user_id: string
+          customer_id: string | null
           id: string
           metadata: Json | null
           service_name: string
           tokens_consumed: number | null
           usage_type: string
+          user_id: string
         }
         Insert: {
           content_id?: string | null
           content_type?: string | null
           cost_usd?: number | null
           created_at?: string | null
-          user_id: string
+          customer_id?: string | null
           id?: string
           metadata?: Json | null
           service_name: string
           tokens_consumed?: number | null
           usage_type: string
+          user_id: string
         }
         Update: {
           content_id?: string | null
           content_type?: string | null
           cost_usd?: number | null
           created_at?: string | null
-          user_id?: string
+          customer_id?: string | null
           id?: string
           metadata?: Json | null
           service_name?: string
           tokens_consumed?: number | null
           usage_type?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "ai_service_usage_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "ai_service_usage_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -474,40 +477,85 @@ export type Database = {
       }
       article_banners: {
         Row: {
+          actual_image_size: string | null
+          ai_service_used: string | null
           article_id: string
-          user_id: string
-          id: string
-          preview_id: string | null
+          banner_height: number | null
+          banner_prompt: string | null
           banner_url: string | null
+          banner_width: number | null
           created_at: string | null
-          updated_at: string | null
-          status: string | null
-          generation_prompt: string | null
+          customer_id: string
+          dalle_model_used: string | null
+          error_message: string | null
+          file_format: string | null
+          file_size_bytes: number | null
+          generation_completed_at: string | null
+          generation_duration_ms: number | null
           generation_settings: Json | null
+          generation_started_at: string | null
+          generation_status:
+            | Database["public"]["Enums"]["content_status"]
+            | null
+          id: string
+          is_featured: boolean | null
+          preview_id: string | null
+          updated_at: string | null
+          user_id: string | null
         }
         Insert: {
+          actual_image_size?: string | null
+          ai_service_used?: string | null
           article_id: string
-          user_id: string
-          id?: string
-          preview_id?: string | null
+          banner_height?: number | null
+          banner_prompt?: string | null
           banner_url?: string | null
+          banner_width?: number | null
           created_at?: string | null
-          updated_at?: string | null
-          status?: string | null
-          generation_prompt?: string | null
+          customer_id: string
+          dalle_model_used?: string | null
+          error_message?: string | null
+          file_format?: string | null
+          file_size_bytes?: number | null
+          generation_completed_at?: string | null
+          generation_duration_ms?: number | null
           generation_settings?: Json | null
+          generation_started_at?: string | null
+          generation_status?:
+            | Database["public"]["Enums"]["content_status"]
+            | null
+          id?: string
+          is_featured?: boolean | null
+          preview_id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
         }
         Update: {
+          actual_image_size?: string | null
+          ai_service_used?: string | null
           article_id?: string
-          user_id?: string
-          id?: string
-          preview_id?: string | null
+          banner_height?: number | null
+          banner_prompt?: string | null
           banner_url?: string | null
+          banner_width?: number | null
           created_at?: string | null
-          updated_at?: string | null
-          status?: string | null
-          generation_prompt?: string | null
+          customer_id?: string
+          dalle_model_used?: string | null
+          error_message?: string | null
+          file_format?: string | null
+          file_size_bytes?: number | null
+          generation_completed_at?: string | null
+          generation_duration_ms?: number | null
           generation_settings?: Json | null
+          generation_started_at?: string | null
+          generation_status?:
+            | Database["public"]["Enums"]["content_status"]
+            | null
+          id?: string
+          is_featured?: boolean | null
+          preview_id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -518,10 +566,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "article_banners_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "article_banners_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
@@ -535,75 +583,113 @@ export type Database = {
       }
       article_previews: {
         Row: {
-          article_id: string | null
-          user_id: string
-          id: string
-          video_id: string
+          approved_at: string | null
           channel_name: string | null
+          client_feedback: string | null
+          created_at: string
+          customer_id: string
+          generation_article_id: string | null
+          id: string
+          last_processing_error: string | null
+          moved_to_generation_at: string | null
+          processing_lock_id: string | null
+          processing_started_at: string | null
+          rejected_at: string | null
+          status: Database["public"]["Enums"]["content_status"]
+          strategic_fit: string | null
+          strategic_value: string
+          suggested_title: string
+          summary: string
+          updated_at: string
+          user_id: string
+          video_duration: string | null
+          video_id: string
           video_title: string | null
           video_url: string | null
-          suggested_title: string
-          summary: string
-          strategic_value: string
-          strategic_fit: string | null
-          status: string
-          client_feedback: string | null
-          created_at: string | null
-          updated_at: string | null
-          approved_at: string | null
-          generation_article_id: string | null
+          video_uuid: string | null
+          youtube_channel_id: string | null
+          youtube_comment_count: number | null
+          youtube_data_fetched_at: string | null
+          youtube_description: string | null
+          youtube_like_count: number | null
+          youtube_thumbnail_url: string | null
+          youtube_upload_date: string | null
+          youtube_view_count: number | null
         }
         Insert: {
-          article_id?: string | null
-          user_id: string
-          id?: string
-          video_id: string
+          approved_at?: string | null
           channel_name?: string | null
-          video_title?: string | null
-          video_url?: string | null
+          client_feedback?: string | null
+          created_at?: string
+          customer_id: string
+          generation_article_id?: string | null
+          id?: string
+          last_processing_error?: string | null
+          moved_to_generation_at?: string | null
+          processing_lock_id?: string | null
+          processing_started_at?: string | null
+          rejected_at?: string | null
+          status?: Database["public"]["Enums"]["content_status"]
+          strategic_fit?: string | null
+          strategic_value: string
           suggested_title: string
           summary: string
-          strategic_value: string
-          strategic_fit?: string | null
-          status?: string
-          client_feedback?: string | null
-          created_at?: string | null
-          updated_at?: string | null
-          approved_at?: string | null
-          generation_article_id?: string | null
-        }
-        Update: {
-          article_id?: string | null
-          user_id?: string
-          id?: string
-          video_id?: string
-          channel_name?: string | null
+          updated_at?: string
+          user_id: string
+          video_duration?: string | null
+          video_id: string
           video_title?: string | null
           video_url?: string | null
+          video_uuid?: string | null
+          youtube_channel_id?: string | null
+          youtube_comment_count?: number | null
+          youtube_data_fetched_at?: string | null
+          youtube_description?: string | null
+          youtube_like_count?: number | null
+          youtube_thumbnail_url?: string | null
+          youtube_upload_date?: string | null
+          youtube_view_count?: number | null
+        }
+        Update: {
+          approved_at?: string | null
+          channel_name?: string | null
+          client_feedback?: string | null
+          created_at?: string
+          customer_id?: string
+          generation_article_id?: string | null
+          id?: string
+          last_processing_error?: string | null
+          moved_to_generation_at?: string | null
+          processing_lock_id?: string | null
+          processing_started_at?: string | null
+          rejected_at?: string | null
+          status?: Database["public"]["Enums"]["content_status"]
+          strategic_fit?: string | null
+          strategic_value?: string
           suggested_title?: string
           summary?: string
-          strategic_value?: string
-          strategic_fit?: string | null
-          status?: string
-          client_feedback?: string | null
-          created_at?: string | null
-          updated_at?: string | null
-          approved_at?: string | null
-          generation_article_id?: string | null
+          updated_at?: string
+          user_id?: string
+          video_duration?: string | null
+          video_id?: string
+          video_title?: string | null
+          video_url?: string | null
+          video_uuid?: string | null
+          youtube_channel_id?: string | null
+          youtube_comment_count?: number | null
+          youtube_data_fetched_at?: string | null
+          youtube_description?: string | null
+          youtube_like_count?: number | null
+          youtube_thumbnail_url?: string | null
+          youtube_upload_date?: string | null
+          youtube_view_count?: number | null
         }
         Relationships: [
           {
-            foreignKeyName: "article_previews_article_id_fkey"
-            columns: ["article_id"]
+            foreignKeyName: "article_previews_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "articles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "article_previews_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
@@ -617,58 +703,103 @@ export type Database = {
       }
       articles: {
         Row: {
+          analytics_data: Json | null
+          approved_at: string | null
+          auto_publish_enabled: boolean | null
           banner_id: string | null
-          user_id: string
+          content: string | null
+          created_at: string | null
+          customer_id: string
+          enhanced_at: string | null
+          enhanced_by: string | null
+          excerpt: string | null
+          featured_image_url: string | null
+          final_approval_at: string | null
+          full_article_generated_at: string | null
           id: string
           preview_id: string | null
-          title: string
-          excerpt: string | null
-          content: string | null
-          status: string
-          wordpress_post_id: number | null
-          created_at: string | null
+          publish_frequency: string | null
           published_at: string | null
-          enhanced_by: string | null
-          enhanced_at: string | null
-          workflow_stage: string | null
-          final_approval_at: string | null
+          queued_for_generation_at: string | null
+          rejected_at: string | null
+          rejected_from_stage: string | null
+          scheduled_publish_at: string | null
+          scheduled_publish_date: string | null
           source_channel_id: string | null
+          source_video_id: string | null
+          status: Database["public"]["Enums"]["content_status"] | null
+          title: string
+          user_id: string | null
+          video_id: string | null
+          video_uuid: string | null
+          wordpress_post_id: number | null
+          workflow_stage: string | null
         }
         Insert: {
+          analytics_data?: Json | null
+          approved_at?: string | null
+          auto_publish_enabled?: boolean | null
           banner_id?: string | null
-          user_id: string
+          content?: string | null
+          created_at?: string | null
+          customer_id: string
+          enhanced_at?: string | null
+          enhanced_by?: string | null
+          excerpt?: string | null
+          featured_image_url?: string | null
+          final_approval_at?: string | null
+          full_article_generated_at?: string | null
           id?: string
           preview_id?: string | null
-          title: string
-          excerpt?: string | null
-          content?: string | null
-          status?: string
-          wordpress_post_id?: number | null
-          created_at?: string | null
+          publish_frequency?: string | null
           published_at?: string | null
-          enhanced_by?: string | null
-          enhanced_at?: string | null
-          workflow_stage?: string | null
-          final_approval_at?: string | null
+          queued_for_generation_at?: string | null
+          rejected_at?: string | null
+          rejected_from_stage?: string | null
+          scheduled_publish_at?: string | null
+          scheduled_publish_date?: string | null
           source_channel_id?: string | null
+          source_video_id?: string | null
+          status?: Database["public"]["Enums"]["content_status"] | null
+          title: string
+          user_id?: string | null
+          video_id?: string | null
+          video_uuid?: string | null
+          wordpress_post_id?: number | null
+          workflow_stage?: string | null
         }
         Update: {
+          analytics_data?: Json | null
+          approved_at?: string | null
+          auto_publish_enabled?: boolean | null
           banner_id?: string | null
-          user_id?: string
+          content?: string | null
+          created_at?: string | null
+          customer_id?: string
+          enhanced_at?: string | null
+          enhanced_by?: string | null
+          excerpt?: string | null
+          featured_image_url?: string | null
+          final_approval_at?: string | null
+          full_article_generated_at?: string | null
           id?: string
           preview_id?: string | null
-          title?: string
-          excerpt?: string | null
-          content?: string | null
-          status?: string
-          wordpress_post_id?: number | null
-          created_at?: string | null
+          publish_frequency?: string | null
           published_at?: string | null
-          enhanced_by?: string | null
-          enhanced_at?: string | null
-          workflow_stage?: string | null
-          final_approval_at?: string | null
+          queued_for_generation_at?: string | null
+          rejected_at?: string | null
+          rejected_from_stage?: string | null
+          scheduled_publish_at?: string | null
+          scheduled_publish_date?: string | null
           source_channel_id?: string | null
+          source_video_id?: string | null
+          status?: Database["public"]["Enums"]["content_status"] | null
+          title?: string
+          user_id?: string | null
+          video_id?: string | null
+          video_uuid?: string | null
+          wordpress_post_id?: number | null
+          workflow_stage?: string | null
         }
         Relationships: [
           {
@@ -679,10 +810,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "articles_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "articles_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
@@ -1718,44 +1849,47 @@ export type Database = {
       }
       notifications: {
         Row: {
-          user_id: string
+          created_at: string
+          customer_id: string | null
+          data: Json | null
+          expires_at: string | null
           id: string
-          type: string
+          message: string | null
+          read_at: string | null
           title: string
-          message: string
-          read: boolean
-          created_at: string | null
-          action_url: string | null
-          priority: string | null
+          type: string
+          user_id: string
         }
         Insert: {
-          user_id: string
+          created_at?: string
+          customer_id?: string | null
+          data?: Json | null
+          expires_at?: string | null
           id?: string
-          type: string
+          message?: string | null
+          read_at?: string | null
           title: string
-          message: string
-          read?: boolean
-          created_at?: string | null
-          action_url?: string | null
-          priority?: string | null
+          type: string
+          user_id: string
         }
         Update: {
-          user_id?: string
+          created_at?: string
+          customer_id?: string | null
+          data?: Json | null
+          expires_at?: string | null
           id?: string
-          type?: string
+          message?: string | null
+          read_at?: string | null
           title?: string
-          message?: string
-          read?: boolean
-          created_at?: string | null
-          action_url?: string | null
-          priority?: string | null
+          type?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "notifications_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "notifications_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -1942,41 +2076,44 @@ export type Database = {
       }
       platform_connections: {
         Row: {
-          user_id: string
+          auth_data: Json | null
+          business_name: string | null
+          created_at: string
+          customer_id: string
           id: string
-          platform_type: string
-          connection_data: Json
+          platform: Database["public"]["Enums"]["platform_type"]
+          platform_business_id: string | null
           status: string
-          created_at: string | null
-          updated_at: string | null
-          last_sync_at: string | null
+          updated_at: string
         }
         Insert: {
-          user_id: string
+          auth_data?: Json | null
+          business_name?: string | null
+          created_at?: string
+          customer_id: string
           id?: string
-          platform_type: string
-          connection_data: Json
+          platform: Database["public"]["Enums"]["platform_type"]
+          platform_business_id?: string | null
           status?: string
-          created_at?: string | null
-          updated_at?: string | null
-          last_sync_at?: string | null
+          updated_at?: string
         }
         Update: {
-          user_id?: string
+          auth_data?: Json | null
+          business_name?: string | null
+          created_at?: string
+          customer_id?: string
           id?: string
-          platform_type?: string
-          connection_data?: Json
+          platform?: Database["public"]["Enums"]["platform_type"]
+          platform_business_id?: string | null
           status?: string
-          created_at?: string | null
-          updated_at?: string | null
-          last_sync_at?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "platform_connections_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "platform_connections_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -2024,32 +2161,35 @@ export type Database = {
         Row: {
           article_id: string | null
           created_at: string | null
-          user_id: string
+          customer_id: string
           estimated_completion: string | null
           event_data: Json | null
           event_type: string
           id: string
           progress_percentage: number | null
+          user_id: string | null
         }
         Insert: {
           article_id?: string | null
           created_at?: string | null
-          user_id: string
+          customer_id: string
           estimated_completion?: string | null
           event_data?: Json | null
           event_type: string
           id?: string
           progress_percentage?: number | null
+          user_id?: string | null
         }
         Update: {
           article_id?: string | null
           created_at?: string | null
-          user_id?: string
+          customer_id?: string
           estimated_completion?: string | null
           event_data?: Json | null
           event_type?: string
           id?: string
           progress_percentage?: number | null
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -2165,34 +2305,43 @@ export type Database = {
       }
       publishing_logs: {
         Row: {
-          article_id: string
-          user_id: string
-          id: string
-          action: string
-          status: string
-          details: Json | null
+          article_id: string | null
+          attempts: number | null
           created_at: string | null
+          customer_id: string | null
           error_message: string | null
+          id: string
+          published_url: string | null
+          status: string
+          updated_at: string | null
+          user_id: string | null
+          wordpress_post_id: number | null
         }
         Insert: {
-          article_id: string
-          user_id: string
-          id?: string
-          action: string
-          status: string
-          details?: Json | null
+          article_id?: string | null
+          attempts?: number | null
           created_at?: string | null
+          customer_id?: string | null
           error_message?: string | null
+          id?: string
+          published_url?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string | null
+          wordpress_post_id?: number | null
         }
         Update: {
-          article_id?: string
-          user_id?: string
-          id?: string
-          action?: string
-          status?: string
-          details?: Json | null
+          article_id?: string | null
+          attempts?: number | null
           created_at?: string | null
+          customer_id?: string | null
           error_message?: string | null
+          id?: string
+          published_url?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string | null
+          wordpress_post_id?: number | null
         }
         Relationships: [
           {
@@ -2203,10 +2352,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "publishing_logs_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "publishing_logs_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -2214,36 +2363,51 @@ export type Database = {
       publishing_queue: {
         Row: {
           article_id: string
-          user_id: string
-          id: string
-          scheduled_at: string | null
-          status: string
-          priority: number | null
           created_at: string | null
+          customer_id: string
+          error_message: string | null
+          id: string
+          priority: number | null
+          publish_method: string
+          published_at: string | null
+          retry_count: number | null
+          scheduled_date: string
+          status: string | null
           updated_at: string | null
-          publishing_method: string | null
+          user_id: string
+          wordpress_settings: Json | null
         }
         Insert: {
           article_id: string
-          user_id: string
-          id?: string
-          scheduled_at?: string | null
-          status?: string
-          priority?: number | null
           created_at?: string | null
+          customer_id: string
+          error_message?: string | null
+          id?: string
+          priority?: number | null
+          publish_method?: string
+          published_at?: string | null
+          retry_count?: number | null
+          scheduled_date: string
+          status?: string | null
           updated_at?: string | null
-          publishing_method?: string | null
+          user_id: string
+          wordpress_settings?: Json | null
         }
         Update: {
           article_id?: string
-          user_id?: string
-          id?: string
-          scheduled_at?: string | null
-          status?: string
-          priority?: number | null
           created_at?: string | null
+          customer_id?: string
+          error_message?: string | null
+          id?: string
+          priority?: number | null
+          publish_method?: string
+          published_at?: string | null
+          retry_count?: number | null
+          scheduled_date?: string
+          status?: string | null
           updated_at?: string | null
-          publishing_method?: string | null
+          user_id?: string
+          wordpress_settings?: Json | null
         }
         Relationships: [
           {
@@ -2254,10 +2418,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "publishing_queue_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "publishing_queue_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -2363,38 +2527,59 @@ export type Database = {
       }
       reviews: {
         Row: {
-          user_id: string
+          comment: string | null
+          created_at: string
+          customer_id: string
           id: string
           platform_connection_id: string
-          rating: number
-          comment: string | null
-          created_at: string | null
-          updated_at: string | null
+          platform_created_at: string | null
+          platform_review_id: string
+          platform_updated_at: string | null
+          rating: Database["public"]["Enums"]["review_rating"]
+          reply_comment: string | null
+          reply_platform_updated_at: string | null
+          reviewer_name: string | null
+          reviewer_photo_url: string | null
+          updated_at: string
         }
         Insert: {
-          user_id: string
+          comment?: string | null
+          created_at?: string
+          customer_id: string
           id?: string
           platform_connection_id: string
-          rating: number
-          comment?: string | null
-          created_at?: string | null
-          updated_at?: string | null
+          platform_created_at?: string | null
+          platform_review_id: string
+          platform_updated_at?: string | null
+          rating: Database["public"]["Enums"]["review_rating"]
+          reply_comment?: string | null
+          reply_platform_updated_at?: string | null
+          reviewer_name?: string | null
+          reviewer_photo_url?: string | null
+          updated_at?: string
         }
         Update: {
-          user_id?: string
+          comment?: string | null
+          created_at?: string
+          customer_id?: string
           id?: string
           platform_connection_id?: string
-          rating?: number
-          comment?: string | null
-          created_at?: string | null
-          updated_at?: string | null
+          platform_created_at?: string | null
+          platform_review_id?: string
+          platform_updated_at?: string | null
+          rating?: Database["public"]["Enums"]["review_rating"]
+          reply_comment?: string | null
+          reply_platform_updated_at?: string | null
+          reviewer_name?: string | null
+          reviewer_photo_url?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "reviews_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "reviews_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
@@ -2561,82 +2746,115 @@ export type Database = {
       }
       seo_keywords: {
         Row: {
-          user_id: string
+          created_at: string
+          customer_id: string
+          estimated_difficulty: string | null
           id: string
-          keyword: string
-          search_volume: number | null
-          difficulty: number | null
-          created_at: string | null
-          updated_at: string | null
+          is_primary: boolean
+          keyword_text: string
+          keyword_type: string | null
+          priority_order: number
+          search_intent: string | null
+          updated_at: string
         }
         Insert: {
-          user_id: string
+          created_at?: string
+          customer_id: string
+          estimated_difficulty?: string | null
           id?: string
-          keyword: string
-          search_volume?: number | null
-          difficulty?: number | null
-          created_at?: string | null
-          updated_at?: string | null
+          is_primary?: boolean
+          keyword_text: string
+          keyword_type?: string | null
+          priority_order?: number
+          search_intent?: string | null
+          updated_at?: string
         }
         Update: {
-          user_id?: string
+          created_at?: string
+          customer_id?: string
+          estimated_difficulty?: string | null
           id?: string
-          keyword?: string
-          search_volume?: number | null
-          difficulty?: number | null
-          created_at?: string | null
-          updated_at?: string | null
+          is_primary?: boolean
+          keyword_text?: string
+          keyword_type?: string | null
+          priority_order?: number
+          search_intent?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "seo_keywords_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "seo_keywords_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
       }
       support_tickets: {
         Row: {
-          user_id: string
+          account_type: string | null
+          admin_notes: string | null
+          assigned_to: string | null
+          attachments: Json | null
+          created_at: string
+          customer_id: string | null
+          email: string
+          full_name: string | null
           id: string
-          subject: string
-          description: string
-          status: string
-          priority: string | null
-          created_at: string | null
-          updated_at: string | null
+          message: string
+          priority: string
+          related_feature: string | null
           resolved_at: string | null
+          status: string
+          subject: string
+          ticket_number: string
+          updated_at: string
         }
         Insert: {
-          user_id: string
+          account_type?: string | null
+          admin_notes?: string | null
+          assigned_to?: string | null
+          attachments?: Json | null
+          created_at?: string
+          customer_id?: string | null
+          email: string
+          full_name?: string | null
           id?: string
-          subject: string
-          description: string
-          status?: string
-          priority?: string | null
-          created_at?: string | null
-          updated_at?: string | null
+          message: string
+          priority?: string
+          related_feature?: string | null
           resolved_at?: string | null
+          status?: string
+          subject: string
+          ticket_number: string
+          updated_at?: string
         }
         Update: {
-          user_id?: string
+          account_type?: string | null
+          admin_notes?: string | null
+          assigned_to?: string | null
+          attachments?: Json | null
+          created_at?: string
+          customer_id?: string | null
+          email?: string
+          full_name?: string | null
           id?: string
-          subject?: string
-          description?: string
-          status?: string
-          priority?: string | null
-          created_at?: string | null
-          updated_at?: string | null
+          message?: string
+          priority?: string
+          related_feature?: string | null
           resolved_at?: string | null
+          status?: string
+          subject?: string
+          ticket_number?: string
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "support_tickets_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "support_tickets_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -2866,10 +3084,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "token_transactions_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "token_transactions_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -2987,38 +3205,101 @@ export type Database = {
       }
       user_banner_settings: {
         Row: {
-          user_id: string
-          id: string
-          banner_style: string
-          color_scheme: string | null
-          font_preference: string | null
+          accent_color: string | null
+          accent_color_custom: boolean | null
+          ai_service_settings: Json | null
+          avoid_elements: string[] | null
+          banner_style: string | null
+          brand_color_usage: string | null
+          business_industry: string | null
+          business_industry_custom: boolean | null
+          color_intensity: string | null
+          complexity_level: string | null
           created_at: string | null
+          customer_id: string
+          default_ai_service: string | null
+          design_style: string | null
+          design_style_custom: boolean | null
+          id: string
+          image_quality_level: string | null
+          inspiration_keywords: string[] | null
+          preferred_elements: string[] | null
+          primary_brand_color: string | null
+          primary_color_custom: boolean | null
+          secondary_brand_color: string | null
+          secondary_color_custom: boolean | null
           updated_at: string | null
+          user_id: string
+          visual_elements: string[] | null
+          visual_mood: string | null
+          visual_mood_custom: boolean | null
         }
         Insert: {
-          user_id: string
-          id?: string
-          banner_style: string
-          color_scheme?: string | null
-          font_preference?: string | null
+          accent_color?: string | null
+          accent_color_custom?: boolean | null
+          ai_service_settings?: Json | null
+          avoid_elements?: string[] | null
+          banner_style?: string | null
+          brand_color_usage?: string | null
+          business_industry?: string | null
+          business_industry_custom?: boolean | null
+          color_intensity?: string | null
+          complexity_level?: string | null
           created_at?: string | null
+          customer_id: string
+          default_ai_service?: string | null
+          design_style?: string | null
+          design_style_custom?: boolean | null
+          id?: string
+          image_quality_level?: string | null
+          inspiration_keywords?: string[] | null
+          preferred_elements?: string[] | null
+          primary_brand_color?: string | null
+          primary_color_custom?: boolean | null
+          secondary_brand_color?: string | null
+          secondary_color_custom?: boolean | null
           updated_at?: string | null
+          user_id: string
+          visual_elements?: string[] | null
+          visual_mood?: string | null
+          visual_mood_custom?: boolean | null
         }
         Update: {
-          user_id?: string
-          id?: string
-          banner_style?: string
-          color_scheme?: string | null
-          font_preference?: string | null
+          accent_color?: string | null
+          accent_color_custom?: boolean | null
+          ai_service_settings?: Json | null
+          avoid_elements?: string[] | null
+          banner_style?: string | null
+          brand_color_usage?: string | null
+          business_industry?: string | null
+          business_industry_custom?: boolean | null
+          color_intensity?: string | null
+          complexity_level?: string | null
           created_at?: string | null
+          customer_id?: string
+          default_ai_service?: string | null
+          design_style?: string | null
+          design_style_custom?: boolean | null
+          id?: string
+          image_quality_level?: string | null
+          inspiration_keywords?: string[] | null
+          preferred_elements?: string[] | null
+          primary_brand_color?: string | null
+          primary_color_custom?: boolean | null
+          secondary_brand_color?: string | null
+          secondary_color_custom?: boolean | null
           updated_at?: string | null
+          user_id?: string
+          visual_elements?: string[] | null
+          visual_mood?: string | null
+          visual_mood_custom?: boolean | null
         }
         Relationships: [
           {
-            foreignKeyName: "user_banner_settings_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "user_banner_settings_customer_id_fkey"
+            columns: ["customer_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -3238,35 +3519,38 @@ export type Database = {
         Row: {
           created_at: string
           custom_prompt_content: string
-          user_id: string
+          customer_id: string
           id: string
           is_active: boolean
           metadata: Json | null
           prompt_name: string
           prompt_type: string
           updated_at: string
+          user_id: string
         }
         Insert: {
           created_at?: string
           custom_prompt_content: string
-          user_id: string
+          customer_id: string
           id?: string
           is_active?: boolean
           metadata?: Json | null
           prompt_name: string
           prompt_type: string
           updated_at?: string
+          user_id: string
         }
         Update: {
           created_at?: string
           custom_prompt_content?: string
-          user_id?: string
+          customer_id?: string
           id?: string
           is_active?: boolean
           metadata?: Json | null
           prompt_name?: string
           prompt_type?: string
           updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }

@@ -24,14 +24,14 @@ BEGIN
     RAISE EXCEPTION 'Preview not found or already processed';
   END IF;
 
-  -- Get customer record to validate access (using user_id, not id)
+  -- Get customer record to validate access
   SELECT * INTO customer_record
   FROM public.customers 
-  WHERE user_id = preview_record.user_id
+  WHERE id = preview_record.user_id
   AND user_id = auth.uid();
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Access denied: Customer with user_id % not found', preview_record.user_id;
+    RAISE EXCEPTION 'Access denied: invalid customer';
   END IF;
 
   -- Update the preview to approved status
