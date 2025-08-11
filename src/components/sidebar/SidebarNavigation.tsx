@@ -179,7 +179,7 @@ export function SidebarNavigation() {
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   ))}
-              </SidebarMenu>
+                </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
 
