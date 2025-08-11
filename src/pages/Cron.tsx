@@ -72,27 +72,32 @@ const Cron: React.FC = () => {
       setLoading(true);
       setError(null);
       
-      // Load cron jobs
+      // Load cron jobs using existing function
       const { data: jobsData, error: jobsError } = await supabase
-        .rpc('get_cron_jobs');
+        .rpc('get_active_cron_jobs');
       
       if (jobsError) {
         console.error('Error loading cron jobs:', jobsError);
         setError(`Failed to load cron jobs: ${jobsError.message}`);
       } else {
-        setJobs(jobsData || []);
+        // Transform the data to match our interface
+        const transformedJobs = (jobsData || []).map((job: any) => ({
+          jobid: job.jobid,
+          schedule: job.schedule,
+          command: job.command,
+          nodename: 'localhost',
+          nodeport: 5432,
+          database: 'postgres',
+          username: 'postgres',
+          active: job.active,
+          jobname: job.jobname
+        }));
+        setJobs(transformedJobs);
       }
 
-      // Load cron history
-      const { data: historyData, error: historyError } = await supabase
-        .rpc('get_cron_history');
-      
-      if (historyError) {
-        console.error('Error loading cron history:', historyError);
-        // Don't set error for history, just log it
-      } else {
-        setHistory(historyData || []);
-      }
+      // For now, we'll use an empty array for history since get_cron_history doesn't exist
+      // We can implement this later if needed
+      setHistory([]);
     } catch (err) {
       console.error('Error in loadCronData:', err);
       setError('Failed to load cron data');

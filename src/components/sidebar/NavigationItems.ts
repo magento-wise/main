@@ -212,6 +212,13 @@ export const developerItems = [
     description: 'Demo of website analysis progress visualization'
   },
   {
+    title: 'Cron',
+    url: '/cron',
+    icon: Clock,
+    description: 'Manage automated tasks and scheduled jobs',
+    badge: 'NEW'
+  },
+  {
     title: 'Cron Dashboard',
     url: '/dev-tools/cron-dashboard',
     icon: Clock,
