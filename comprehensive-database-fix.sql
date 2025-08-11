@@ -1,7 +1,15 @@
 -- Comprehensive database fix after restoration
 -- This script will fix all issues and ensure the pipeline works
 
--- Step 1: Create missing essential tables
+-- Step 1: Create missing essential tables FIRST (before any queries)
+CREATE TABLE IF NOT EXISTS customers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES auth.users(id),
+    email TEXT UNIQUE NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS youtube_channels (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES auth.users(id),
@@ -143,7 +151,21 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Step 4: Fix user authentication for yacov@ygl.co.il
+-- Step 4: Insert default system configuration
+INSERT INTO system_config (config_key, config_value) VALUES
+('youtube_api_enabled', 'true'),
+('article_generation_enabled', 'true'),
+('system_health_monitor_enabled', 'true')
+ON CONFLICT (config_key) DO NOTHING;
+
+-- Step 5: Insert default system controls
+INSERT INTO system_controls (control_name, control_value, is_active) VALUES
+('youtube_monitoring', 'enabled', true),
+('article_pipeline', 'enabled', true),
+('cron_jobs', 'enabled', true)
+ON CONFLICT (control_name) DO NOTHING;
+
+-- Step 6: Fix user authentication for yacov@ygl.co.il (NOW that tables exist)
 DO $$
 DECLARE
     user_id UUID;
@@ -154,7 +176,7 @@ BEGIN
     FROM auth.users
     WHERE email = 'yacov@ygl.co.il';
 
-    -- Get customer ID
+    -- Get customer ID (now that table exists)
     SELECT id INTO customer_id
     FROM customers
     WHERE email = 'yacov@ygl.co.il';
@@ -193,7 +215,7 @@ BEGIN
     END IF;
 END $$;
 
--- Step 5: Ensure owner access exists
+-- Step 7: Ensure owner access exists
 INSERT INTO owner_config (owner_user_id, created_at, updated_at)
 SELECT 
     id,
@@ -206,20 +228,6 @@ AND NOT EXISTS (
     WHERE owner_user_id = auth.users.id
 );
 
--- Step 6: Insert default system configuration
-INSERT INTO system_config (config_key, config_value) VALUES
-('youtube_api_enabled', 'true'),
-('article_generation_enabled', 'true'),
-('system_health_monitor_enabled', 'true')
-ON CONFLICT (config_key) DO NOTHING;
-
--- Step 7: Insert default system controls
-INSERT INTO system_controls (control_name, control_value, is_active) VALUES
-('youtube_monitoring', 'enabled', true),
-('article_pipeline', 'enabled', true),
-('cron_jobs', 'enabled', true)
-ON CONFLICT (control_name) DO NOTHING;
-
 -- Step 8: Grant permissions
 GRANT EXECUTE ON FUNCTION parse_duration_to_seconds(TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION parse_duration_to_seconds(TEXT) TO service_role;
@@ -227,12 +235,17 @@ GRANT EXECUTE ON FUNCTION get_active_cron_jobs() TO authenticated;
 GRANT EXECUTE ON FUNCTION get_active_cron_jobs() TO service_role;
 
 -- Step 9: Enable RLS and create policies
+ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE youtube_channels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE articles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE article_previews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE custom_instructions ENABLE ROW LEVEL SECURITY;
 
 -- Create RLS policies
+DROP POLICY IF EXISTS "Users can view their own customer data" ON customers;
+CREATE POLICY "Users can view their own customer data" ON customers
+    FOR SELECT USING (auth.uid() = user_id);
+
 DROP POLICY IF EXISTS "Users can view their own youtube channels" ON youtube_channels;
 CREATE POLICY "Users can view their own youtube channels" ON youtube_channels
     FOR SELECT USING (auth.uid() = user_id);
@@ -269,7 +282,7 @@ SELECT
     COUNT(*) as count
 FROM information_schema.tables 
 WHERE table_schema = 'public' 
-AND table_name IN ('youtube_channels', 'articles', 'article_previews', 'system_config', 'system_controls', 'custom_instructions', 'owner_config');
+AND table_name IN ('customers', 'youtube_channels', 'articles', 'article_previews', 'system_config', 'system_controls', 'custom_instructions', 'owner_config');
 
 SELECT 
     'Functions created' as check_type,
