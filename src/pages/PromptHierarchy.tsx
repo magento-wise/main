@@ -24,10 +24,10 @@ const PromptHierarchy = () => {
     <DeveloperOnlyFeature>
       <div className="min-h-screen bg-gradient-to-br from-black via-slate-800 to-slate-400">
         <SidebarProvider>
-          <div className="min-h-screen flex w-full">
+          <div className="min-h-screen flex w-full bg-transparent">
             <AppSidebar />
-            <SidebarInset className="flex-1 flex flex-col">
-              <main className="flex-1 overflow-auto p-6">
+            <SidebarInset className="flex-1 flex flex-col bg-transparent">
+              <main className="flex-1 overflow-auto p-6 bg-transparent">
                 <div className="max-w-6xl mx-auto space-y-6">
                   {/* Header */}
                   <div className="text-center mb-8">
@@ -54,7 +54,7 @@ const PromptHierarchy = () => {
                   <div className="grid gap-6">
                     
                     {/* Level 1: User Preferences */}
-                    <Card className="bg-red-500/10 backdrop-blur-md border-red-500/20">
+                    <Card className="bg-red-500/10 backdrop-blur-md border-red-500/20 bg-black/20">
                       <CardHeader>
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
@@ -115,7 +115,7 @@ const PromptHierarchy = () => {
                     </div>
 
                     {/* Level 2: Platform Defaults */}
-                    <Card className="bg-yellow-500/10 backdrop-blur-md border-yellow-500/20">
+                    <Card className="bg-yellow-500/10 backdrop-blur-md border-yellow-500/20 bg-black/20">
                       <CardHeader>
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center">
@@ -175,7 +175,7 @@ const PromptHierarchy = () => {
                     </div>
 
                     {/* Level 3: General Guidelines */}
-                    <Card className="bg-green-500/10 backdrop-blur-md border-green-500/20">
+                    <Card className="bg-green-500/10 backdrop-blur-md border-green-500/20 bg-black/20">
                       <CardHeader>
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
@@ -220,7 +220,7 @@ const PromptHierarchy = () => {
                   <Separator className="bg-white/10" />
 
                   {/* Conflict Resolution */}
-                  <Card className="bg-white/5 backdrop-blur-md border-white/10">
+                  <Card className="bg-white/5 backdrop-blur-md border-white/10 bg-black/30">
                     <CardHeader>
                       <CardTitle className="text-white flex items-center gap-2">
                         <AlertTriangle className="w-5 h-5 text-orange-400" />
@@ -257,7 +257,7 @@ const PromptHierarchy = () => {
                   </Card>
 
                   {/* Implementation Details */}
-                  <Card className="bg-white/5 backdrop-blur-md border-white/10">
+                  <Card className="bg-white/5 backdrop-blur-md border-white/10 bg-black/30">
                     <CardHeader>
                       <CardTitle className="text-white flex items-center gap-2">
                         <FileText className="w-5 h-5 text-blue-400" />
@@ -303,7 +303,7 @@ const PromptHierarchy = () => {
                   </Card>
 
                   {/* Usage Examples */}
-                  <Card className="bg-white/5 backdrop-blur-md border-white/10">
+                  <Card className="bg-white/5 backdrop-blur-md border-white/10 bg-black/30">
                     <CardHeader>
                       <CardTitle className="text-white flex items-center gap-2">
                         <CheckCircle className="w-5 h-5 text-green-400" />
