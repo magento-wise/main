@@ -19,7 +19,8 @@ import { VERSION_CONFIG } from '@/config/version';
 export function SidebarNavigation() {
   const location = useLocation();
   const { user } = useAuth();
-  const [isOpenYouTubeExpanded, setIsOpenYouTubeExpanded] = useState(true);
+  const [isOpenYouTubeExpanded, setIsOpenYouTubeExpanded] = useState(false);
+  const [isPromptsCenterExpanded, setIsPromptsCenterExpanded] = useState(false);
 
   // Check if current user is the owner
   const { isOwner, refreshOwnerAccess } = useOwnerAccess();
@@ -143,12 +144,25 @@ export function SidebarNavigation() {
           </SidebarGroup>
 
           <SidebarGroup>
-            <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-              PROMPTS CENTER
+            <SidebarGroupLabel 
+              className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-purple-500 cursor-pointer"
+              onClick={() => setIsPromptsCenterExpanded(!isPromptsCenterExpanded)}
+            >
+              <div className="flex items-center justify-between">
+                <span>PROMPTS CENTER</span>
+                <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                  {isPromptsCenterExpanded ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
+                </span>
+              </div>
             </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {promptsCenterItems.map((item) => (
+            {isPromptsCenterExpanded && (
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {promptsCenterItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
                       asChild
