@@ -129,7 +129,7 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
         const { data, error } = await supabase
           .from('articles')
         .insert({
-          customer_id: userId,
+          user_id: userId,
           title: formData.title,
           content: formData.content,
           excerpt: formData.excerpt,
