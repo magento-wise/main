@@ -1,0 +1,12 @@
+import TranscriptEditor from "./components/TranscriptEditor";
+
+export default function App() {
+  const orgId = "543ee13b-2aee-46c0-bfde-c3ec127f6af0";
+  const videoId = "Zi_XLOBDo_Y";
+  return (
+    <div className="max-w-5xl mx-auto">
+      <h1 className="text-xl font-semibold p-4">Transcript Test</h1>
+      <TranscriptEditor orgId={orgId} videoId={videoId} lang="en" />
+    </div>
+  );
+}

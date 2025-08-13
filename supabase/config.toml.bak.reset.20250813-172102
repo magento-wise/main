@@ -1,0 +1,19 @@
+project_id = "kwouztrxlpqynyzsxutq"
+
+[api]
+enabled = true
+
+[db]
+version = "15.1"
+
+[studio]
+enabled = true
+
+[auth]
+enabled = true
+site_url = "https://authorityrank.app/"
+enable_signup = true
+
+[functions]
+# no per-function blocks here; CLI will handle deploys
+
