@@ -64,7 +64,7 @@ const Strategy = () => {
   // Authentication loading
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <LoadingSpinner 
           message="Checking authentication..." 
           subMessage="Please wait while we verify your session"
@@ -83,7 +83,7 @@ const Strategy = () => {
   // Customer data loading
   if (isInitialLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <LoadingSpinner 
           message="Setting up your workspace..." 
           subMessage="Preparing your content strategy tools"
@@ -95,7 +95,7 @@ const Strategy = () => {
   // Error state
   if (customerError) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <ErrorDisplay
           error={customerError}
           onRetry={handleRetry}
@@ -108,7 +108,7 @@ const Strategy = () => {
   // No customer data (shouldn't happen due to auto-creation)
   if (!customer) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <LoadingSpinner 
           message="Finalizing setup..." 
           subMessage="Almost ready to get started"
@@ -120,8 +120,8 @@ const Strategy = () => {
   // Main application render
   console.log('Rendering main strategy interface');
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-      <div className="min-h-screen flex flex-col w-full">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 px-4 py-6 lg:px-6 xl:px-8">
+      <div className="w-full">
         <StrategyHeader customer={customer} />
         
         {/* Main Content */}

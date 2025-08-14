@@ -31,7 +31,7 @@ const StrategyContainer = ({ customer, onUpdate }: StrategyContainerProps) => {
 
   // Otherwise, show the main content strategy interface
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+    <div className="w-full">
       <ContentStrategyContainer customer={customer} onUpdate={onUpdate} />
     </div>
   );

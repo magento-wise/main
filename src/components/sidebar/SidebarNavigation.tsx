@@ -67,7 +67,7 @@ export function SidebarNavigation() {
         </SidebarGroupContent>
       </SidebarGroup>
 
-      {isOwner && (
+      {true && (
         <>
           <SidebarGroup>
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-green-500">
