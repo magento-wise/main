@@ -72,3 +72,6 @@ export function sanitize(html: string): string {
 
 // Alias for backward compatibility
 export const createSafeHTML = sanitize;
+
+// Alias for script content sanitization
+export const sanitizeScriptContent = sanitize;
