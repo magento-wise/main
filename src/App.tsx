@@ -4,6 +4,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from '@/hooks/useAuth';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import AppSidebar from '@/components/AppSidebar';
 
 // Import all your pages
 import Dashboard from '@/pages/Dashboard';
@@ -37,6 +38,18 @@ const ReactQueryDevtools = import.meta.env.DEV
   ? React.lazy(() => import('@tanstack/react-query-devtools').then(module => ({ default: module.ReactQueryDevtools })))
   : null;
 
+// Layout component that includes the sidebar
+const AppLayout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <div className="flex h-screen">
+      <AppSidebar />
+      <main className="flex-1 overflow-auto">
+        {children}
+      </main>
+    </div>
+  );
+};
+
 export default function App() {
   // If Supabase is not configured, show a simple message
   if (!isSupabaseConfigured) {
@@ -69,33 +82,31 @@ export default function App() {
       <AuthProvider>
         <SidebarProvider>
           <Router>
-            <div className="flex h-screen">
-              <Routes>
-                {/* Public routes */}
-                <Route path="/login" element={<Login />} />
-                <Route path="/auth" element={<Login />} />
-                
-                {/* Protected routes */}
-                <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                <Route path="/strategy" element={<ProtectedRoute><Strategy /></ProtectedRoute>} />
-                <Route path="/banner-settings" element={<ProtectedRoute><BannerSettings /></ProtectedRoute>} />
-                <Route path="/channels" element={<ProtectedRoute><Channels /></ProtectedRoute>} />
-                <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
-                <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-                <Route path="/integrations" element={<ProtectedRoute><Integrations /></ProtectedRoute>} />
-                <Route path="/support" element={<ProtectedRoute><Support /></ProtectedRoute>} />
-                
-                {/* Admin routes */}
-                <Route path="/admin/*" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
-                
-                {/* Developer/Test routes */}
-                <Route path="/transcript-lab" element={<ProtectedRoute><TranscriptLab orgId="543ee13b-2aee-46c0-bfde-c3ec127f6af0" /></ProtectedRoute>} />
-                
-                {/* Catch all */}
-                <Route path="*" element={<Navigate to="/dashboard" replace />} />
-              </Routes>
-            </div>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/auth" element={<Login />} />
+              
+              {/* Protected routes with sidebar layout */}
+              <Route path="/" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
+              <Route path="/dashboard" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
+              <Route path="/strategy" element={<ProtectedRoute><AppLayout><Strategy /></AppLayout></ProtectedRoute>} />
+              <Route path="/banner-settings" element={<ProtectedRoute><AppLayout><BannerSettings /></AppLayout></ProtectedRoute>} />
+              <Route path="/channels" element={<ProtectedRoute><AppLayout><Channels /></AppLayout></ProtectedRoute>} />
+              <Route path="/billing" element={<ProtectedRoute><AppLayout><Billing /></AppLayout></ProtectedRoute>} />
+              <Route path="/settings" element={<ProtectedRoute><AppLayout><Settings /></AppLayout></ProtectedRoute>} />
+              <Route path="/integrations" element={<ProtectedRoute><AppLayout><Integrations /></AppLayout></ProtectedRoute>} />
+              <Route path="/support" element={<ProtectedRoute><AppLayout><Support /></AppLayout></ProtectedRoute>} />
+              
+              {/* Admin routes with sidebar layout */}
+              <Route path="/admin/*" element={<ProtectedRoute><AppLayout><Admin /></AppLayout></ProtectedRoute>} />
+              
+              {/* Developer/Test routes with sidebar layout */}
+              <Route path="/transcript-lab" element={<ProtectedRoute><AppLayout><TranscriptLab orgId="543ee13b-2aee-46c0-bfde-c3ec127f6af0" /></AppLayout></ProtectedRoute>} />
+              
+              {/* Catch all */}
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
           </Router>
           <Toaster />
         </SidebarProvider>
