@@ -8,3 +8,7 @@ export const supaAdmin = createClient(
   serviceKey,
   { auth: { persistSession: false } }
 );
+
+export function getAdminClient() {
+  return supaAdmin;
+}
