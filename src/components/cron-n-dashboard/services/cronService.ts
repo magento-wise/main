@@ -28,7 +28,7 @@ export class CronService {
       console.log('🔄 CronService: Fetching all cron jobs...');
       
       // Get jobs from pg_cron
-      const { data: jobs, error: jobsError } = await supabase.rpc('get_cron_jobs');
+      const { data: jobs, error: jobsError } = await supabase.rpc('get_active_cron_jobs');
       
       if (jobsError) {
         console.error('❌ CronService: Error fetching jobs:', jobsError);
@@ -175,7 +175,7 @@ export class CronService {
       console.log(`🔄 CronService: Duplicating job ${jobId}...`);
       
       // First get the original job
-      const { data: jobs, error: jobsError } = await supabase.rpc('get_cron_jobs');
+      const { data: jobs, error: jobsError } = await supabase.rpc('get_active_cron_jobs');
       
       if (jobsError) {
         console.error('❌ CronService: Error fetching jobs for duplication:', jobsError);
@@ -222,7 +222,7 @@ export class CronService {
       console.log(`🔄 CronService: Manually executing job ${jobId}...`);
       
       // Get the job details first
-      const { data: jobs, error: jobsError } = await supabase.rpc('get_cron_jobs');
+      const { data: jobs, error: jobsError } = await supabase.rpc('get_active_cron_jobs');
       
       if (jobsError) {
         console.error('❌ CronService: Error fetching job for execution:', jobsError);
@@ -267,7 +267,7 @@ export class CronService {
     try {
       console.log('🔄 CronService: Fetching dashboard statistics...');
       
-      const { data: jobs, error: jobsError } = await supabase.rpc('get_cron_jobs');
+      const { data: jobs, error: jobsError } = await supabase.rpc('get_active_cron_jobs');
       
       if (jobsError) {
         console.error('❌ CronService: Error fetching jobs for stats:', jobsError);
@@ -410,7 +410,7 @@ export class CronService {
   private async getRecentRuns(): Promise<CronServiceResponse<CronRun[]>> {
     try {
       // Get recent runs from all jobs
-      const { data: jobs } = await supabase.rpc('get_cron_jobs');
+      const { data: jobs } = await supabase.rpc('get_active_cron_jobs');
       const allRuns: CronRun[] = [];
 
       for (const job of jobs || []) {

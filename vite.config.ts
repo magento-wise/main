@@ -20,7 +20,12 @@ export default defineConfig(({ mode }) => ({
           proxy.on('proxyReq', (proxyReq, req, res) => {
             console.log('Sending request to:', proxyReq.path);
           });
+          proxy.on('proxyRes', (proxyRes, req, res) => {
+            console.log('Received response:', proxyRes.statusCode);
+          });
         },
+        secure: true,
+        timeout: 30000,
       },
     },
   },
