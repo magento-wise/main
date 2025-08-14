@@ -38,7 +38,19 @@ export class CronService {
       // Get execution history for each job
       const enhancedJobs = await Promise.all(
         (jobs || []).map(async (job: any) => {
-          const enhancedJob = await this.enhanceJobWithHistory(job);
+          // Map database fields to interface fields
+          const mappedJob = {
+            jobid: job.jobid,
+            schedule: job.schedule,
+            command: job.command,
+            nodename: null, // Not provided by get_active_cron_jobs
+            nodeport: null, // Not provided by get_active_cron_jobs
+            database: null, // Not provided by get_active_cron_jobs
+            username: null, // Not provided by get_active_cron_jobs
+            active: job.active,
+            jobname: job.jobname // Additional field from database
+          };
+          const enhancedJob = await this.enhanceJobWithHistory(mappedJob);
           return enhancedJob;
         })
       );
@@ -187,6 +199,19 @@ export class CronService {
         return { data: null, error: 'Job not found', success: false };
       }
 
+      // Map database fields to interface fields
+      const mappedJob = {
+        jobid: originalJob.jobid,
+        schedule: originalJob.schedule,
+        command: originalJob.command,
+        nodename: null,
+        nodeport: null,
+        database: null,
+        username: null,
+        active: originalJob.active,
+        jobname: originalJob.jobname
+      };
+
       // Create new job with "_copy" suffix in command
       const newCommand = originalJob.command.includes('_copy') 
         ? `${originalJob.command}_copy` 
@@ -233,6 +258,19 @@ export class CronService {
       if (!job) {
         return { data: null, error: 'Job not found', success: false };
       }
+
+      // Map database fields to interface fields
+      const mappedJob = {
+        jobid: job.jobid,
+        schedule: job.schedule,
+        command: job.command,
+        nodename: null,
+        nodeport: null,
+        database: null,
+        username: null,
+        active: job.active,
+        jobname: job.jobname
+      };
 
       // Execute the job command directly
       const { data, error } = await supabase.rpc('run_cron_job', { job_id: jobId });
