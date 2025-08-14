@@ -6,7 +6,7 @@ import UserManagement from '@/components/admin/UserManagement';
 import DashboardOverview from '@/components/admin/DashboardOverview';
 import YouTubeSystem from '@/components/admin/YouTubeSystem';
 import ContentQueueManager from '@/components/admin/ContentQueueManager';
-import CronPanel from '@/components/admin/CronPanel';
+// import CronPanel from '@/components/admin/CronPanel';
 import SystemAnalytics from '@/components/admin/SystemAnalytics';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import NotificationCenter from '@/components/admin/NotificationCenter';
@@ -179,7 +179,8 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="cron">
-            <CronPanel />
+            {/* <CronPanel /> */}
+            <div className="text-white">Cron Panel temporarily disabled</div>
           </TabsContent>
 
           <TabsContent value="analytics">

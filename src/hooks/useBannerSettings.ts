@@ -15,6 +15,26 @@ interface BannerSettings {
   updated_at: string;
 }
 
+export interface UserBannerSettings {
+  id: string;
+  user_id: string;
+  primary_brand_color?: string;
+  secondary_brand_color?: string;
+  accent_color?: string;
+  design_style?: string;
+  visual_mood?: string;
+  business_industry?: string;
+  preferred_elements?: string[];
+  avoid_elements?: string[];
+  inspiration_keywords?: string[];
+  color_intensity?: string;
+  complexity_level?: string;
+  banner_style?: string;
+  image_quality_level?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export const useBannerSettings = (userId: string) => {
   const queryClient = useQueryClient();
 

@@ -15,7 +15,8 @@ import {
   Clock, CheckCircle, AlertCircle, TrendingUp, Zap,
   Image as ImageIcon, Target, Shield, Globe
 } from 'lucide-react';
-import { useBannerSettings, UserBannerSettings } from '@/hooks/useBannerSettings';
+import { useBannerSettings } from '@/hooks/useBannerSettings';
+import type { UserBannerSettings } from '@/hooks/useBannerSettings';
 import { useBannerPreviewLimits } from '@/hooks/useBannerPreviewLimits';
 import { useBannerAnalytics } from '@/hooks/useBannerAnalytics';
 import { useBannerApiKeys } from '@/hooks/useBannerApiKeys';

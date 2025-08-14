@@ -60,4 +60,17 @@ export const youtubeAPI = {
       return res.json();
     });
   },
+
+  async deleteOverride(orgId: string, videoId: string, lang = "en") {
+    const res = await fetch(`${BASE}/youtube-transcripts/override`, {
+      method: "DELETE",
+      headers: withAdmin({
+        "Content-Type": "application/json",
+        ...(await getAuthHeader()),
+      }),
+      body: JSON.stringify({ organization_id: orgId, video_id: videoId, language: lang }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
 };

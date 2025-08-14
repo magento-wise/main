@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Palette, Settings, Save } from 'lucide-react';
-import { useBannerSettings, UserBannerSettings } from '@/hooks/useBannerSettings';
+import { useBannerSettings } from '@/hooks/useBannerSettings';
+import type { UserBannerSettings } from '@/hooks/useBannerSettings';
 
 const BannerSettingsManager: React.FC = () => {
   const { bannerSettings, loading, saveBannerSettings } = useBannerSettings();
