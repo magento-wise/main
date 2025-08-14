@@ -1,15 +1,15 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { getAdminClient } from "../_shared/supa.ts";
-import { corsHeaders } from "../_shared/cors.ts";
+import { corsFor, preflight } from "../_shared/cors.ts";
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return preflight(req);
+  const cors = corsFor(req);
+  
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "POST only" }), {
       status: 405,
-      headers: { "content-type": "application/json", ...corsHeaders },
+      headers: { "content-type": "application/json", ...cors },
     });
   }
 
@@ -20,7 +20,7 @@ serve(async (req) => {
     if (!video_id || !channel_id) {
       return new Response(JSON.stringify({ error: "Missing video_id or channel_id" }), {
         status: 400,
-        headers: { "content-type": "application/json", ...corsHeaders },
+        headers: { "content-type": "application/json", ...cors },
       });
     }
 
@@ -36,7 +36,7 @@ serve(async (req) => {
     if (vmErr) {
       return new Response(JSON.stringify({ error: "video_master_upsert_failed", detail: vmErr.message }), {
         status: 500,
-        headers: { "content-type": "application/json", ...corsHeaders },
+        headers: { "content-type": "application/json", ...cors },
       });
     }
 
@@ -57,7 +57,7 @@ serve(async (req) => {
       if (tErr) {
         return new Response(JSON.stringify({ error: "transcript_upsert_failed", detail: tErr.message }), {
           status: 500,
-          headers: { "content-type": "application/json", ...corsHeaders },
+          headers: { "content-type": "application/json", ...cors },
         });
       }
     }
@@ -66,12 +66,12 @@ serve(async (req) => {
 
     return new Response(JSON.stringify(result), {
       status: 200,
-      headers: { "content-type": "application/json", ...corsHeaders },
+      headers: { "content-type": "application/json", ...cors },
     });
   } catch (e) {
     return new Response(JSON.stringify({ error: "parse_failed", detail: String(e) }), {
       status: 400,
-      headers: { "content-type": "application/json", ...corsHeaders },
+      headers: { "content-type": "application/json", ...cors },
     });
   }
 });

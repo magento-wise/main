@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { youtubeAPI } from "../lib/api";
+import { Button } from "./ui/button";
+import { Copy, Check } from "lucide-react";
 
 type Props = { orgId: string; videoId: string; lang?: string };
 
@@ -12,6 +14,7 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false); // true when 404 / not found
+  const [copied, setCopied] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -52,6 +55,16 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
     }
   }
 
+  async function copyToClipboard() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+    }
+  }
+
   if (loading) return <div className="p-4 text-sm">Loading transcript…</div>;
   if (error)   return <div className="p-4 text-sm text-red-600">Error: {error}</div>;
 
@@ -84,22 +97,35 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
         </div>
       )}
 
-      <textarea
-        className="w-full h-64 p-2 border rounded"
-        placeholder={missing ? "Type your override transcript here…" : "Edit transcript…"}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
+      <div className="relative">
+        <textarea
+          className="w-full h-64 p-2 border rounded"
+          placeholder={missing ? "Type your override transcript here…" : "Edit transcript…"}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        {text && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={copyToClipboard}
+            className="absolute top-2 right-2"
+          >
+            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+          </Button>
+        )}
+      </div>
 
       <div className="flex gap-2">
-        <button
+        <Button
           onClick={saveOverride}
           disabled={saving || (!missing && text.trim() === "")}
-          className="px-3 py-2 rounded bg-black text-white disabled:opacity-50"
         >
           {missing ? (saving ? "Saving…" : "Save Override") : (saving ? "Saving…" : "Save")}
-        </button>
-        <button onClick={load} className="px-3 py-2 rounded border">Reload</button>
+        </Button>
+        <Button variant="outline" onClick={load}>
+          Reload
+        </Button>
       </div>
     </div>
   );

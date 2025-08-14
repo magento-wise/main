@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-import { corsHeaders } from "../_shared/cors.ts";
+import { corsFor, preflight } from "../_shared/cors.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -17,13 +17,8 @@ const supaAdmin = createClient(supabaseUrl, supabaseServiceKey, {
 });
 
 serve(async (req) => {
-  // Handle CORS
-  if (req.method === "OPTIONS") {
-    return new Response(null, {
-      status: 200,
-      headers: corsHeaders,
-    });
-  }
+  if (req.method === "OPTIONS") return preflight(req);
+  const cors = corsFor(req);
 
   try {
     const url = new URL(req.url);
@@ -45,7 +40,7 @@ serve(async (req) => {
       if (!orgId || !videoId) {
         return new Response(
           JSON.stringify({ error: "Missing orgId or videoId" }),
-          { status: 400, headers: { "content-type": "application/json", ...corsHeaders } }
+          { status: 400, headers: { "content-type": "application/json", ...cors } }
         );
       }
 
@@ -72,7 +67,7 @@ serve(async (req) => {
 
         return new Response(JSON.stringify(result), {
           status: 200,
-          headers: { "content-type": "application/json", ...corsHeaders },
+          headers: { "content-type": "application/json", ...cors },
         });
       }
 
@@ -102,13 +97,13 @@ serve(async (req) => {
 
         return new Response(JSON.stringify(result), {
           status: 200,
-          headers: { "content-type": "application/json", ...corsHeaders },
+          headers: { "content-type": "application/json", ...cors },
         });
       }
 
       return new Response(
         JSON.stringify({ error: "Transcript not found" }),
-        { status: 404, headers: { "content-type": "application/json", ...corsHeaders } }
+        { status: 404, headers: { "content-type": "application/json", ...cors } }
       );
     }
 
@@ -120,7 +115,7 @@ serve(async (req) => {
       if (!organization_id || !video_id || !language || !transcript) {
         return new Response(
           JSON.stringify({ error: "Missing required fields" }),
-          { status: 400, headers: { "content-type": "application/json", ...corsHeaders } }
+          { status: 400, headers: { "content-type": "application/json", ...cors } }
         );
       }
 
@@ -145,7 +140,7 @@ serve(async (req) => {
         console.error("Error saving override:", error);
         return new Response(
           JSON.stringify({ error: error.message }),
-          { status: 500, headers: { "content-type": "application/json", ...corsHeaders } }
+          { status: 500, headers: { "content-type": "application/json", ...cors } }
         );
       }
 
@@ -156,20 +151,20 @@ serve(async (req) => {
 
       return new Response(JSON.stringify(result), {
         status: 200,
-        headers: { "content-type": "application/json", ...corsHeaders },
+        headers: { "content-type": "application/json", ...cors },
       });
     }
 
     return new Response(
       JSON.stringify({ error: "Method not allowed" }),
-      { status: 405, headers: { "content-type": "application/json", ...corsHeaders } }
+      { status: 405, headers: { "content-type": "application/json", ...cors } }
     );
 
   } catch (error) {
     console.error("Error in youtube-transcripts:", error);
     return new Response(
       JSON.stringify({ error: error.message }),
-      { status: 500, headers: { "content-type": "application/json", ...corsHeaders } }
+      { status: 500, headers: { "content-type": "application/json", ...cors } }
     );
   }
 });

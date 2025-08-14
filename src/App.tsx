@@ -1,12 +1,65 @@
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { supabase } from "./lib/auth";
+import Login from "./pages/Login";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 import TranscriptLab from "./dev/TranscriptLab";
 
 export default function App() {
-  // Your known org:
-  const orgId = "543ee13b-2aee-46c0-bfde-c3ec127f6af0";
+  const [session, setSession] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setLoading(false);
+    });
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-5xl mx-auto">
-      <h1 className="text-xl font-semibold p-4">Transcript Lab</h1>
-      <TranscriptLab orgId={orgId} />
-    </div>
+    <Router>
+      <Routes>
+        <Route path="/login" element={session ? <Navigate to="/" replace /> : <Login />} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <div className="max-w-5xl mx-auto">
+                <div className="flex justify-between items-center p-4">
+                  <h1 className="text-xl font-semibold">Transcript Lab</h1>
+                  <button
+                    onClick={() => supabase.auth.signOut()}
+                    className="px-4 py-2 text-sm bg-red-600 text-white rounded hover:bg-red-700"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+                <TranscriptLab orgId="543ee13b-2aee-46c0-bfde-c3ec127f6af0" />
+              </div>
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Router>
   );
 }
