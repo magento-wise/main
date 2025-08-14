@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://cdn.skypack.dev/@supabase/supabase-js@2.49.0';
+import { TranscriptExtractor } from './transcript-extractor.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -155,18 +156,23 @@ class YouTubeApiManager {
 // AI Content Generator
 class AIContentGenerator {
   private customer: any;
+  private transcriptExtractor: TranscriptExtractor;
 
-  constructor(customer: any) {
+  constructor(customer: any, transcriptExtractor: TranscriptExtractor) {
     this.customer = customer;
+    this.transcriptExtractor = transcriptExtractor;
   }
 
-  generateArticlePreview(videoData: any, channelName: string): any {
+  async generateArticlePreview(videoData: any, channelName: string): Promise<any> {
     console.log(` Generating article preview for video: ${videoData.title}`);
     console.log(` Using language: ${this.customer.strategy_settings?.language || 'English'}`);
 
-    // Create a more detailed article preview with language awareness
+    // Extract real transcript for the video
+    const transcript = await this.transcriptExtractor.extractTranscript(videoData.video_id, this.customer.id);
+    
+    // Create a more detailed article preview with language awareness and real transcript
     const suggestedTitle = this.generateSuggestedTitle(videoData.title, channelName);
-    const summary = this.generateSummary(videoData.description, videoData.title);
+    const summary = this.generateSummary(transcript || videoData.description, videoData.title);
     const strategicValue = this.assessStrategicValue(videoData.views, videoData.published_at);
 
     return {
@@ -175,8 +181,9 @@ class AIContentGenerator {
       strategic_value: strategicValue,
       content_type: 'article',
       target_audience: 'general',
-      key_points: this.extractKeyPoints(videoData.description),
-      seo_keywords: this.extractSEOKeywords(videoData.title, videoData.description)
+      key_points: this.extractKeyPoints(transcript || videoData.description),
+      seo_keywords: this.extractSEOKeywords(videoData.title, transcript || videoData.description),
+      transcript: transcript // Include transcript for future use
     };
   }
 
@@ -196,17 +203,18 @@ class AIContentGenerator {
     return `Complete Guide: ${title}`;
   }
 
-  private generateSummary(description: string, title: string): string {
-    // Create a summary from video description
-    const cleanDescription = description
+  private generateSummary(content: string, title: string): string {
+    // Create a summary from transcript or video description
+    const cleanContent = content
       .replace(/\n/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 
-    // Take first 200 characters or first sentence
-    const summary = cleanDescription.length > 200 
-      ? cleanDescription.substring(0, 200) + '...'
-      : cleanDescription;
+    // Take first 300 characters for transcript, 200 for description
+    const maxLength = content.length > 1000 ? 300 : 200; // If it's a transcript, use more characters
+    const summary = cleanContent.length > maxLength 
+      ? cleanContent.substring(0, maxLength) + '...'
+      : cleanContent;
 
     return summary || `Comprehensive guide based on the video: ${title}`;
   }
@@ -225,15 +233,27 @@ class AIContentGenerator {
     }
   }
 
-  private extractKeyPoints(description: string): string[] {
-    // Extract key points from description
-    const lines = description.split('\n').filter(line => line.trim().length > 0);
-    const keyPoints = lines
-      .slice(0, 5) // Take first 5 lines
-      .map(line => line.trim())
-      .filter(line => line.length > 10 && line.length < 200);
+  private extractKeyPoints(content: string): string[] {
+    // Extract key points from transcript or description
+    if (content.length > 1000) {
+      // This is likely a transcript - extract key sentences
+      const sentences = content.split(/[.!?]+/).filter(sentence => sentence.trim().length > 20);
+      const keyPoints = sentences
+        .slice(0, 5) // Take first 5 sentences
+        .map(sentence => sentence.trim())
+        .filter(sentence => sentence.length > 20 && sentence.length < 200);
 
-    return keyPoints.length > 0 ? keyPoints : ['Content analysis pending'];
+      return keyPoints.length > 0 ? keyPoints : ['Content analysis pending'];
+    } else {
+      // This is likely a description - extract lines
+      const lines = content.split('\n').filter(line => line.trim().length > 0);
+      const keyPoints = lines
+        .slice(0, 5) // Take first 5 lines
+        .map(line => line.trim())
+        .filter(line => line.length > 10 && line.length < 200);
+
+      return keyPoints.length > 0 ? keyPoints : ['Content analysis pending'];
+    }
   }
 
   private extractSEOKeywords(title: string, description: string): string[] {
@@ -303,8 +323,11 @@ serve(async (req) => {
     // Initialize YouTube API Manager
     const apiManager = new YouTubeApiManager(supabase);
 
-    // Initialize AI Content Generator with customer data
-    const aiGenerator = new AIContentGenerator(customer);
+    // Initialize Transcript Extractor
+    const transcriptExtractor = new TranscriptExtractor(apiManager, supabase);
+
+    // Initialize AI Content Generator with customer data and transcript extractor
+    const aiGenerator = new AIContentGenerator(customer, transcriptExtractor);
 
     // Get user's channels
     const { data: channels, error: channelsError } = await supabase
