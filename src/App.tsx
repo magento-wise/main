@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from '@/hooks/useAuth';
-import { OwnerAccessProvider } from '@/hooks/useOwnerAccess';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Import all your pages
@@ -68,40 +67,38 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <OwnerAccessProvider>
-          <SidebarProvider>
-            <Router>
-              <div className="flex h-screen">
-                <Routes>
-                  {/* Public routes */}
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/auth" element={<Login />} />
-                  
-                  {/* Protected routes */}
-                  <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                  <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                  <Route path="/strategy" element={<ProtectedRoute><Strategy /></ProtectedRoute>} />
-                  <Route path="/banner-settings" element={<ProtectedRoute><BannerSettings /></ProtectedRoute>} />
-                  <Route path="/channels" element={<ProtectedRoute><Channels /></ProtectedRoute>} />
-                  <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
-                  <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-                  <Route path="/integrations" element={<ProtectedRoute><Integrations /></ProtectedRoute>} />
-                  <Route path="/support" element={<ProtectedRoute><Support /></ProtectedRoute>} />
-                  
-                  {/* Admin routes */}
-                  <Route path="/admin/*" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
-                  
-                  {/* Developer/Test routes */}
-                  <Route path="/transcript-lab" element={<ProtectedRoute><TranscriptLab orgId="543ee13b-2aee-46c0-bfde-c3ec127f6af0" /></ProtectedRoute>} />
-                  
-                  {/* Catch all */}
-                  <Route path="*" element={<Navigate to="/dashboard" replace />} />
-                </Routes>
-              </div>
-            </Router>
-            <Toaster />
-          </SidebarProvider>
-        </OwnerAccessProvider>
+        <SidebarProvider>
+          <Router>
+            <div className="flex h-screen">
+              <Routes>
+                {/* Public routes */}
+                <Route path="/login" element={<Login />} />
+                <Route path="/auth" element={<Login />} />
+                
+                {/* Protected routes */}
+                <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/strategy" element={<ProtectedRoute><Strategy /></ProtectedRoute>} />
+                <Route path="/banner-settings" element={<ProtectedRoute><BannerSettings /></ProtectedRoute>} />
+                <Route path="/channels" element={<ProtectedRoute><Channels /></ProtectedRoute>} />
+                <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
+                <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                <Route path="/integrations" element={<ProtectedRoute><Integrations /></ProtectedRoute>} />
+                <Route path="/support" element={<ProtectedRoute><Support /></ProtectedRoute>} />
+                
+                {/* Admin routes */}
+                <Route path="/admin/*" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+                
+                {/* Developer/Test routes */}
+                <Route path="/transcript-lab" element={<ProtectedRoute><TranscriptLab orgId="543ee13b-2aee-46c0-bfde-c3ec127f6af0" /></ProtectedRoute>} />
+                
+                {/* Catch all */}
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Routes>
+            </div>
+          </Router>
+          <Toaster />
+        </SidebarProvider>
       </AuthProvider>
       {ReactQueryDevtools && (
         <React.Suspense fallback={null}>
