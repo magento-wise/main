@@ -8,11 +8,19 @@ import TranscriptLab from "./dev/TranscriptLab";
 // Check if Supabase is properly configured
 const isSupabaseConfigured = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY;
 
+// Temporary test mode for Lovable
+const isTestMode = !isSupabaseConfigured;
+
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (isTestMode) {
+      setLoading(false);
+      return;
+    }
+
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
@@ -29,6 +37,76 @@ export default function App() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  if (isTestMode) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-white rounded-lg shadow-lg p-8">
+            <h1 className="text-3xl font-bold text-gray-800 mb-6">Transcript Lab - Test Mode</h1>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="border rounded-lg p-4">
+                <h2 className="text-xl font-semibold mb-4">Video List (Test)</h2>
+                <div className="space-y-2">
+                  <div className="p-3 border rounded hover:bg-gray-50 cursor-pointer">
+                    <div className="font-medium">Test Video 1</div>
+                    <div className="text-sm text-gray-500">Video ID: Zi_XLOBDo_Y</div>
+                  </div>
+                  <div className="p-3 border rounded hover:bg-gray-50 cursor-pointer">
+                    <div className="font-medium">Test Video 2</div>
+                    <div className="text-sm text-gray-500">Video ID: FsG2_ScIYBA</div>
+                  </div>
+                  <div className="p-3 border rounded hover:bg-gray-50 cursor-pointer">
+                    <div className="font-medium">Test Video 3</div>
+                    <div className="text-sm text-gray-500">Video ID: -J-0Ze7Hmow</div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="border rounded-lg p-4">
+                <h2 className="text-xl font-semibold mb-4">Transcript Editor (Test)</h2>
+                <div className="space-y-4">
+                  <div className="text-sm text-gray-600">
+                    <div><b>Video:</b> Zi_XLOBDo_Y</div>
+                    <div><b>Lang:</b> en</div>
+                    <div><b>Scope:</b> master</div>
+                  </div>
+                  
+                  <textarea 
+                    className="w-full h-48 p-3 border rounded"
+                    placeholder="This is a test transcript editor. In production, you would see the actual transcript here."
+                    defaultValue="This is a sample transcript for testing purposes. The actual functionality requires proper environment variables to be configured."
+                  />
+                  
+                  <div className="flex gap-2">
+                    <button className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                      Save Override
+                    </button>
+                    <button className="px-4 py-2 border rounded hover:bg-gray-50">
+                      Reload
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded">
+              <h3 className="font-semibold text-yellow-800 mb-2">Test Mode Active</h3>
+              <p className="text-yellow-700 text-sm">
+                This is a test interface. To enable full functionality, configure the following environment variables in your hosting platform:
+              </p>
+              <ul className="mt-2 text-sm text-yellow-700">
+                <li>• VITE_SUPABASE_URL</li>
+                <li>• VITE_SUPABASE_ANON_KEY</li>
+                <li>• VITE_API_URL</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!isSupabaseConfigured) {
     return (
