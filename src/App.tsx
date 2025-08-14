@@ -33,12 +33,23 @@ export default function App() {
   if (!isSupabaseConfigured) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
+        <div className="text-center max-w-md">
           <h1 className="text-2xl font-bold text-red-600 mb-4">Configuration Error</h1>
-          <p className="text-gray-600 mb-2">Supabase environment variables are not configured.</p>
-          <p className="text-sm text-gray-500">
-            Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
-          </p>
+          <p className="text-gray-600 mb-4">Supabase environment variables are not configured.</p>
+          <div className="bg-gray-100 p-4 rounded text-left text-sm">
+            <p className="font-semibold mb-2">Required Environment Variables:</p>
+            <ul className="space-y-1">
+              <li>• VITE_SUPABASE_URL</li>
+              <li>• VITE_SUPABASE_ANON_KEY</li>
+              <li>• VITE_API_URL (optional)</li>
+            </ul>
+          </div>
+          <div className="mt-4 p-3 bg-blue-50 rounded">
+            <p className="text-sm text-blue-800">
+              <strong>Development:</strong> Set these in your .env file<br/>
+              <strong>Production:</strong> Configure in your hosting platform
+            </p>
+          </div>
         </div>
       </div>
     );
