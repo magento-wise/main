@@ -5,7 +5,6 @@ import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from '@/hooks/useAuth';
 import { OwnerAccessProvider } from '@/hooks/useOwnerAccess';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
 // Import all your pages
 import Dashboard from '@/pages/Dashboard';
@@ -33,6 +32,11 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Conditional import of React Query Devtools (development only)
+const ReactQueryDevtools = import.meta.env.DEV 
+  ? React.lazy(() => import('@tanstack/react-query-devtools').then(module => ({ default: module.ReactQueryDevtools })))
+  : null;
 
 export default function App() {
   // If Supabase is not configured, show a simple message
@@ -99,7 +103,11 @@ export default function App() {
           </SidebarProvider>
         </OwnerAccessProvider>
       </AuthProvider>
-      <ReactQueryDevtools initialIsOpen={false} />
+      {ReactQueryDevtools && (
+        <React.Suspense fallback={null}>
+          <ReactQueryDevtools initialIsOpen={false} />
+        </React.Suspense>
+      )}
     </QueryClientProvider>
   );
 }
