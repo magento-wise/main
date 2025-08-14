@@ -3,7 +3,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
 import AuthButton from '@/components/AuthButton';
+import { useSmartLightingContext } from '@/components/SmartLightingProvider';
+import { useEffect, useRef } from 'react';
 const HeroSection = () => {
+  const { triggerLighting } = useSmartLightingContext();
+  const heroRef = useRef<HTMLDivElement>(null);
+  const ctaRef = useRef<HTMLButtonElement>(null);
+  const demoRef = useRef<HTMLVideoElement>(null);
+  const aeoGeoRef = useRef<HTMLDivElement>(null);
+
   const benefits = ["Zero manual work - fully automated content pipeline", "Latest industry insights from leading YouTube channels", "Published directly to your website's blog section", "Boost SEO rankings & ChatGPT/AI search visibility"];
   const painPoints = [
     {
@@ -49,7 +57,53 @@ const HeroSection = () => {
     title: "Auto-Publish While You Sleep",
     description: "Fresh, optimized content goes live without lifting a finger."
   }];
-  return <section className="relative overflow-hidden">
+
+  // Scroll detection for hero section
+  useEffect(() => {
+    const handleScroll = () => {
+      if (heroRef.current) {
+        const rect = heroRef.current.getBoundingClientRect();
+        const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+        
+        if (isVisible) {
+          triggerLighting('hero_scroll');
+        }
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [triggerLighting]);
+
+  // AEO/GEO visibility detection
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            triggerLighting('aeo_geo_view');
+          }
+        });
+      },
+      { threshold: 0.5 }
+    );
+
+    if (aeoGeoRef.current) {
+      observer.observe(aeoGeoRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [triggerLighting]);
+
+  const handleCtaHover = () => {
+    triggerLighting('cta_hover');
+  };
+
+  const handleDemoPlay = () => {
+    triggerLighting('demo_play');
+  };
+
+  return <section ref={heroRef} className="relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-purple-600/20 backdrop-blur-3xl"></div>
       <div className="relative container mx-auto px-6 py-20">
         {/* Header with Logo and Auth Button */}
@@ -74,16 +128,45 @@ const HeroSection = () => {
             </span>
           </h1>
 
-          {/* Demo Access Button - moved here */}
+          {/* AEO/GEO Message with lighting trigger */}
+          <div ref={aeoGeoRef} className="mb-6">
+            <p className="text-2xl md:text-3xl font-bold text-white">
+              <span className="text-red-400 line-through">Hello SEO</span>{' '}
+              <span className="text-blue-400">Hello AEO + GEO</span>
+            </p>
+            <p className="text-lg text-gray-300 mt-2">The Future of Search is Here</p>
+          </div>
+
+          {/* Demo Access Button with lighting effects */}
           <div className="mb-8">
             <Link to="/dashboard">
-              <Button className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold px-6 py-3 text-lg mb-4">
-                Try the live demo
+              <Button 
+                ref={ctaRef}
+                onMouseEnter={handleCtaHover}
+                onClick={() => triggerLighting('conversion_event')}
+                className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold px-6 py-3 text-lg mb-4 transform transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-green-500/25"
+              >
+                🚀 Start Free Trial
               </Button>
             </Link>
             <p className="text-gray-400 text-lg mt-2">
               NO CREDIT CARD REQUIRED
             </p>
+            
+            {/* Demo Video with lighting sync */}
+            <div className="mt-6">
+              <button 
+                onClick={handleDemoPlay}
+                className="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors"
+              >
+                <div className="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center border border-blue-400/30">
+                  <svg className="w-5 h-5 ml-1" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+                  </svg>
+                </div>
+                Watch 2-Minute Demo
+              </button>
+            </div>
           </div>
           
           <p className="text-xl md:text-2xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed">

@@ -496,6 +496,44 @@
   }
 }
 
+/* Smart Lighting System Animations */
+@keyframes smart-pulse {
+  0%, 100% { opacity: 0.1; }
+  50% { opacity: 0.3; }
+}
+
+@keyframes smart-breathe {
+  0%, 100% { opacity: 0.1; transform: scale(1); }
+  50% { opacity: 0.25; transform: scale(1.02); }
+}
+
+@keyframes smart-flash {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.4; }
+}
+
+@keyframes smart-wave {
+  0% { opacity: 0; transform: translateX(-100%); }
+  50% { opacity: 0.3; }
+  100% { opacity: 0; transform: translateX(100%); }
+}
+
+@keyframes smart-burst {
+  0% { opacity: 0; transform: scale(0.8); }
+  25% { opacity: 0.5; transform: scale(1.1); }
+  50% { opacity: 0.3; transform: scale(1.05); }
+  75% { opacity: 0.4; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes smart-gradient {
+  0% { opacity: 0; filter: hue-rotate(0deg); }
+  25% { opacity: 0.3; filter: hue-rotate(90deg); }
+  50% { opacity: 0.25; filter: hue-rotate(180deg); }
+  75% { opacity: 0.3; filter: hue-rotate(270deg); }
+  100% { opacity: 0; filter: hue-rotate(360deg); }
+}
+
 /* Liquid Glass Animation */
 @keyframes liquid-glass-exit {
   0% {

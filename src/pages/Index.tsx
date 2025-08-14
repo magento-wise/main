@@ -11,6 +11,7 @@ import ExamplesSection from '@/components/sections/ExamplesSection';
 import FAQSection from '@/components/sections/FAQSection';
 import Footer from '@/components/sections/Footer';
 import CustomerDataDiagnostic from '@/components/CustomerDataDiagnostic';
+import { SmartLightingProvider } from '@/components/SmartLightingProvider';
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -161,14 +162,16 @@ const Index = () => {
   if (!user) {
     console.log('Showing homepage for non-authenticated user');
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <HeroSection />
-        <FeaturesSection />
-        <TestimonialsSection />
-        <ExamplesSection />
-        <FAQSection />
-        <Footer />
-      </div>
+      <SmartLightingProvider>
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+          <HeroSection />
+          <FeaturesSection />
+          <TestimonialsSection />
+          <ExamplesSection />
+          <FAQSection />
+          <Footer />
+        </div>
+      </SmartLightingProvider>
     );
   }
 
