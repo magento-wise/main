@@ -212,6 +212,13 @@ export const developerItems = [
     icon: TrendingUp,
     description: 'Demo of website analysis progress visualization'
   },
+  {
+    title: 'Transcript Lab',
+    url: '/transcript-lab',
+    icon: FileText,
+    description: 'Test and manage video transcripts with overrides',
+    badge: 'NEW'
+  },
 ];
 
 export const openYouTubeItems = [
