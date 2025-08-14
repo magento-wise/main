@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AppSidebar from '@/components/AppSidebar';
 
 // Import all your pages
+import Index from '@/pages/Index';
 import Dashboard from '@/pages/Dashboard';
 import Strategy from '@/pages/Strategy';
 import BannerSettings from '@/pages/BannerSettings';
@@ -38,7 +39,7 @@ const ReactQueryDevtools = import.meta.env.DEV
   ? React.lazy(() => import('@tanstack/react-query-devtools').then(module => ({ default: module.ReactQueryDevtools })))
   : null;
 
-// Layout component that includes the sidebar
+// Layout component that includes the sidebar for authenticated pages
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="flex h-screen">
@@ -83,12 +84,12 @@ export default function App() {
         <SidebarProvider>
           <Router>
             <Routes>
-              {/* Public routes */}
+              {/* Public routes - no sidebar */}
+              <Route path="/" element={<Index />} />
               <Route path="/login" element={<Login />} />
               <Route path="/auth" element={<Login />} />
               
               {/* Protected routes with sidebar layout */}
-              <Route path="/" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
               <Route path="/dashboard" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
               <Route path="/strategy" element={<ProtectedRoute><AppLayout><Strategy /></AppLayout></ProtectedRoute>} />
               <Route path="/banner-settings" element={<ProtectedRoute><AppLayout><BannerSettings /></AppLayout></ProtectedRoute>} />
@@ -104,8 +105,8 @@ export default function App() {
               {/* Developer/Test routes with sidebar layout */}
               <Route path="/transcript-lab" element={<ProtectedRoute><AppLayout><TranscriptLab orgId="543ee13b-2aee-46c0-bfde-c3ec127f6af0" /></AppLayout></ProtectedRoute>} />
               
-              {/* Catch all */}
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              {/* Catch all - redirect to home */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Router>
           <Toaster />
