@@ -31,7 +31,7 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
       if (msg.includes("404") || msg.toLowerCase().includes("not found")) {
         setMissing(true);
         setText("");
-        setMeta({ scope: "override" });
+        setMeta({ scope: "new" }); // Indicate we're creating a new override
       } else {
         setError(msg);
       }
@@ -96,6 +96,12 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
           No transcript found for this video. Create an organization override below.
         </div>
       )}
+      
+      {meta?.scope === "new" && (
+        <div className="text-sm p-2 rounded bg-blue-50 border border-blue-200">
+          Creating a new organization override for this video.
+        </div>
+      )}
 
       <div className="relative">
         <textarea
@@ -121,7 +127,7 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
           onClick={saveOverride}
           disabled={saving || (!missing && text.trim() === "")}
         >
-          {missing ? (saving ? "Saving…" : "Save Override") : (saving ? "Saving…" : "Save")}
+          {missing || meta?.scope === "new" ? (saving ? "Saving…" : "Save Override") : (saving ? "Saving…" : "Save")}
         </Button>
         <Button variant="outline" onClick={load}>
           Reload

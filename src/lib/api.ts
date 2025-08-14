@@ -1,6 +1,6 @@
 import { getAuthHeader, isAdmin } from "./auth";
 
-const BASE = import.meta.env.VITE_API_URL!;
+const BASE = import.meta.env.VITE_API_URL || "https://placeholder.supabase.co/functions/v1";
 const ADMIN = import.meta.env.VITE_EDGE_ADMIN_TOKEN;
 
 const withAdmin = (h: Record<string,string>) =>

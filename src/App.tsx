@@ -5,6 +5,9 @@ import Login from "./pages/Login";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import TranscriptLab from "./dev/TranscriptLab";
 
+// Check if Supabase is properly configured
+const isSupabaseConfigured = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY;
+
 export default function App() {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -26,6 +29,20 @@ export default function App() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-red-600 mb-4">Configuration Error</h1>
+          <p className="text-gray-600 mb-2">Supabase environment variables are not configured.</p>
+          <p className="text-sm text-gray-500">
+            Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
