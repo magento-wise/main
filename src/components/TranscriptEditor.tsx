@@ -126,6 +126,25 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
         <Button variant="outline" onClick={load}>
           Reload
         </Button>
+        {meta?.scope === "override" && (
+          <Button
+            variant="destructive"
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await youtubeAPI.deleteOverride(orgId, videoId, lang);
+                await load(); // refresh to see master
+              } catch (e: any) {
+                setError(String(e?.message || e));
+              } finally {
+                setSaving(false);
+              }
+            }}
+            disabled={saving}
+          >
+            {saving ? "Deleting…" : "Delete Override"}
+          </Button>
+        )}
       </div>
     </div>
   );
