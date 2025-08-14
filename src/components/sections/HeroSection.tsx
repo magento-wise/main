@@ -1,10 +1,10 @@
+import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
 import AuthButton from '@/components/AuthButton';
 import { useSmartLightingContext } from '@/components/SmartLightingProvider';
-import { useEffect, useRef } from 'react';
 const HeroSection = () => {
   const { triggerLighting } = useSmartLightingContext();
   const heroRef = useRef<HTMLDivElement>(null);
