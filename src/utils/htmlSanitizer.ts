@@ -69,3 +69,6 @@ export function sanitize(html: string): string {
 
   return doc.body.innerHTML;
 }
+
+// Alias for backward compatibility
+export const createSafeHTML = sanitize;
