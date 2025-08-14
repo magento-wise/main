@@ -229,13 +229,13 @@ const FullArticleCard: React.FC<FullArticleCardProps> = ({
             <div className="prose prose-slate prose-invert max-w-none">
               <div 
                 className="text-slate-300 leading-relaxed whitespace-pre-line"
-                dangerouslySetInnerHTML={createSafeHTML(
+                dangerouslySetInnerHTML={{ __html: createSafeHTML(
                   article.content
                     ?.replace(/\n\n/g, '</p><p>')
                     ?.replace(/^/, '<p>')
                     ?.replace(/$/, '</p>')
                     || ''
-                )}
+                ) }}
               />
             </div>
           </ScrollArea>

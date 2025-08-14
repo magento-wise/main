@@ -72,7 +72,7 @@ const GlobalScripts: React.FC<GlobalScriptsProps> = ({ position }) => {
       {scripts.map((script) => (
         <div
           key={script.id}
-          dangerouslySetInnerHTML={createSafeHTML(script.script_content, sanitizeScriptContent)}
+          dangerouslySetInnerHTML={{ __html: createSafeHTML(script.script_content) }}
         />
       ))}
     </>

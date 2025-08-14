@@ -1968,7 +1968,7 @@ const AuthorityDashboard = () => {
           
           <ScrollArea className="h-[60vh] mt-4">
             <div className="prose prose-slate prose-invert max-w-none">
-              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={createSafeHTML(reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || '')} /> : <div className="text-center py-12 text-slate-400">
+              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={{ __html: createSafeHTML(reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || '') }} /> : <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>
@@ -1997,7 +1997,7 @@ const AuthorityDashboard = () => {
           <ScrollArea className="max-h-[70vh]">
             <div className="prose prose-slate prose-invert max-w-none">
               {viewingArticle?.content ? (
-                <div className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={createSafeHTML(viewingArticle.content)} />
+                <div className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={{ __html: createSafeHTML(viewingArticle.content) }} />
               ) : (
                 <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />

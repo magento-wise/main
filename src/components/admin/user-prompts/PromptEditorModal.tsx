@@ -278,7 +278,7 @@ const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
                 <label className="text-white font-medium">Preview with Variables Highlighted</label>
                 <div 
                   className="bg-slate-900/50 border border-white/20 rounded-lg p-4 text-sm leading-relaxed"
-                  dangerouslySetInnerHTML={createSafeHTML(getPromptWithVariables())}
+                  dangerouslySetInnerHTML={{ __html: createSafeHTML(getPromptWithVariables()) }}
                 />
               </div>
             </div>

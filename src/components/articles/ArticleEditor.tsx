@@ -338,7 +338,7 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
           <div className="prose prose-invert max-w-none">
             <div 
               className="text-gray-200 leading-relaxed"
-              dangerouslySetInnerHTML={createSafeHTML(formData.content.replace(/\n/g, '<br/>'))}
+              dangerouslySetInnerHTML={{ __html: createSafeHTML(formData.content.replace(/\n/g, '<br/>')) }}
             />
           </div>
         </CardContent>
