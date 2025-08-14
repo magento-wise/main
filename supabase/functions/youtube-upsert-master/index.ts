@@ -1,78 +1,77 @@
-import { supaAdmin, json } from "../_shared/supa.ts";
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { getAdminClient } from "../_shared/supa.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
-
   if (req.method !== "POST") {
-    return json({ error: "POST only" }, 405);
+    return new Response(JSON.stringify({ error: "POST only" }), {
+      status: 405,
+      headers: { "content-type": "application/json", ...corsHeaders },
+    });
   }
 
   try {
     const body = await req.json();
-    const { video_id, channel_id, title, description, transcript } = body;
+    const { video_id, channel_id, title, description, transcript } = body ?? {};
 
     if (!video_id || !channel_id) {
-      return json({ error: "Missing video_id or channel_id" }, 400);
-    }
-
-    // Upsert to youtube_video_master
-    const { error: videoError } = await supaAdmin
-      .from("youtube_video_master")
-      .upsert({
-        video_id,
-        channel_id: channel_id.replace("org:", ""),
-        title: title || "Unknown Title",
-        description: description || "",
-        url: `https://www.youtube.com/watch?v=${video_id}`,
-        thumbnail_url: `https://img.youtube.com/vi/${video_id}/maxresdefault.jpg`,
-        published_at: new Date().toISOString(),
-        metadata: { source: "edge_function" },
-      }, {
-        onConflict: "video_id",
+      return new Response(JSON.stringify({ error: "Missing video_id or channel_id" }), {
+        status: 400,
+        headers: { "content-type": "application/json", ...corsHeaders },
       });
-
-    if (videoError) {
-      console.error("Video upsert error:", videoError);
-      return json({ error: videoError.message }, 500);
     }
 
-    // Handle transcript if provided
-    let transcriptSaved = false;
-    if (transcript) {
-      const { error: transcriptError } = await supaAdmin
-        .from("youtube_transcript_master")
-        .upsert({
-          video_id,
-          language: "en",
-          transcript,
-          confidence: 0.95,
-          source: "manual",
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }, {
-          onConflict: "video_id,language",
-        });
+    const supaAdmin = getAdminClient();
 
-      if (transcriptError) {
-        console.error("Transcript upsert error:", transcriptError);
-      } else {
-        transcriptSaved = true;
+    // upsert to youtube_video_master
+    const { error: vmErr } = await supaAdmin
+      .from("youtube_video_master")
+      .upsert(
+        { video_id, channel_id, title, description },
+        { onConflict: "video_id" }
+      );
+    if (vmErr) {
+      return new Response(JSON.stringify({ error: "video_master_upsert_failed", detail: vmErr.message }), {
+        status: 500,
+        headers: { "content-type": "application/json", ...corsHeaders },
+      });
+    }
+
+    // optional transcript to youtube_transcript_master
+    if (transcript) {
+      const { error: tErr } = await supaAdmin
+        .from("youtube_transcript_master")
+        .upsert(
+          {
+            video_id,
+            language: "en",
+            transcript,
+            source: "manual",
+            confidence: 0.95,
+          },
+          { onConflict: "video_id,language" }
+        );
+      if (tErr) {
+        return new Response(JSON.stringify({ error: "transcript_upsert_failed", detail: tErr.message }), {
+          status: 500,
+          headers: { "content-type": "application/json", ...corsHeaders },
+        });
       }
     }
 
-    return json({
-      success: true,
-      video_id,
-      transcript_saved: transcriptSaved,
-      timestamp: new Date().toISOString(),
-    });
+    const result = { success: true, video_id, timestamp: new Date().toISOString() };
 
-  } catch (error) {
-    console.error("Error in youtube-upsert-master:", error);
-    return json({ error: error.message }, 500);
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { "content-type": "application/json", ...corsHeaders },
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: "parse_failed", detail: String(e) }), {
+      status: 400,
+      headers: { "content-type": "application/json", ...corsHeaders },
+    });
   }
 });

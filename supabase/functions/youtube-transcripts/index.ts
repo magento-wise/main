@@ -45,7 +45,7 @@ serve(async (req) => {
       if (!orgId || !videoId) {
         return new Response(
           JSON.stringify({ error: "Missing orgId or videoId" }),
-          { status: 400, headers: { ...corsHeaders, "content-type": "application/json" } }
+          { status: 400, headers: { "content-type": "application/json", ...corsHeaders } }
         );
       }
 
@@ -59,19 +59,21 @@ serve(async (req) => {
         .single();
 
       if (override) {
-        return new Response(
-          JSON.stringify({
-            transcript: override.transcript,
-            language: override.language,
-            source: "user_override",
-            confidence: override.confidence,
-            created_at: override.created_at,
-            updated_at: override.updated_at,
-            scope: "override",
-            editable: true,
-          }),
-          { headers: { ...corsHeaders, "content-type": "application/json" } }
-        );
+        const result = {
+          transcript: override.transcript,
+          language: override.language,
+          source: "user_override",
+          confidence: override.confidence,
+          created_at: override.created_at,
+          updated_at: override.updated_at,
+          scope: "override",
+          editable: true,
+        };
+
+        return new Response(JSON.stringify(result), {
+          status: 200,
+          headers: { "content-type": "application/json", ...corsHeaders },
+        });
       }
 
       // Fall back to master transcript
@@ -87,24 +89,26 @@ serve(async (req) => {
       }
 
       if (master) {
-        return new Response(
-          JSON.stringify({
-            transcript: master.transcript,
-            language: master.language,
-            source: "master",
-            confidence: master.confidence,
-            created_at: master.created_at,
-            updated_at: master.updated_at,
-            scope: "master",
-            editable: true,
-          }),
-          { headers: { ...corsHeaders, "content-type": "application/json" } }
-        );
+        const result = {
+          transcript: master.transcript,
+          language: master.language,
+          source: "master",
+          confidence: master.confidence,
+          created_at: master.created_at,
+          updated_at: master.updated_at,
+          scope: "master",
+          editable: true,
+        };
+
+        return new Response(JSON.stringify(result), {
+          status: 200,
+          headers: { "content-type": "application/json", ...corsHeaders },
+        });
       }
 
       return new Response(
         JSON.stringify({ error: "Transcript not found" }),
-        { status: 404, headers: { ...corsHeaders, "content-type": "application/json" } }
+        { status: 404, headers: { "content-type": "application/json", ...corsHeaders } }
       );
     }
 
@@ -116,7 +120,7 @@ serve(async (req) => {
       if (!organization_id || !video_id || !language || !transcript) {
         return new Response(
           JSON.stringify({ error: "Missing required fields" }),
-          { status: 400, headers: { ...corsHeaders, "content-type": "application/json" } }
+          { status: 400, headers: { "content-type": "application/json", ...corsHeaders } }
         );
       }
 
@@ -141,29 +145,31 @@ serve(async (req) => {
         console.error("Error saving override:", error);
         return new Response(
           JSON.stringify({ error: error.message }),
-          { status: 500, headers: { ...corsHeaders, "content-type": "application/json" } }
+          { status: 500, headers: { "content-type": "application/json", ...corsHeaders } }
         );
       }
 
-      return new Response(
-        JSON.stringify({
-          ...data,
-          message: "Override saved",
-        }),
-        { headers: { ...corsHeaders, "content-type": "application/json" } }
-      );
+      const result = {
+        ...data,
+        message: "Override saved",
+      };
+
+      return new Response(JSON.stringify(result), {
+        status: 200,
+        headers: { "content-type": "application/json", ...corsHeaders },
+      });
     }
 
     return new Response(
       JSON.stringify({ error: "Method not allowed" }),
-      { status: 405, headers: { ...corsHeaders, "content-type": "application/json" } }
+      { status: 405, headers: { "content-type": "application/json", ...corsHeaders } }
     );
 
   } catch (error) {
     console.error("Error in youtube-transcripts:", error);
     return new Response(
       JSON.stringify({ error: error.message }),
-      { status: 500, headers: { ...corsHeaders, "content-type": "application/json" } }
+      { status: 500, headers: { "content-type": "application/json", ...corsHeaders } }
     );
   }
 });
