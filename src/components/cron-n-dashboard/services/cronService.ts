@@ -498,8 +498,19 @@ export class CronService {
   }
   
   private enhanceRunData(run: any): CronRun {
-    const startTime = run.start_time ? new Date(run.start_time) : null;
-    const endTime = run.end_time ? new Date(run.end_time) : null;
+    // Safely create Date objects with validation
+    const createValidDate = (dateString: any): Date | null => {
+      if (!dateString) return null;
+      try {
+        const date = new Date(dateString);
+        return isNaN(date.getTime()) ? null : date;
+      } catch {
+        return null;
+      }
+    };
+
+    const startTime = createValidDate(run.start_time);
+    const endTime = createValidDate(run.end_time);
     const duration = startTime && endTime ? endTime.getTime() - startTime.getTime() : undefined;
     const success = run.status === 'succeeded';
 
@@ -525,10 +536,26 @@ export class CronService {
         }
       }
 
-      // Sort by start time and get recent ones
+      // Sort by start time and get recent ones - with proper date validation
       const recentRuns = allRuns
-        .filter(run => run.started_at)
-        .sort((a, b) => new Date(b.started_at!).getTime() - new Date(a.started_at!).getTime())
+        .filter(run => {
+          if (!run.started_at) return false;
+          try {
+            const date = new Date(run.started_at);
+            return !isNaN(date.getTime());
+          } catch {
+            return false;
+          }
+        })
+        .sort((a, b) => {
+          try {
+            const dateA = new Date(a.started_at!);
+            const dateB = new Date(b.started_at!);
+            return dateB.getTime() - dateA.getTime();
+          } catch {
+            return 0;
+          }
+        })
         .slice(0, 50); // Last 50 runs
 
       return { data: recentRuns, error: null, success: true };
