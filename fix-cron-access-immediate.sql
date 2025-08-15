@@ -141,4 +141,83 @@ SELECT COUNT(*) as job_count FROM get_active_cron_jobs();
 SELECT 'Testing get_cron_history...' as status;
 SELECT COUNT(*) as history_count FROM get_cron_history(NULL);
 
+-- 9. Create the missing run_cron_job function
+CREATE OR REPLACE FUNCTION public.run_cron_job(job_id bigint)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'cron, public'
+AS $function$
+DECLARE
+  job_record RECORD;
+  execution_result jsonb;
+  start_time timestamp with time zone;
+  end_time timestamp with time zone;
+BEGIN
+  -- Get the job details
+  SELECT * INTO job_record
+  FROM cron.job
+  WHERE jobid = run_cron_job.job_id;
+  
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object(
+      'success', false,
+      'message', 'Job not found',
+      'error', 'Job with ID ' || job_id || ' does not exist'
+    );
+  END IF;
+  
+  -- Record start time
+  start_time := now();
+  
+  -- Execute the job command
+  BEGIN
+    -- Execute the command and capture result
+    EXECUTE job_record.command;
+    
+    -- Record end time
+    end_time := now();
+    
+    -- Return success
+    execution_result := jsonb_build_object(
+      'success', true,
+      'message', 'Job executed successfully',
+      'job_id', job_id,
+      'job_name', job_record.jobname,
+      'start_time', start_time,
+      'end_time', end_time,
+      'duration', end_time - start_time
+    );
+    
+  EXCEPTION
+    WHEN OTHERS THEN
+      -- Record end time on error
+      end_time := now();
+      
+      -- Return error
+      execution_result := jsonb_build_object(
+        'success', false,
+        'message', 'Job execution failed',
+        'error', SQLERRM,
+        'job_id', job_id,
+        'job_name', job_record.jobname,
+        'start_time', start_time,
+        'end_time', end_time,
+        'duration', end_time - start_time
+      );
+  END;
+  
+  RETURN execution_result;
+END;
+$function$;
+
+-- Grant execute permissions
+GRANT EXECUTE ON FUNCTION public.run_cron_job(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.run_cron_job(bigint) TO service_role;
+GRANT EXECUTE ON FUNCTION public.run_cron_job(bigint) TO anon;
+
+-- 10. Test the new function
+SELECT 'Testing run_cron_job function...' as status;
+SELECT run_cron_job(1) as test_result;
+
 SELECT '✅ Cron access fix completed successfully!' as result;
