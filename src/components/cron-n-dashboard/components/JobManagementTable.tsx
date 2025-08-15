@@ -46,7 +46,7 @@ import {
   ArrowDown
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { safeDistanceToNow, toValidDate } from '@/utils/safeTime';
+import { safeDistanceToNow } from '@/utils/safeTime';
 import { CronJob } from '../types/cronTypes';
 
 // Helper function to format countdown seconds into mm:ss or hh:mm:ss
@@ -292,7 +292,11 @@ const JobManagementTable: React.FC<JobManagementTableProps> = ({
                       {job.lastRun ? (
                         <div className="flex items-center gap-1">
                           <Clock className="w-3 h-3" />
+<<<<<<< HEAD
                           {safeDistanceToNow(job.lastRun)}
+=======
+                          {safeDistanceToNow(job.lastRun as unknown)}
+>>>>>>> cron
                         </div>
                       ) : (
                         'Never'
