@@ -1406,7 +1406,10 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               <span className="ml-1 text-xs">{showAllArticles ? 'Hide All' : 'Show All'}</span>
             </Button>
             <span className="text-xs text-slate-400">
-              {lastChecked.toLocaleTimeString()}
+              {lastChecked instanceof Date && !isNaN(lastChecked.getTime())
+                ? lastChecked.toLocaleTimeString()
+                : 'Unknown'
+              }
             </span>
           </div>
         </CardTitle>

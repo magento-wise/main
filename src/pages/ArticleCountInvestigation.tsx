@@ -297,7 +297,10 @@ export default function ArticleCountInvestigation() {
           {lastChecked && (
             <Badge variant="outline" className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
-              Last Checked: {lastChecked.toLocaleTimeString()}
+              Last Checked: {lastChecked instanceof Date && !isNaN(lastChecked.getTime())
+                ? lastChecked.toLocaleTimeString()
+                : 'Unknown'
+              }
             </Badge>
           )}
         </div>

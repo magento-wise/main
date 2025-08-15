@@ -210,7 +210,10 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
               <RefreshCw className="w-4 h-4" />
             </Button>
             <span className="text-xs text-slate-400">
-              {lastChecked.toLocaleTimeString()}
+              {lastChecked instanceof Date && !isNaN(lastChecked.getTime())
+                ? lastChecked.toLocaleTimeString()
+                : 'Unknown'
+              }
             </span>
           </div>
         </CardTitle>

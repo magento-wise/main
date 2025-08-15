@@ -168,7 +168,10 @@ export const ArticleStatusDebugger: React.FC = () => {
           <div className="flex items-center gap-2">
             {isLoading && <Loader2 className="w-4 h-4 animate-spin text-blue-400" />}
             <span className="text-xs text-slate-400">
-              {lastChecked.toLocaleTimeString()}
+              {lastChecked instanceof Date && !isNaN(lastChecked.getTime())
+                ? lastChecked.toLocaleTimeString()
+                : 'Unknown'
+              }
             </span>
           </div>
         </CardTitle>

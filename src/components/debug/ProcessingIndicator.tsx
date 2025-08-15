@@ -152,7 +152,10 @@ export const LiveProcessingIndicator: React.FC = () => {
               </div>
             )}
             <span className="text-xs text-slate-400">
-              {lastChecked.toLocaleTimeString()}
+              {lastChecked instanceof Date && !isNaN(lastChecked.getTime())
+                ? lastChecked.toLocaleTimeString()
+                : 'Unknown'
+              }
             </span>
           </div>
         </CardTitle>

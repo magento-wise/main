@@ -34,7 +34,10 @@ const LastRunResults = ({ lastResult }: LastRunResultsProps) => {
           </Badge>
         </CardTitle>
         <CardDescription className="text-gray-300">
-          {new Date(lastResult.timestamp).toLocaleString()}
+          {lastResult.timestamp 
+            ? new Date(lastResult.timestamp).toLocaleString()
+            : 'No timestamp available'
+          }
         </CardDescription>
       </CardHeader>
       <CardContent>

@@ -132,7 +132,10 @@ export const FixStuckArticles: React.FC = () => {
             </Button>
             {lastRun && (
               <span className="text-xs text-slate-400">
-                {lastRun.toLocaleTimeString()}
+                {lastRun instanceof Date && !isNaN(lastRun.getTime()) 
+                  ? lastRun.toLocaleTimeString()
+                  : 'Unknown'
+                }
               </span>
             )}
           </div>
