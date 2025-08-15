@@ -154,6 +154,9 @@ const CronNDashboardContent: React.FC = memo(() => {
     countdownSeconds,
     handleCountdownExecute,
     handleCountdownCancel,
+    
+    // Next run countdowns
+    nextRunCountdowns,
   } = useCronJobs();
 
   /**
@@ -331,6 +334,7 @@ const CronNDashboardContent: React.FC = memo(() => {
             <JobManagementTable
             jobs={jobs}
             loading={jobsLoading}
+            nextRunCountdowns={nextRunCountdowns}
             onToggleJob={handleToggleJob}
             onEditSchedule={handleEditSchedule}
             onDeleteJob={handleDeleteJob}

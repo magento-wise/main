@@ -26,10 +26,8 @@ export const useCronJobs = () => {
   const [lastCheckTime, setLastCheckTime] = useState<Date>(new Date());
   const refreshIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
-  // Countdown timer state
-  const [countdownJob, setCountdownJob] = useState<CronJob | null>(null);
-  const [showCountdown, setShowCountdown] = useState(false);
-  const [countdownSeconds] = useState(10); // 10 second countdown
+  // Next run countdown state for each job
+  const [nextRunCountdowns, setNextRunCountdowns] = useState<Record<number, number>>({});
   
   // Main jobs query with real-time updates
   const {
@@ -355,7 +353,7 @@ export const useCronJobs = () => {
   const handleRunJob = useCallback(async (jobId: number) => {
     console.log('🔄 handleRunJob called with jobId:', jobId);
     
-    // Find the job to show in countdown
+    // Find the job
     const job = jobs.find(j => j.jobid === jobId);
     if (!job) {
       console.error('❌ Job not found:', jobId);
@@ -368,32 +366,50 @@ export const useCronJobs = () => {
     }
     
     console.log('✅ Found job:', job);
-    console.log('🔄 Setting countdown state...');
     
-    // Show countdown timer
-    setCountdownJob(job);
-    setShowCountdown(true);
-    
-    console.log('✅ Countdown state set - countdownJob:', job, 'showCountdown: true');
-  }, [jobs]);
+    // Execute the job directly without countdown
+    await runJobMutation.mutateAsync(jobId);
+  }, [jobs, runJobMutation]);
   
-  // Handle countdown execution
-  const handleCountdownExecute = useCallback(async () => {
-    if (!countdownJob) return;
-    
-    setShowCountdown(false);
-    await runJobMutation.mutateAsync(countdownJob.jobid);
-    setCountdownJob(null);
-  }, [countdownJob, runJobMutation]);
-  
-  // Handle countdown cancel
-  const handleCountdownCancel = useCallback(() => {
-    setShowCountdown(false);
-    setCountdownJob(null);
-    toast({
-      title: "Cancelled",
-      description: "Job execution cancelled",
-    });
+  // Calculate next run countdown for each job
+  const calculateNextRunCountdown = useCallback((job: CronJob): number => {
+    try {
+      // Parse cron expression to get next run time
+      const cronParts = job.schedule.split(' ');
+      if (cronParts.length !== 5) return 0;
+      
+      const [minute, hour, day, month, weekday] = cronParts;
+      const now = new Date();
+      
+      // Simple calculation for next run (this is a basic implementation)
+      // In a real implementation, you'd use a proper cron parser
+      let nextRun = new Date(now);
+      
+      // For now, let's assume it runs every hour if minute is 0, every day if hour is 0, etc.
+      if (minute === '0' && hour === '*') {
+        // Every hour
+        nextRun.setMinutes(0, 0, 0);
+        nextRun.setHours(nextRun.getHours() + 1);
+      } else if (minute === '0' && hour !== '*') {
+        // Specific hour
+        const targetHour = parseInt(hour);
+        nextRun.setMinutes(0, 0, 0);
+        nextRun.setHours(targetHour);
+        if (nextRun <= now) {
+          nextRun.setDate(nextRun.getDate() + 1);
+        }
+      } else {
+        // Default: next minute
+        nextRun.setSeconds(0, 0);
+        nextRun.setMinutes(nextRun.getMinutes() + 1);
+      }
+      
+      const diffMs = nextRun.getTime() - now.getTime();
+      return Math.max(0, Math.floor(diffMs / 1000));
+    } catch (error) {
+      console.error('Error calculating next run:', error);
+      return 0;
+    }
   }, []);
   
   // Auto-refresh setup
@@ -414,6 +430,19 @@ export const useCronJobs = () => {
       }
     };
   }, [refetchJobs, refetchHistory, selectedJob]);
+
+  // Update next run countdowns every second
+  useEffect(() => {
+    const countdownInterval = setInterval(() => {
+      const newCountdowns: Record<number, number> = {};
+      jobs.forEach(job => {
+        newCountdowns[job.jobid] = calculateNextRunCountdown(job);
+      });
+      setNextRunCountdowns(newCountdowns);
+    }, 1000);
+
+    return () => clearInterval(countdownInterval);
+  }, [jobs, calculateNextRunCountdown]);
   
   return {
     // Data
@@ -449,12 +478,8 @@ export const useCronJobs = () => {
     handleDuplicateJob,
     handleRunJob,
     
-    // Countdown timer
-    countdownJob,
-    showCountdown,
-    countdownSeconds,
-    handleCountdownExecute,
-    handleCountdownCancel,
+    // Next run countdowns
+    nextRunCountdowns,
     
     // Search state
     searchFilterState,

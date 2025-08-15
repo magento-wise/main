@@ -48,9 +48,25 @@ import {
 import { formatDistanceToNow, format } from 'date-fns';
 import { CronJob } from '../types/cronTypes';
 
+// Helper function to format countdown seconds into mm:ss or hh:mm:ss
+const formatCountdown = (seconds: number): string => {
+  if (seconds <= 0) return 'Now';
+  
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = seconds % 60;
+  
+  if (hours > 0) {
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+  } else {
+    return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+  }
+};
+
 interface JobManagementTableProps {
   jobs: CronJob[];
   loading: boolean;
+  nextRunCountdowns: Record<number, number>;
   onToggleJob: (jobId: number, active: boolean) => Promise<void>;
   onEditSchedule: (jobId: number, schedule: string) => Promise<void>;
   onDeleteJob: (jobId: number) => Promise<void>;
@@ -66,6 +82,7 @@ interface JobManagementTableProps {
 const JobManagementTable: React.FC<JobManagementTableProps> = ({
   jobs,
   loading,
+  nextRunCountdowns,
   onToggleJob,
   onEditSchedule,
   onDeleteJob,
@@ -183,6 +200,7 @@ const JobManagementTable: React.FC<JobManagementTableProps> = ({
                 <TableHead className="text-white font-medium">Schedule</TableHead>
                 <TableHead className="text-white font-medium">Command</TableHead>
                 <TableHead className="text-white font-medium">Last Run</TableHead>
+                <TableHead className="text-white font-medium">Next Run</TableHead>
                 <TableHead className="text-white font-medium">Success Rate</TableHead>
                 <TableHead className="text-white font-medium">Avg Duration</TableHead>
                 <TableHead className="text-white font-medium">Actions</TableHead>
@@ -191,7 +209,7 @@ const JobManagementTable: React.FC<JobManagementTableProps> = ({
             <TableBody>
               {jobs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center text-gray-400 py-8">
+                  <TableCell colSpan={9} className="text-center text-gray-400 py-8">
                     No cron jobs found
                   </TableCell>
                 </TableRow>
@@ -267,6 +285,15 @@ const JobManagementTable: React.FC<JobManagementTableProps> = ({
                       ) : (
                         'Never'
                       )}
+                    </TableCell>
+                    
+                    <TableCell className="text-sm text-gray-400">
+                      <div className="flex items-center gap-1">
+                        <Zap className="w-3 h-3 text-yellow-400" />
+                        <span className="font-mono">
+                          {formatCountdown(nextRunCountdowns[job.jobid] || 0)}
+                        </span>
+                      </div>
                     </TableCell>
                     
                     <TableCell>
