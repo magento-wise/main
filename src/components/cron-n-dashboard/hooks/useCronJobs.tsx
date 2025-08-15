@@ -353,9 +353,12 @@ export const useCronJobs = () => {
   }, [duplicateJobMutation]);
   
   const handleRunJob = useCallback(async (jobId: number) => {
+    console.log('🔄 handleRunJob called with jobId:', jobId);
+    
     // Find the job to show in countdown
     const job = jobs.find(j => j.jobid === jobId);
     if (!job) {
+      console.error('❌ Job not found:', jobId);
       toast({
         title: "Error",
         description: "Job not found",
@@ -364,9 +367,14 @@ export const useCronJobs = () => {
       return;
     }
     
+    console.log('✅ Found job:', job);
+    console.log('🔄 Setting countdown state...');
+    
     // Show countdown timer
     setCountdownJob(job);
     setShowCountdown(true);
+    
+    console.log('✅ Countdown state set - countdownJob:', job, 'showCountdown: true');
   }, [jobs]);
   
   // Handle countdown execution

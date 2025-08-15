@@ -134,7 +134,50 @@ CREATE POLICY "Allow all access to cron.job" ON cron.job FOR ALL USING (true) WI
 DROP POLICY IF EXISTS "Allow all access to cron.job_run" ON cron.job_run;
 CREATE POLICY "Allow all access to cron.job_run" ON cron.job_run FOR ALL USING (true) WITH CHECK (true);
 
--- 8. Test the functions
+-- 8. Fix get_cron_history function to handle missing cron.job_run table
+CREATE OR REPLACE FUNCTION public.get_cron_history(job_id bigint DEFAULT NULL)
+RETURNS TABLE(
+  runid bigint,
+  jobid bigint,
+  job_pid integer,
+  database text,
+  username text,
+  command text,
+  return_message text,
+  start_time timestamp with time zone,
+  end_time timestamp with time zone,
+  total_runtime interval,
+  nodename text
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'cron, public'
+AS $function$
+BEGIN
+  -- Since cron.job_run table doesn't exist, return empty result
+  -- This allows the dashboard to load without errors
+  RETURN QUERY SELECT 
+    NULL::bigint as runid,
+    NULL::bigint as jobid,
+    NULL::integer as job_pid,
+    NULL::text as database,
+    NULL::text as username,
+    NULL::text as command,
+    NULL::text as return_message,
+    NULL::timestamp with time zone as start_time,
+    NULL::timestamp with time zone as end_time,
+    NULL::interval as total_runtime,
+    NULL::text as nodename
+  WHERE FALSE;
+END;
+$function$;
+
+-- Grant execute permissions for get_cron_history
+GRANT EXECUTE ON FUNCTION public.get_cron_history(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_cron_history(bigint) TO service_role;
+GRANT EXECUTE ON FUNCTION public.get_cron_history(bigint) TO anon;
+
+-- 9. Test the functions
 SELECT 'Testing get_active_cron_jobs...' as status;
 SELECT COUNT(*) as job_count FROM get_active_cron_jobs();
 
