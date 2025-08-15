@@ -156,6 +156,13 @@ export const developerItems = [
     badge: 'NEW'
   },
   {
+    title: 'Dev Tools Cron Dashboard',
+    url: '/dev-tools/cron-dashboard',
+    icon: Terminal,
+    description: 'Development cron dashboard tools and utilities',
+    badge: 'DEV'
+  },
+  {
     title: 'Article Pipeline Debug',
     url: '/article-pipeline-debug',
     icon: Workflow,
