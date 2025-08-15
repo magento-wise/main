@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
 import { CronJob, CronRun } from '../types/cronTypes';
@@ -10,6 +10,16 @@ import {
   JobCreationRequest,
   JobUpdateRequest
 } from '../types/cronTypes';
+
+// Helper function to explain Supabase errors
+function explainSupabaseError(e: any) {
+  // supabase-js error shape or fetch/network
+  const msg = e?.message ?? "";
+  const d   = e?.details ?? "";
+  const h   = e?.hint ?? "";
+  const n   = e?.name ?? "";
+  return [n, msg, d, h].filter(Boolean).join(" | ");
+}
 
 const cronService = CronService.getInstance();
 
@@ -210,7 +220,8 @@ export const useCronJobs = () => {
       
       if (!response.success) {
         console.error(`❌ useCronJobs: Job execution failed:`, response.error);
-        throw new Error(response.error || 'Failed to run job');
+        const errorMessage = explainSupabaseError(response.error);
+        throw new Error(errorMessage || 'Failed to run job');
       }
 
       return response.data;
@@ -231,9 +242,10 @@ export const useCronJobs = () => {
         stack: error.stack,
         name: error.name
       });
+      const errorMessage = error instanceof Error ? error.message : String(error);
       toast({
         title: "Error",
-        description: error.message || "Failed to run job",
+        description: `Failed to run job: ${errorMessage}`,
         variant: "destructive",
       });
     },

@@ -280,9 +280,9 @@ export class CronService {
         };
       }
 
-      // Execute the job command directly
-      console.log(`🚀 CronService: Calling run_cron_job RPC with job_id: ${jobId}`);
-      const { data, error } = await supabase.rpc('run_cron_job', { job_id: jobId });
+      // Execute the job using the secure RPC function
+      console.log(`🚀 CronService: Calling cron_run_job RPC with job_id: ${jobId}`);
+      const { data, error } = await supabase.rpc('cron_run_job', { p_jobid: jobId });
       
       console.log(`📊 CronService: RPC response:`, { data, error });
 
@@ -297,7 +297,7 @@ export class CronService {
 
       console.log(`✅ CronService: Job ${jobId} executed successfully:`, data);
       
-      // Parse the actual response from run_cron_job function
+      // Parse the response from cron_run_job function
       if (data && typeof data === 'object') {
         const success = data.success === true;
         return { 
