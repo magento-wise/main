@@ -35,7 +35,16 @@ const LastRunResults = ({ lastResult }: LastRunResultsProps) => {
         </CardTitle>
         <CardDescription className="text-gray-300">
           {lastResult.timestamp 
-            ? new Date(lastResult.timestamp).toLocaleString()
+            ? (() => {
+                try {
+                  const date = new Date(lastResult.timestamp);
+                  return isNaN(date.getTime()) 
+                    ? 'Invalid timestamp' 
+                    : date.toLocaleString();
+                } catch {
+                  return 'Invalid timestamp';
+                }
+              })()
             : 'No timestamp available'
           }
         </CardDescription>

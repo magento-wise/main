@@ -191,7 +191,16 @@ const SystemStatisticsCard = () => {
             {/* Last Update */}
             <div className="flex items-center justify-center text-xs text-gray-500">
               <Clock className="w-3 h-3 mr-1" />
-              Last updated: {new Date(stats?.lastSystemCheck || '').toLocaleTimeString()}
+              Last updated: {(() => {
+                try {
+                  const date = new Date(stats?.lastSystemCheck || '');
+                  return isNaN(date.getTime()) 
+                    ? 'Unknown' 
+                    : date.toLocaleTimeString();
+                } catch {
+                  return 'Unknown';
+                }
+              })()}
             </div>
           </div>
         )}
