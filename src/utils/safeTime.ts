@@ -53,6 +53,7 @@ export function safeDistanceToNow(value: unknown): string {
   }
 }
 
-// universal time cell
-export const TimeCell = (key: "next_run_at"|"last_run_at"|"started_at"|"finished_at") =>
-  ({ row }: { row: any }) => <span>{safeDistanceToNow(row?.original?.[key])}</span>;
+// universal time cell helper function
+export const getTimeCellValue = (key: "next_run_at"|"last_run_at"|"started_at"|"finished_at", row: any): string => {
+  return safeDistanceToNow(row?.original?.[key]);
+};

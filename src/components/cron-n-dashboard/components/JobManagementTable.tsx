@@ -292,11 +292,7 @@ const JobManagementTable: React.FC<JobManagementTableProps> = ({
                       {job.lastRun ? (
                         <div className="flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-<<<<<<< HEAD
-                          {safeDistanceToNow(job.lastRun)}
-=======
                           {safeDistanceToNow(job.lastRun as unknown)}
->>>>>>> cron
                         </div>
                       ) : (
                         'Never'
