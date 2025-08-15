@@ -76,7 +76,6 @@ import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 import ApprovalSystemMonitor from "./pages/ApprovalSystemMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
-import Cron from "./pages/Cron";
 import ArticlePipelineDebug from "./pages/ArticlePipelineDebug";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
 import { CronNDashboard } from "./components/cron-n-dashboard";

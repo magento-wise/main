@@ -6,7 +6,7 @@ import UserManagement from '@/components/admin/UserManagement';
 import DashboardOverview from '@/components/admin/DashboardOverview';
 import YouTubeSystem from '@/components/admin/YouTubeSystem';
 import ContentQueueManager from '@/components/admin/ContentQueueManager';
-// import CronPanel from '@/components/admin/CronPanel';
+
 import SystemAnalytics from '@/components/admin/SystemAnalytics';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import NotificationCenter from '@/components/admin/NotificationCenter';
@@ -179,8 +179,12 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="cron">
-            {/* <CronPanel /> */}
-            <div className="text-white">Cron Panel temporarily disabled</div>
+            <div className="text-white">
+              <p className="mb-4">The cron management functionality has been moved to the dedicated Cron_N Dashboard.</p>
+              <p className="text-sm text-gray-400">
+                Access it from: Developer Tools → Cron_N Dashboard
+              </p>
+            </div>
           </TabsContent>
 
           <TabsContent value="analytics">
