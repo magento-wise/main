@@ -22,7 +22,7 @@ import {
 import { useJobQueue, JobDetails } from '@/hooks/useRealProcessingStatus';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { formatDistanceToNow } from 'date-fns';
+import { safeDistanceToNow } from '@/utils/safeTime';
 
 interface JobQueueModalProps {
   stage: string;
@@ -265,7 +265,7 @@ export const JobQueueModal: React.FC<JobQueueModalProps> = ({
                 
                 <div className="text-right">
                   <div className="text-xs text-gray-500 mb-2">
-                    {formatDistanceToNow(new Date(job.createdAt))} ago
+                    {safeDistanceToNow(job.createdAt)} ago
                   </div>
                   
                   {/* Action buttons */}

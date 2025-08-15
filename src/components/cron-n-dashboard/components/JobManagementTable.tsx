@@ -45,7 +45,8 @@ import {
   ArrowUp,
   ArrowDown
 } from 'lucide-react';
-import { formatDistanceToNow, format } from 'date-fns';
+import { format } from 'date-fns';
+import { safeDistanceToNow, toValidDate } from '@/utils/safeTime';
 import { CronJob } from '../types/cronTypes';
 
 // Helper function to format countdown seconds into mm:ss or hh:mm:ss
@@ -155,6 +156,17 @@ const JobManagementTable: React.FC<JobManagementTableProps> = ({
     const remainingSeconds = seconds % 60;
     return `${minutes}m ${remainingSeconds}s`;
   };
+
+  // Console trap to find bad values
+  jobs?.slice(0, 50).forEach((job: any) => {
+    if (job.lastRun && !toValidDate(job.lastRun)) {
+      console.warn("Invalid time value", { 
+        column: "lastRun", 
+        value: job.lastRun,
+        job: job.jobname 
+      });
+    }
+  });
 
   if (loading) {
     return (
@@ -280,7 +292,7 @@ const JobManagementTable: React.FC<JobManagementTableProps> = ({
                       {job.lastRun ? (
                         <div className="flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          {formatDistanceToNow(job.lastRun, { addSuffix: true })}
+                          {safeDistanceToNow(job.lastRun)}
                         </div>
                       ) : (
                         'Never'

@@ -13,7 +13,7 @@ import {
   TrendingUp,
   TrendingDown
 } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { safeDistanceToNow } from '@/utils/safeTime';
 import { DashboardStats } from '../types/cronTypes';
 
 interface JobOverviewPanelProps {
@@ -94,7 +94,7 @@ const JobOverviewPanel: React.FC<JobOverviewPanelProps> = ({
           {/* Last check indicator */}
           <div className="flex items-center gap-2 text-sm text-gray-400">
             <Clock className="w-4 h-4" />
-            <span>Last checked: {formatDistanceToNow(lastCheckTime, { addSuffix: true })}</span>
+                            <span>Last checked: {safeDistanceToNow(lastCheckTime)}</span>
           </div>
           
           {/* Refresh button */}

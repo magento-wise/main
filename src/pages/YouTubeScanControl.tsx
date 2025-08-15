@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Youtube, Clock, Users, Play, Pause, AlertCircle, CheckCircle, Settings } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { safeDistanceToNow } from '@/utils/safeTime';
 
 interface ChannelScanInfo {
   channel_id: string;
@@ -341,14 +341,14 @@ const YouTubeScanControl = () => {
                   <TableCell>{formatFrequency(channel.scan_frequency_minutes)}</TableCell>
                   <TableCell>
                     {channel.last_scan_at 
-                      ? formatDistanceToNow(new Date(channel.last_scan_at), { addSuffix: true })
-                      : 'Never'
+                                      ? safeDistanceToNow(channel.last_scan_at)
+                : 'Never'
                     }
                   </TableCell>
                   <TableCell>
                     {channel.next_scan_at 
-                      ? formatDistanceToNow(new Date(channel.next_scan_at), { addSuffix: true })
-                      : 'Not scheduled'
+                                      ? safeDistanceToNow(channel.next_scan_at)
+                : 'Not scheduled'
                     }
                   </TableCell>
                   <TableCell>

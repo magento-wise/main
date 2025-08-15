@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Calendar, Video } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { safeDistanceToNow } from "@/utils/safeTime";
 
 interface DuplicateProcessingModalProps {
   isOpen: boolean;
@@ -23,7 +23,7 @@ export const DuplicateProcessingModal = ({
   videosProcessedLast
 }: DuplicateProcessingModalProps) => {
   const processedDate = lastProcessedAt ? new Date(lastProcessedAt) : new Date();
-  const relativeTime = processedDate && !isNaN(processedDate.getTime()) ? formatDistanceToNow(processedDate, { addSuffix: true }) : 'Unknown';
+  const relativeTime = safeDistanceToNow(processedDate);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>

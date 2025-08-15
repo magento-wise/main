@@ -35,6 +35,7 @@ import {
   Copy
 } from 'lucide-react';
 import { useCronJobs } from './hooks/useCronJobs';
+import { SafeBoundary } from '@/components/SafeBoundary';
 // Lazy load components for better performance
 const JobOverviewPanel = lazy(() => import('./components/JobOverviewPanel'));
 const JobManagementTable = lazy(() => import('./components/JobManagementTable'));
@@ -331,21 +332,23 @@ const CronNDashboardContent: React.FC = memo(() => {
               <RefreshCw className="w-6 h-6 animate-spin text-purple-400" />
             </div>
           }>
-            <JobManagementTable
-            jobs={jobs}
-            loading={jobsLoading}
-            nextRunCountdowns={nextRunCountdowns}
-            onToggleJob={handleToggleJob}
-            onEditSchedule={handleEditSchedule}
-            onDeleteJob={handleDeleteJob}
-            onDuplicateJob={handleDuplicateJob}
-            onInspectJob={handleInspectJob}
-            onRunNow={handleRunJob}
-            isToggling={isToggling}
-            isDeleting={isDeleting}
-            isDuplicating={isDuplicating}
-            isRunning={isRunning}
-          />
+            <SafeBoundary>
+              <JobManagementTable
+                jobs={jobs}
+                loading={jobsLoading}
+                nextRunCountdowns={nextRunCountdowns}
+                onToggleJob={handleToggleJob}
+                onEditSchedule={handleEditSchedule}
+                onDeleteJob={handleDeleteJob}
+                onDuplicateJob={handleDuplicateJob}
+                onInspectJob={handleInspectJob}
+                onRunNow={handleRunJob}
+                isToggling={isToggling}
+                isDeleting={isDeleting}
+                isDuplicating={isDuplicating}
+                isRunning={isRunning}
+              />
+            </SafeBoundary>
           </Suspense>
         </TabsContent>
 
