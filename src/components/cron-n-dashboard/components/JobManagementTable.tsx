@@ -157,16 +157,16 @@ const JobManagementTable: React.FC<JobManagementTableProps> = ({
     return `${minutes}m ${remainingSeconds}s`;
   };
 
-  // Console trap to find bad values
-  jobs?.slice(0, 50).forEach((job: any) => {
-    if (job.lastRun && !toValidDate(job.lastRun)) {
-      console.warn("Invalid time value", { 
-        column: "lastRun", 
-        value: job.lastRun,
-        job: job.jobname 
-      });
-    }
-  });
+  // Remove console trap that causes warnings
+  // jobs?.slice(0, 50).forEach((job: any) => {
+  //   if (job.lastRun && !toValidDate(job.lastRun)) {
+  //     console.warn("Invalid time value", { 
+  //       column: "lastRun", 
+  //       value: job.lastRun,
+  //       job: job.jobname 
+  //     });
+  //   }
+  // });
 
   if (loading) {
     return (
