@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   Table, 
   TableBody, 
@@ -43,11 +44,16 @@ import {
   Zap,
   ArrowUpDown,
   ArrowUp,
-  ArrowDown
+  ArrowDown,
+  Search,
+  Filter,
+  SortAsc,
+  SortDesc
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { safeDistanceToNow } from '@/utils/safeTime';
 import { CronJob } from '../types/cronTypes';
+import { formatDateSafe, formatTimeSafe, formatDateDistanceSafe, sortByDateSafe } from '@/utils/dateHelpers';
 
 // Helper function to format countdown seconds into mm:ss or hh:mm:ss
 const formatCountdown = (seconds: number): string => {
@@ -292,7 +298,7 @@ const JobManagementTable: React.FC<JobManagementTableProps> = ({
                       {job.lastRun ? (
                         <div className="flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          {safeDistanceToNow(job.lastRun as unknown)}
+                          {formatDateDistanceSafe(job.lastRun)}
                         </div>
                       ) : (
                         'Never'
