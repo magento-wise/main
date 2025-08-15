@@ -294,9 +294,30 @@ export class CronService {
         };
       }
 
-      console.log(`✅ CronService: Job ${jobId} executed successfully`);
+      console.log(`✅ CronService: Job ${jobId} executed successfully:`, data);
+      
+      // Parse the actual response from run_cron_job function
+      if (data && typeof data === 'object') {
+        return { 
+          data: { 
+            success: data.success || false, 
+            message: data.message || 'Job executed', 
+            runId: data.runid,
+            jobId: data.job_id,
+            jobName: data.job_name,
+            startTime: data.start_time,
+            endTime: data.end_time,
+            duration: data.duration,
+            error: data.error
+          }, 
+          error: null, 
+          success: data.success || false 
+        };
+      }
+
+      // Fallback for unexpected response format
       return { 
-        data: { success: true, message: 'Job executed successfully', runId: data?.runid }, 
+        data: { success: true, message: 'Job executed successfully', runId: null }, 
         error: null, 
         success: true 
       };

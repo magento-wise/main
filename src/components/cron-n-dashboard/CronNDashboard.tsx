@@ -38,6 +38,7 @@ import { useCronJobs } from './hooks/useCronJobs';
 // Lazy load components for better performance
 const JobOverviewPanel = lazy(() => import('./components/JobOverviewPanel'));
 const JobManagementTable = lazy(() => import('./components/JobManagementTable'));
+import CountdownTimer from './components/CountdownTimer';
 import { CronJob } from './types/cronTypes';
 
 /**
@@ -146,6 +147,13 @@ const CronNDashboardContent: React.FC = memo(() => {
     handleDeleteJob,
     handleDuplicateJob,
     handleRunJob,
+    
+    // Countdown timer
+    countdownJob,
+    showCountdown,
+    countdownSeconds,
+    handleCountdownExecute,
+    handleCountdownCancel,
   } = useCronJobs();
 
   /**
@@ -471,6 +479,15 @@ const CronNDashboardContent: React.FC = memo(() => {
           </Card>
         </TabsContent>
       </Tabs>
+      
+      {/* Countdown Timer Modal */}
+      <CountdownTimer
+        job={countdownJob!}
+        countdownSeconds={countdownSeconds}
+        onExecute={handleCountdownExecute}
+        onCancel={handleCountdownCancel}
+        isVisible={showCountdown}
+      />
     </div>
   );
 });

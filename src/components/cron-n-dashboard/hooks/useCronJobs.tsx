@@ -26,6 +26,11 @@ export const useCronJobs = () => {
   const [lastCheckTime, setLastCheckTime] = useState<Date>(new Date());
   const refreshIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
+  // Countdown timer state
+  const [countdownJob, setCountdownJob] = useState<CronJob | null>(null);
+  const [showCountdown, setShowCountdown] = useState(false);
+  const [countdownSeconds] = useState(10); // 10 second countdown
+  
   // Main jobs query with real-time updates
   const {
     data: jobs = [],
@@ -348,8 +353,40 @@ export const useCronJobs = () => {
   }, [duplicateJobMutation]);
   
   const handleRunJob = useCallback(async (jobId: number) => {
-    await runJobMutation.mutateAsync(jobId);
-  }, [runJobMutation]);
+    // Find the job to show in countdown
+    const job = jobs.find(j => j.jobid === jobId);
+    if (!job) {
+      toast({
+        title: "Error",
+        description: "Job not found",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Show countdown timer
+    setCountdownJob(job);
+    setShowCountdown(true);
+  }, [jobs]);
+  
+  // Handle countdown execution
+  const handleCountdownExecute = useCallback(async () => {
+    if (!countdownJob) return;
+    
+    setShowCountdown(false);
+    await runJobMutation.mutateAsync(countdownJob.jobid);
+    setCountdownJob(null);
+  }, [countdownJob, runJobMutation]);
+  
+  // Handle countdown cancel
+  const handleCountdownCancel = useCallback(() => {
+    setShowCountdown(false);
+    setCountdownJob(null);
+    toast({
+      title: "Cancelled",
+      description: "Job execution cancelled",
+    });
+  }, []);
   
   // Auto-refresh setup
   useEffect(() => {
@@ -403,6 +440,13 @@ export const useCronJobs = () => {
     handleDeleteJob,
     handleDuplicateJob,
     handleRunJob,
+    
+    // Countdown timer
+    countdownJob,
+    showCountdown,
+    countdownSeconds,
+    handleCountdownExecute,
+    handleCountdownCancel,
     
     // Search state
     searchFilterState,
