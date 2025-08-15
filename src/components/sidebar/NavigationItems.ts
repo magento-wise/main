@@ -149,11 +149,11 @@ export const ownerOnlyItems = [
 
 export const developerItems = [
   {
-    title: 'Dev Tools Cron Dashboard',
+    title: 'Cron Dashboard',
     url: '/dev-tools/cron-dashboard',
-    icon: Terminal,
-    description: 'Development cron dashboard tools and utilities',
-    badge: 'DEV'
+    icon: Clock,
+    description: 'Comprehensive cron job management system with real-time monitoring',
+    badge: 'NEW'
   },
   {
     title: 'Article Pipeline Debug',
