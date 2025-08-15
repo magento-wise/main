@@ -3,6 +3,7 @@
  */
 
 import { CronJob, CronRun, CronValidationResult } from '../types/cronTypes';
+import { toDateOrNull } from '@/utils/dateHelpers';
 
 /**
  * Validates a cron expression
@@ -340,8 +341,8 @@ export function calculateJobStatistics(runs: CronRun[]): {
     : 0;
 
   const lastRun = runs.length > 0 && runs[0].started_at 
-    ? new Date(runs[0].started_at) 
-    : undefined;
+    ? toDateOrNull(runs[0].started_at)
+    : null;
 
   return {
     successRate: Math.round(successRate * 100) / 100,
@@ -381,32 +382,38 @@ export function formatDuration(milliseconds: number): string {
 /**
  * Formats relative time (e.g., "2 minutes ago")
  */
-export function formatRelativeTime(date: Date): string {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
+export function formatRelativeTime(date: Date | null): string {
+  if (!date) return 'No runs yet';
   
-  if (diffMs < 60000) { // Less than 1 minute
-    const seconds = Math.floor(diffMs / 1000);
-    return `${seconds}s ago`;
+  try {
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    
+    if (diffMs < 60000) { // Less than 1 minute
+      const seconds = Math.floor(diffMs / 1000);
+      return `${seconds}s ago`;
+    }
+    
+    if (diffMs < 3600000) { // Less than 1 hour
+      const minutes = Math.floor(diffMs / 60000);
+      return `${minutes}m ago`;
+    }
+    
+    if (diffMs < 86400000) { // Less than 1 day
+      const hours = Math.floor(diffMs / 3600000);
+      return `${hours}h ago`;
+    }
+    
+    const days = Math.floor(diffMs / 86400000);
+    if (days < 7) {
+      return `${days}d ago`;
+    }
+    
+    // For older dates, show absolute date
+    return date.toLocaleDateString();
+  } catch {
+    return 'Invalid date';
   }
-  
-  if (diffMs < 3600000) { // Less than 1 hour
-    const minutes = Math.floor(diffMs / 60000);
-    return `${minutes}m ago`;
-  }
-  
-  if (diffMs < 86400000) { // Less than 1 day
-    const hours = Math.floor(diffMs / 3600000);
-    return `${hours}h ago`;
-  }
-  
-  const days = Math.floor(diffMs / 86400000);
-  if (days < 7) {
-    return `${days}d ago`;
-  }
-  
-  // For older dates, show absolute date
-  return date.toLocaleDateString();
 }
 
 /**

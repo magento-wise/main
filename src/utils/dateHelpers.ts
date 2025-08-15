@@ -61,3 +61,38 @@ export function sortByDateSafe(a: any, b: any, dateField: string): number {
   const dateB = toDateOrNull(b[dateField])?.getTime() ?? -Infinity;
   return dateB - dateA; // Most recent first
 }
+
+/**
+ * Normalizes job data to ensure all date fields are safe
+ */
+export function normalizeJobs(rows: any[] | null | undefined): any[] {
+  if (!Array.isArray(rows)) return [];
+  
+  return rows.map((r) => ({
+    ...r,
+    lastRun: toDateOrNull(r.lastRun ?? r.last_run_at ?? null),
+    nextRun: toDateOrNull(r.nextRun ?? r.next_run_at ?? null),
+    last_run_at: toDateOrNull(r.last_run_at ?? r.lastRun ?? null),
+    next_run_at: toDateOrNull(r.next_run_at ?? r.nextRun ?? null),
+  }));
+}
+
+/**
+ * Safe job mapping function for cron service
+ */
+export function mapJobRow(row: any) {
+  const lastRun = toDateOrNull(row.last_run_at ?? row.lastRun ?? null);
+  const nextRun = toDateOrNull(row.next_run_at ?? row.nextRun ?? null);
+
+  return {
+    jobId: row.jobid ?? row.id ?? row.jobId,
+    schedule: row.schedule ?? "",
+    command: row.command ?? "",
+    active: Boolean(row.active),
+    lastRun,            // ← explicitly Date|null
+    nextRun,            // ← explicitly Date|null
+    nodename: row.nodename ?? row.node ?? null,
+    database: row.database ?? null,
+    username: row.username ?? null,
+  };
+}

@@ -1,11 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
+import { CronJob, CronRun } from '../types/cronTypes';
 import CronService from '../services/cronService';
-import { toValidDate } from '@/utils/safeTime';
+import { formatDateSafe, formatTimeSafe, normalizeJobs } from '@/utils/dateHelpers';
 import { 
-  CronJob, 
-  CronRun, 
   DashboardStats, 
   SearchFilterState,
   JobCreationRequest,
@@ -49,16 +48,13 @@ export const useCronJobs = () => {
       const filteredJobs = filterJobs(response.data || [], searchFilterState);
       const sortedJobs = sortJobs(filteredJobs, searchFilterState.sortBy, searchFilterState.sortOrder);
       
-      // Remove debug logging that causes warnings
-      // sortedJobs?.slice(0, 100).forEach((job: any) => {
-      //   const v = job?.lastRun;
-      //   if (v && !toValidDate(v)) console.warn('Invalid time value for lastRun', v);
-      // });
+      // Normalize jobs to ensure safe date handling
+      const normalizedJobs = normalizeJobs(sortedJobs);
       
       setLastCheckTime(cronService.getLastCheckTime());
-      console.log(`✅ useCronJobs: Fetched ${sortedJobs.length} jobs`);
+      console.log(`✅ useCronJobs: Fetched ${normalizedJobs.length} jobs`);
       
-      return sortedJobs;
+      return normalizedJobs;
     },
     refetchInterval: 30000, // Refresh every 30 seconds
     refetchIntervalInBackground: true,
@@ -257,7 +253,7 @@ export const useCronJobs = () => {
     
     toast({
       title: "Updated",
-      description: `Last checked: ${lastCheckTime.toLocaleTimeString()}`,
+      description: `Last checked: ${formatTimeSafe(lastCheckTime)}`,
     });
   }, [refreshData, lastCheckTime]);
   
