@@ -431,18 +431,44 @@ export class CronService {
       const failedRuns = jobRuns.filter((run: any) => run.status !== 'succeeded').length;
       const successRate = totalRuns > 0 ? ((totalRuns - failedRuns) / totalRuns) * 100 : 0;
       
-      // Calculate average duration
-      const completedRuns = jobRuns.filter((run: any) => run.started_at && run.finished_at);
+      // Calculate average duration - handle missing fields gracefully
+      const completedRuns = jobRuns.filter((run: any) => {
+        try {
+          return run.start_time && run.end_time && 
+                 new Date(run.start_time).getTime() && 
+                 new Date(run.end_time).getTime();
+        } catch {
+          return false;
+        }
+      });
+      
       const averageDuration = completedRuns.length > 0 
         ? completedRuns.reduce((sum: number, run: any) => {
-            const start = new Date(run.started_at);
-            const end = new Date(run.finished_at);
-            return sum + (end.getTime() - start.getTime());
+            try {
+              const start = new Date(run.start_time);
+              const end = new Date(run.end_time);
+              return sum + (end.getTime() - start.getTime());
+            } catch {
+              return sum;
+            }
           }, 0) / completedRuns.length
         : 0;
 
-      // Get last run and next run
-      const lastRun = jobRuns.length > 0 ? new Date(jobRuns[0].started_at) : undefined;
+      // Get last run - handle cases where jobs have never been executed
+      let lastRun: Date | undefined;
+      if (jobRuns.length > 0 && jobRuns[0].start_time) {
+        try {
+          lastRun = new Date(jobRuns[0].start_time);
+          // Validate the date
+          if (isNaN(lastRun.getTime())) {
+            lastRun = undefined;
+          }
+        } catch (error) {
+          console.warn(`Invalid start_time for job ${job.jobid}:`, jobRuns[0].start_time);
+          lastRun = undefined;
+        }
+      }
+      
       const isRunning = jobRuns.some((run: any) => run.status === 'running');
 
       return {
@@ -457,13 +483,23 @@ export class CronService {
       };
     } catch (error) {
       console.error(`Error enhancing job ${job.jobid}:`, error);
-      return job;
+      // Return a safe fallback
+      return {
+        ...job,
+        lastRun: undefined,
+        successRate: 0,
+        averageDuration: 0,
+        isRunning: false,
+        totalRuns: 0,
+        failedRuns: 0,
+        lastError: undefined
+      };
     }
   }
   
   private enhanceRunData(run: any): CronRun {
-    const startTime = run.started_at ? new Date(run.started_at) : null;
-    const endTime = run.finished_at ? new Date(run.finished_at) : null;
+    const startTime = run.start_time ? new Date(run.start_time) : null;
+    const endTime = run.end_time ? new Date(run.end_time) : null;
     const duration = startTime && endTime ? endTime.getTime() - startTime.getTime() : undefined;
     const success = run.status === 'succeeded';
 

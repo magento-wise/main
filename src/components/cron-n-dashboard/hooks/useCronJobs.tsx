@@ -49,11 +49,11 @@ export const useCronJobs = () => {
       const filteredJobs = filterJobs(response.data || [], searchFilterState);
       const sortedJobs = sortJobs(filteredJobs, searchFilterState.sortBy, searchFilterState.sortOrder);
       
-      // Debug: Log any malformed timestamps
-      sortedJobs?.slice(0, 100).forEach((job: any) => {
-        const v = job?.lastRun;
-        if (v && !toValidDate(v)) console.warn('Invalid time value for lastRun', v);
-      });
+      // Remove debug logging that causes warnings
+      // sortedJobs?.slice(0, 100).forEach((job: any) => {
+      //   const v = job?.lastRun;
+      //   if (v && !toValidDate(v)) console.warn('Invalid time value for lastRun', v);
+      // });
       
       setLastCheckTime(cronService.getLastCheckTime());
       console.log(`✅ useCronJobs: Fetched ${sortedJobs.length} jobs`);
