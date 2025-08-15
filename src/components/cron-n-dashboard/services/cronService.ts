@@ -27,11 +27,21 @@ export class CronService {
     try {
       console.log('🔄 CronService: Fetching all cron jobs...');
       
-      // Get jobs from pg_cron
+      // Get jobs from pg_cron with enhanced error handling
       const { data: jobs, error: jobsError } = await supabase.rpc('get_active_cron_jobs');
       
       if (jobsError) {
         console.error('❌ CronService: Error fetching jobs:', jobsError);
+        
+        // If it's a permission error, provide a helpful message
+        if (jobsError.message.includes('permission') || jobsError.message.includes('schema')) {
+          return { 
+            data: null, 
+            error: 'Cron schema access denied. Please run the cron access fix script in your Supabase SQL editor.', 
+            success: false 
+          };
+        }
+        
         return { data: null, error: jobsError.message, success: false };
       }
 
