@@ -481,13 +481,15 @@ const CronNDashboardContent: React.FC = memo(() => {
       </Tabs>
       
       {/* Countdown Timer Modal */}
-      <CountdownTimer
-        job={countdownJob!}
-        countdownSeconds={countdownSeconds}
-        onExecute={handleCountdownExecute}
-        onCancel={handleCountdownCancel}
-        isVisible={showCountdown}
-      />
+      {countdownJob && (
+        <CountdownTimer
+          job={countdownJob}
+          countdownSeconds={countdownSeconds}
+          onExecute={handleCountdownExecute}
+          onCancel={handleCountdownCancel}
+          isVisible={showCountdown}
+        />
+      )}
     </div>
   );
 });
