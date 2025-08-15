@@ -261,35 +261,36 @@ export class CronService {
       
       if (jobsError) {
         console.error('❌ CronService: Error fetching job for execution:', jobsError);
-        return { data: null, error: jobsError.message, success: false };
+        return { data: null, error: `Failed to fetch job details: ${jobsError.message}`, success: false };
       }
 
       const job = (jobs || []).find((j: any) => j.jobid === jobId);
       if (!job) {
-        return { data: null, error: 'Job not found', success: false };
+        return { data: null, error: `Job with ID ${jobId} not found`, success: false };
       }
 
-      // Map database fields to interface fields
-      const mappedJob = {
-        jobid: job.jobid,
-        schedule: job.schedule,
-        command: job.command,
-        nodename: null,
-        nodeport: null,
-        database: null,
-        username: null,
-        active: job.active,
-        jobname: job.jobname
-      };
+      console.log(`📋 CronService: Found job ${jobId}:`, { command: job.command, active: job.active });
+
+      // Check if job is active
+      if (!job.active) {
+        return { 
+          data: null, 
+          error: `Cannot execute inactive job ${jobId}. Please enable the job first.`, 
+          success: false 
+        };
+      }
 
       // Execute the job command directly
+      console.log(`🚀 CronService: Calling run_cron_job RPC with job_id: ${jobId}`);
       const { data, error } = await supabase.rpc('run_cron_job', { job_id: jobId });
+      
+      console.log(`📊 CronService: RPC response:`, { data, error });
 
       if (error) {
         console.error(`❌ CronService: Error executing job ${jobId}:`, error);
         return { 
-          data: { success: false, message: error.message, error: error.message }, 
-          error: error.message, 
+          data: null, 
+          error: `Job execution failed: ${error.message}`, 
           success: false 
         };
       }
@@ -298,24 +299,26 @@ export class CronService {
       
       // Parse the actual response from run_cron_job function
       if (data && typeof data === 'object') {
+        const success = data.success === true;
         return { 
           data: { 
-            success: data.success || false, 
-            message: data.message || 'Job executed', 
-            runId: data.runid,
-            jobId: data.job_id,
-            jobName: data.job_name,
-            startTime: data.start_time,
-            endTime: data.end_time,
-            duration: data.duration,
-            error: data.error
+            success, 
+            message: data.message || (success ? 'Job executed successfully' : 'Job execution failed'), 
+            runId: data.runid || null,
+            jobId: data.job_id || jobId,
+            jobName: data.job_name || job.jobname,
+            startTime: data.start_time || null,
+            endTime: data.end_time || null,
+            duration: data.duration || null,
+            error: data.error || null
           }, 
-          error: null, 
-          success: data.success || false 
+          error: success ? null : (data.error || data.message || 'Unknown execution error'), 
+          success 
         };
       }
 
       // Fallback for unexpected response format
+      console.warn(`⚠️ CronService: Unexpected response format for job ${jobId}:`, data);
       return { 
         data: { success: true, message: 'Job executed successfully', runId: null }, 
         error: null, 
@@ -324,8 +327,8 @@ export class CronService {
     } catch (error) {
       console.error(`❌ CronService: Exception in runJobNow for job ${jobId}:`, error);
       return { 
-        data: { success: false, message: 'Execution failed', error: error instanceof Error ? error.message : 'Unknown error' }, 
-        error: error instanceof Error ? error.message : 'Unknown error', 
+        data: null, 
+        error: `Job execution failed: ${error instanceof Error ? error.message : 'Unknown error'}`, 
         success: false 
       };
     }

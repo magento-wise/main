@@ -206,7 +206,10 @@ export const useCronJobs = () => {
       console.log(`🔄 useCronJobs: Running job ${jobId}...`);
       const response = await cronService.runJobNow(jobId);
       
+      console.log(`📊 useCronJobs: Response from runJobNow:`, response);
+      
       if (!response.success) {
+        console.error(`❌ useCronJobs: Job execution failed:`, response.error);
         throw new Error(response.error || 'Failed to run job');
       }
 
@@ -223,10 +226,14 @@ export const useCronJobs = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('❌ useCronJobs: Error running job:', error);
+      console.error('❌ useCronJobs: Error running job:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name
+      });
       toast({
         title: "Error",
-        description: error.message,
+        description: error.message || "Failed to run job",
         variant: "destructive",
       });
     },
