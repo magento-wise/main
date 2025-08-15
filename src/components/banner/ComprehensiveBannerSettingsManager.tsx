@@ -53,9 +53,9 @@ interface AdvancedControls {
 
 const ComprehensiveBannerSettingsManager: React.FC = () => {
   const { user } = useAuth();
-  const { bannerSettings, loading: settingsLoading, saveBannerSettings } = useBannerSettings();
+  const { settings: bannerSettings, isLoading: settingsLoading, updateSettings: saveBannerSettings } = useBannerSettings(user?.id || '');
   const { limits, loading: limitsLoading, incrementUsage, getTimeUntilReset } = useBannerPreviewLimits();
-  const { analytics, loading: analyticsLoading, recordBannerGeneration } = useBannerAnalytics();
+  const { analytics, loading: analyticsLoading, recordBannerGeneration } = useBannerAnalytics(user?.id || '');
   const { apiKeys, loading: apiKeysLoading, saveApiKey, testExistingApiKey, deleteApiKey, hasValidApiKey } = useBannerApiKeys();
   
   const [localSettings, setLocalSettings] = useState<Partial<ExtendedBannerSettings>>(bannerSettings || {});

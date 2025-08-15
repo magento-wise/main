@@ -10,9 +10,11 @@ import { Badge } from '@/components/ui/badge';
 import { Palette, Settings, Save } from 'lucide-react';
 import { useBannerSettings } from '@/hooks/useBannerSettings';
 import type { UserBannerSettings } from '@/hooks/useBannerSettings';
+import { useAuth } from '@/hooks/useAuth';
 
 const BannerSettingsManager: React.FC = () => {
-  const { bannerSettings, loading, saveBannerSettings } = useBannerSettings();
+  const { user } = useAuth();
+  const { settings: bannerSettings, isLoading: loading, updateSettings: saveBannerSettings } = useBannerSettings(user?.id || '');
   const [localSettings, setLocalSettings] = useState<Partial<UserBannerSettings>>(bannerSettings || {});
   const [newKeyword, setNewKeyword] = useState('');
   const [newAvoidElement, setNewAvoidElement] = useState('');
