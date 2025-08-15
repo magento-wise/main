@@ -31,11 +31,6 @@ export const useCronJobs = () => {
   const [showCountdown, setShowCountdown] = useState(false);
   const [countdownSeconds] = useState(10); // 10 second countdown
   
-  // Countdown timer state
-  const [countdownJob, setCountdownJob] = useState<CronJob | null>(null);
-  const [showCountdown, setShowCountdown] = useState(false);
-  const [countdownSeconds] = useState(10); // 10 second countdown
-  
   // Main jobs query with real-time updates
   const {
     data: jobs = [],
