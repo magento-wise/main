@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import OnboardingProvider from "./components/onboarding/OnboardingProvider";
+// import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { ProcessingNotificationProvider } from "./components/notifications/ProcessingNotifications";
 import { ProcessingProvider } from "./contexts/ProcessingContext";
@@ -76,15 +76,17 @@ import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 import ApprovalSystemMonitor from "./pages/ApprovalSystemMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
+import Cron from "./pages/Cron";
 import ArticlePipelineDebug from "./pages/ArticlePipelineDebug";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
+import { CronNDashboard } from "./components/cron-n-dashboard";
 import YouTubeDiagnostics from "./pages/YouTubeDiagnostics";
 import YouTubeRotationFixTest from "./pages/YouTubeRotationFixTest";
 import ArticleCountInvestigation from "./pages/ArticleCountInvestigation";
 import UserArticlesOverview from "./pages/UserArticlesOverview";
 import FixAccess from "./pages/FixAccess";
 import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
-import CronNDashboard from "./components/cron-n-dashboard/CronNDashboard";
+import { OwnerAccessTest } from "./components/debug/OwnerAccessTest";
 import DeveloperTools from "./pages/DeveloperTools";
 import User from "./pages/User";
 import YouTubeSettings from "./pages/admin/YouTubeSettings";
@@ -167,7 +169,6 @@ const AppContent = () => {
               <Route path="/support" element={<Support />} />
               <Route path="/setup" element={<Setup />} />
               <Route path="/system-monitor" element={<SystemMonitor />} />
-              <Route path="/cron-dashboard" element={<CronNDashboard />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/admin/users" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
@@ -253,6 +254,7 @@ const AppContent = () => {
                   <ArticlePipelineDebug />
                 </SecurityGuard>
               } />
+              <Route path="/test-owner-access" element={<OwnerAccessTest />} />
               <Route path="/dev-tools/onboarding" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <OnBoarding />
@@ -286,6 +288,11 @@ const AppContent = () => {
               <Route path="/dev-tools/analysis-progress-flow" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <WebsiteAnalysisProgressFlow />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/cron-dashboard" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <CronNDashboard />
                 </SecurityGuard>
               } />
               <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />
@@ -360,10 +367,8 @@ const App = () => (
             <Sonner />
             <DebugInfo />
             <BrowserRouter>
-              <OnboardingProvider>
-                <AppContent />
-                <DeveloperModeToggle />
-              </OnboardingProvider>
+              <AppContent />
+              <DeveloperModeToggle />
             </BrowserRouter>
             {/* Global Scripts - Body End */}
             <GlobalScripts position="body_end" />
