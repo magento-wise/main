@@ -346,6 +346,7 @@ const AppContent = () => {
                   <YouTubeSystemStats />
                 </SecurityGuard>
               } />
+              <Route path="/transcript-lab" element={<TranscriptLabPage />} />
               <Route path="/fix-access" element={<FixAccess />} />
               <Route path="/manual-article-generator" element={<ManualArticleGenerator />} />
               <Route path="*" element={<NotFound />} />
