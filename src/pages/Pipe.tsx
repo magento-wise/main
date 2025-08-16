@@ -95,6 +95,14 @@ const Pipe: React.FC = () => {
     } : null
   });
 
+  // Simple debug alert
+  if (user?.id) {
+    console.log('🔍 User ID found:', user.id);
+    console.log('🔍 User email:', user.email);
+  } else {
+    console.log('🔍 No user ID found!');
+  }
+
   // Additional debug info
   console.log('🔍 User Debug Info:', {
     userId: user?.id,
