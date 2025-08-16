@@ -77,18 +77,7 @@ BEGIN
         PERFORM cron.schedule(
             'auto-fix-stuck-articles',
             '*/15 * * * *',
-            $$
-            SELECT net.http_post(
-                url := 'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/auto-fix-stuck-articles?sig=' ||
-                       (SELECT value FROM app_settings WHERE key = 'CRON_SIGNATURE'),
-                headers := '{"Content-Type":"application/json"}'::jsonb,
-                body := jsonb_build_object(
-                    'trigger', 'cron',
-                    'timestamp', now()::text
-                )::text,
-                timeout_ms := 15000
-            );
-            $$
+            'SELECT net.http_post(''https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/auto-fix-stuck-articles?sig='' || (SELECT value FROM app_settings WHERE key = ''CRON_SIGNATURE''), ''{"Content-Type":"application/json"}''::jsonb, jsonb_build_object(''trigger'', ''cron'', ''timestamp'', now()::text)::text, 15000);'
         );
         RAISE NOTICE 'Fixed auto-fix-stuck-articles job';
     ELSE
@@ -96,18 +85,7 @@ BEGIN
         PERFORM cron.schedule(
             'auto-fix-stuck-articles',
             '*/15 * * * *',
-            $$
-            SELECT net.http_post(
-                url := 'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/auto-fix-stuck-articles?sig=' ||
-                       (SELECT value FROM app_settings WHERE key = 'CRON_SIGNATURE'),
-                headers := '{"Content-Type":"application/json"}'::jsonb,
-                body := jsonb_build_object(
-                    'trigger', 'cron',
-                    'timestamp', now()::text
-                )::text,
-                timeout_ms := 15000
-            );
-            $$
+            'SELECT net.http_post(''https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/auto-fix-stuck-articles?sig='' || (SELECT value FROM app_settings WHERE key = ''CRON_SIGNATURE''), ''{"Content-Type":"application/json"}''::jsonb, jsonb_build_object(''trigger'', ''cron'', ''timestamp'', now()::text)::text, 15000);'
         );
     END IF;
 END $$;
@@ -120,18 +98,7 @@ BEGIN
         PERFORM cron.schedule(
             'refresh-stuck-articles',
             '*/10 * * * *',
-            $$
-            SELECT net.http_post(
-                url := 'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/refresh-stuck-articles?sig=' ||
-                       (SELECT value FROM app_settings WHERE key = 'CRON_SIGNATURE'),
-                headers := '{"Content-Type":"application/json"}'::jsonb,
-                body := jsonb_build_object(
-                    'trigger', 'cron_backup',
-                    'timestamp', now()::text
-                )::text,
-                timeout_ms := 15000
-            );
-            $$
+            'SELECT net.http_post(''https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/refresh-stuck-articles?sig='' || (SELECT value FROM app_settings WHERE key = ''CRON_SIGNATURE''), ''{"Content-Type":"application/json"}''::jsonb, jsonb_build_object(''trigger'', ''cron_backup'', ''timestamp'', now()::text)::text, 15000);'
         );
         RAISE NOTICE 'Fixed refresh-stuck-articles job';
     ELSE
@@ -139,18 +106,7 @@ BEGIN
         PERFORM cron.schedule(
             'refresh-stuck-articles',
             '*/10 * * * *',
-            $$
-            SELECT net.http_post(
-                url := 'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/refresh-stuck-articles?sig=' ||
-                       (SELECT value FROM app_settings WHERE key = 'CRON_SIGNATURE'),
-                headers := '{"Content-Type":"application/json"}'::jsonb,
-                body := jsonb_build_object(
-                    'trigger', 'cron_backup',
-                    'timestamp', now()::text
-                )::text,
-                timeout_ms := 15000
-            );
-            $$
+            'SELECT net.http_post(''https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/refresh-stuck-articles?sig='' || (SELECT value FROM app_settings WHERE key = ''CRON_SIGNATURE''), ''{"Content-Type":"application/json"}''::jsonb, jsonb_build_object(''trigger'', ''cron_backup'', ''timestamp'', now()::text)::text, 15000);'
         );
     END IF;
 END $$;
@@ -163,18 +119,7 @@ BEGIN
         PERFORM cron.schedule(
             'process-queued-articles',
             '*/5 * * * *',
-            $$
-            SELECT net.http_post(
-                url := 'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/process-queued-articles?sig=' ||
-                       (SELECT value FROM app_settings WHERE key = 'CRON_SIGNATURE'),
-                headers := '{"Content-Type":"application/json"}'::jsonb,
-                body := jsonb_build_object(
-                    'trigger', 'cron',
-                    'timestamp', now()::text
-                )::text,
-                timeout_ms := 15000
-            );
-            $$
+            'SELECT net.http_post(''https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/process-queued-articles?sig='' || (SELECT value FROM app_settings WHERE key = ''CRON_SIGNATURE''), ''{"Content-Type":"application/json"}''::jsonb, jsonb_build_object(''trigger'', ''cron'', ''timestamp'', now()::text)::text, 15000);'
         );
         RAISE NOTICE 'Fixed process-queued-articles job';
     ELSE
@@ -182,18 +127,7 @@ BEGIN
         PERFORM cron.schedule(
             'process-queued-articles',
             '*/5 * * * *',
-            $$
-            SELECT net.http_post(
-                url := 'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/process-queued-articles?sig=' ||
-                       (SELECT value FROM app_settings WHERE key = 'CRON_SIGNATURE'),
-                headers := '{"Content-Type":"application/json"}'::jsonb,
-                body := jsonb_build_object(
-                    'trigger', 'cron',
-                    'timestamp', now()::text
-                )::text,
-                timeout_ms := 15000
-            );
-            $$
+            'SELECT net.http_post(''https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/process-queued-articles?sig='' || (SELECT value FROM app_settings WHERE key = ''CRON_SIGNATURE''), ''{"Content-Type":"application/json"}''::jsonb, jsonb_build_object(''trigger'', ''cron'', ''timestamp'', now()::text)::text, 15000);'
         );
     END IF;
 END $$;
@@ -206,18 +140,7 @@ BEGIN
         PERFORM cron.schedule(
             'edge-function-health-check',
             '*/5 * * * *',
-            $$
-            SELECT net.http_post(
-                url := 'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/edge-function-health-check?sig=' ||
-                       (SELECT value FROM app_settings WHERE key = 'CRON_SIGNATURE'),
-                headers := '{"Content-Type":"application/json"}'::jsonb,
-                body := jsonb_build_object(
-                    'trigger', 'cron',
-                    'timestamp', now()::text
-                )::text,
-                timeout_ms := 10000
-            );
-            $$
+            'SELECT net.http_post(''https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/edge-function-health-check?sig='' || (SELECT value FROM app_settings WHERE key = ''CRON_SIGNATURE''), ''{"Content-Type":"application/json"}''::jsonb, jsonb_build_object(''trigger'', ''cron'', ''timestamp'', now()::text)::text, 10000);'
         );
         RAISE NOTICE 'Fixed edge-function-health-check job';
     ELSE
@@ -225,18 +148,7 @@ BEGIN
         PERFORM cron.schedule(
             'edge-function-health-check',
             '*/5 * * * *',
-            $$
-            SELECT net.http_post(
-                url := 'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/edge-function-health-check?sig=' ||
-                       (SELECT value FROM app_settings WHERE key = 'CRON_SIGNATURE'),
-                headers := '{"Content-Type":"application/json"}'::jsonb,
-                body := jsonb_build_object(
-                    'trigger', 'cron',
-                    'timestamp', now()::text
-                )::text,
-                timeout_ms := 10000
-            );
-            $$
+            'SELECT net.http_post(''https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/edge-function-health-check?sig='' || (SELECT value FROM app_settings WHERE key = ''CRON_SIGNATURE''), ''{"Content-Type":"application/json"}''::jsonb, jsonb_build_object(''trigger'', ''cron'', ''timestamp'', now()::text)::text, 10000);'
         );
     END IF;
 END $$;
@@ -245,11 +157,11 @@ END $$;
 SELECT 'Testing fixed auto-fix-stuck-articles job...' as status;
 
 SELECT net.http_post(
-  url := 'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/auto-fix-stuck-articles?sig=' ||
+  'https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/auto-fix-stuck-articles?sig=' ||
          (select value from app_settings where key='CRON_SIGNATURE'),
-  headers := '{"Content-Type":"application/json"}'::jsonb,
-  body := jsonb_build_object('trigger','cron','timestamp', to_char(now(), 'YYYY-MM-DD HH24:MI:SS')),
-  timeout_ms := 15000
+  '{"Content-Type":"application/json"}'::jsonb,
+  jsonb_build_object('trigger','cron','timestamp', to_char(now(), 'YYYY-MM-DD HH24:MI:SS'))::text,
+  15000
 ) as request_id;
 
 -- Step 6: Show summary
