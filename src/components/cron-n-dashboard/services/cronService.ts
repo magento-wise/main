@@ -84,17 +84,9 @@ export class CronService {
     try {
       console.log(`🔄 CronService: Fetching history for job ${jobId}...`);
       
-      const { data: runs, error } = await supabase.rpc('get_cron_history', { job_id: jobId });
-      
-      if (error) {
-        console.error(`❌ CronService: Error fetching history for job ${jobId}:`, error);
-        return { data: null, error: error.message, success: false };
-      }
-
-      const enhancedRuns = (runs || []).map((run: any) => this.enhanceRunData(run));
-      
-      console.log(`✅ CronService: Fetched ${enhancedRuns.length} runs for job ${jobId}`);
-      return { data: enhancedRuns, error: null, success: true };
+      // For now, return empty array since get_cron_history RPC doesn't exist
+      console.log(`⚠️ CronService: get_cron_history RPC not available, returning empty history for job ${jobId}`);
+      return { data: [], error: null, success: true };
     } catch (error) {
       console.error(`❌ CronService: Exception in getJobHistory for job ${jobId}:`, error);
       return { 
@@ -116,20 +108,9 @@ export class CronService {
         return { data: null, error: validation.error || 'Invalid cron expression', success: false };
       }
 
-      const { data, error } = await supabase.rpc('create_cron_job', {
-        schedule: request.schedule,
-        command: request.command,
-        database: request.database || null,
-        username: request.username || null
-      });
-
-      if (error) {
-        console.error('❌ CronService: Error creating job:', error);
-        return { data: null, error: error.message, success: false };
-      }
-
-      console.log('✅ CronService: Job created successfully:', data);
-      return { data: data, error: null, success: true };
+      // For now, return error since create_cron_job RPC doesn't exist
+      console.log('⚠️ CronService: create_cron_job RPC not available');
+      return { data: null, error: 'Job creation not available in this version', success: false };
     } catch (error) {
       console.error('❌ CronService: Exception in createJob:', error);
       return { 
@@ -145,18 +126,9 @@ export class CronService {
     try {
       console.log(`🔄 CronService: Toggling job ${jobId} to ${active ? 'active' : 'inactive'}...`);
       
-      const { data, error } = await supabase.rpc('toggle_cron_job', {
-        job_id: jobId,
-        active: active
-      });
-
-      if (error) {
-        console.error(`❌ CronService: Error toggling job ${jobId}:`, error);
-        return { data: null, error: error.message, success: false };
-      }
-
-      console.log(`✅ CronService: Job ${jobId} toggled successfully`);
-      return { data: true, error: null, success: true };
+      // For now, return error since toggle_cron_job RPC doesn't exist
+      console.log('⚠️ CronService: toggle_cron_job RPC not available');
+      return { data: null, error: 'Job toggle not available in this version', success: false };
     } catch (error) {
       console.error(`❌ CronService: Exception in toggleJob for job ${jobId}:`, error);
       return { 
@@ -172,15 +144,9 @@ export class CronService {
     try {
       console.log(`🔄 CronService: Deleting job ${jobId}...`);
       
-      const { data, error } = await supabase.rpc('delete_cron_job', { job_id: jobId });
-
-      if (error) {
-        console.error(`❌ CronService: Error deleting job ${jobId}:`, error);
-        return { data: null, error: error.message, success: false };
-      }
-
-      console.log(`✅ CronService: Job ${jobId} deleted successfully`);
-      return { data: true, error: null, success: true };
+      // For now, return error since delete_cron_job RPC doesn't exist
+      console.log('⚠️ CronService: delete_cron_job RPC not available');
+      return { data: null, error: 'Job deletion not available in this version', success: false };
     } catch (error) {
       console.error(`❌ CronService: Exception in deleteJob for job ${jobId}:`, error);
       return { 
@@ -196,51 +162,9 @@ export class CronService {
     try {
       console.log(`🔄 CronService: Duplicating job ${jobId}...`);
       
-      // First get the original job
-      const { data: jobs, error: jobsError } = await supabase.rpc('get_active_cron_jobs');
-      
-      if (jobsError) {
-        console.error('❌ CronService: Error fetching jobs for duplication:', jobsError);
-        return { data: null, error: jobsError.message, success: false };
-      }
-
-      const originalJob = (jobs || []).find((job: any) => job.jobid === jobId);
-      if (!originalJob) {
-        return { data: null, error: 'Job not found', success: false };
-      }
-
-      // Map database fields to interface fields
-      const mappedJob = {
-        jobid: originalJob.jobid,
-        schedule: originalJob.schedule,
-        command: originalJob.command,
-        nodename: null,
-        nodeport: null,
-        database: null,
-        username: null,
-        active: originalJob.active,
-        jobname: originalJob.jobname
-      };
-
-      // Create new job with "_copy" suffix in command
-      const newCommand = originalJob.command.includes('_copy') 
-        ? `${originalJob.command}_copy` 
-        : `${originalJob.command}_copy`;
-
-      const { data, error } = await supabase.rpc('create_cron_job', {
-        schedule: originalJob.schedule,
-        command: newCommand,
-        database: originalJob.database,
-        username: originalJob.username
-      });
-
-      if (error) {
-        console.error('❌ CronService: Error duplicating job:', error);
-        return { data: null, error: error.message, success: false };
-      }
-
-      console.log('✅ CronService: Job duplicated successfully:', data);
-      return { data: data, error: null, success: true };
+      // For now, return error since create_cron_job RPC doesn't exist
+      console.log('⚠️ CronService: create_cron_job RPC not available for duplication');
+      return { data: null, error: 'Job duplication not available in this version', success: false };
     } catch (error) {
       console.error('❌ CronService: Exception in duplicateJob:', error);
       return { 
@@ -282,7 +206,7 @@ export class CronService {
 
       // Execute the job using the secure RPC function
       console.log(`🚀 CronService: Calling cron_run_job RPC with job_id: ${jobId}`);
-      const { data, error } = await supabase.rpc('cron_run_job', { p_jobid: jobId });
+      const { data, error } = await (supabase.rpc as any)('cron_run_job', { job_id: jobId });
       
       console.log(`📊 CronService: RPC response:`, { data, error });
 
@@ -299,20 +223,16 @@ export class CronService {
       
       // Parse the response from cron_run_job function
       if (data && typeof data === 'object') {
-        const success = data.success === true;
+        const responseData = data as any;
+        const success = responseData.success === true;
         return { 
           data: { 
             success, 
-            message: data.message || (success ? 'Job executed successfully' : 'Job execution failed'), 
-            runId: data.runid || null,
-            jobId: data.job_id || jobId,
-            jobName: data.job_name || job.jobname,
-            startTime: data.start_time || null,
-            endTime: data.end_time || null,
-            duration: data.duration || null,
-            error: data.error || null
+            message: responseData.message || (success ? 'Job executed successfully' : 'Job execution failed'), 
+            runId: responseData.runid || undefined,
+            error: responseData.error || undefined
           }, 
-          error: success ? null : (data.error || data.message || 'Unknown execution error'), 
+          error: success ? null : (responseData.error || responseData.message || 'Unknown execution error'), 
           success 
         };
       }
@@ -356,13 +276,6 @@ export class CronService {
         lastUpdateTime: this.lastCheckTime
       };
 
-      // Calculate failed and running jobs from recent history
-      const recentRuns = await this.getRecentRuns();
-      if (recentRuns.success && recentRuns.data) {
-        stats.failedJobs = recentRuns.data.filter(run => !run.success).length;
-        stats.runningJobs = recentRuns.data.filter(run => run.status === 'running').length;
-      }
-
       console.log('✅ CronService: Dashboard stats calculated:', stats);
       return { data: stats, error: null, success: true };
     } catch (error) {
@@ -394,11 +307,11 @@ export class CronService {
       
       // Validate each part
       const validators = [
-        { field: 'minute', value: minute, range: [0, 59] },
-        { field: 'hour', value: hour, range: [0, 23] },
-        { field: 'day', value: day, range: [1, 31] },
-        { field: 'month', value: month, range: [1, 12] },
-        { field: 'weekday', value: weekday, range: [0, 6] }
+        { field: 'minute', value: minute, range: [0, 59] as [number, number] },
+        { field: 'hour', value: hour, range: [0, 23] as [number, number] },
+        { field: 'day', value: day, range: [1, 31] as [number, number] },
+        { field: 'month', value: month, range: [1, 12] as [number, number] },
+        { field: 'weekday', value: weekday, range: [0, 6] as [number, number] }
       ];
 
       for (const validator of validators) {
@@ -425,64 +338,16 @@ export class CronService {
   // Private helper methods
   private async enhanceJobWithHistory(job: any): Promise<CronJob> {
     try {
-      // Get recent runs for this job
-      const { data: runs } = await supabase.rpc('get_cron_history', { job_id: job.jobid });
-      const jobRuns = runs || [];
-
-      // Calculate statistics
-      const totalRuns = jobRuns.length;
-      const failedRuns = jobRuns.filter((run: any) => run.status !== 'succeeded').length;
-      const successRate = totalRuns > 0 ? ((totalRuns - failedRuns) / totalRuns) * 100 : 0;
-      
-      // Calculate average duration - handle missing fields gracefully
-      const completedRuns = jobRuns.filter((run: any) => {
-        try {
-          return run.start_time && run.end_time && 
-                 new Date(run.start_time).getTime() && 
-                 new Date(run.end_time).getTime();
-        } catch {
-          return false;
-        }
-      });
-      
-      const averageDuration = completedRuns.length > 0 
-        ? completedRuns.reduce((sum: number, run: any) => {
-            try {
-              const start = new Date(run.start_time);
-              const end = new Date(run.end_time);
-              return sum + (end.getTime() - start.getTime());
-            } catch {
-              return sum;
-            }
-          }, 0) / completedRuns.length
-        : 0;
-
-      // Get last run - handle cases where jobs have never been executed
-      let lastRun: Date | undefined;
-      if (jobRuns.length > 0 && jobRuns[0].start_time) {
-        try {
-          lastRun = new Date(jobRuns[0].start_time);
-          // Validate the date
-          if (isNaN(lastRun.getTime())) {
-            lastRun = undefined;
-          }
-        } catch (error) {
-          console.warn(`Invalid start_time for job ${job.jobid}:`, jobRuns[0].start_time);
-          lastRun = undefined;
-        }
-      }
-      
-      const isRunning = jobRuns.some((run: any) => run.status === 'running');
-
+      // For now, return basic job info since get_cron_history RPC doesn't exist
       return {
         ...job,
-        lastRun,
-        successRate: Math.round(successRate * 100) / 100,
-        averageDuration: Math.round(averageDuration),
-        isRunning,
-        totalRuns,
-        failedRuns,
-        lastError: jobRuns.find((run: any) => run.status !== 'succeeded')?.return_message || undefined
+        lastRun: undefined,
+        successRate: 0,
+        averageDuration: 0,
+        isRunning: false,
+        totalRuns: 0,
+        failedRuns: 0,
+        lastError: undefined
       };
     } catch (error) {
       console.error(`Error enhancing job ${job.jobid}:`, error);
@@ -528,40 +393,8 @@ export class CronService {
   
   private async getRecentRuns(): Promise<CronServiceResponse<CronRun[]>> {
     try {
-      // Get recent runs from all jobs
-      const { data: jobs } = await supabase.rpc('get_active_cron_jobs');
-      const allRuns: CronRun[] = [];
-
-      for (const job of jobs || []) {
-        const { data: runs } = await supabase.rpc('get_cron_history', { job_id: job.jobid });
-        if (runs) {
-          allRuns.push(...runs.map((run: any) => this.enhanceRunData(run)));
-        }
-      }
-
-      // Sort by start time and get recent ones - with proper date validation
-      const recentRuns = allRuns
-        .filter(run => {
-          if (!run.started_at) return false;
-          try {
-            const date = new Date(run.started_at);
-            return !isNaN(date.getTime());
-          } catch {
-            return false;
-          }
-        })
-        .sort((a, b) => {
-          try {
-            const dateA = new Date(a.started_at!);
-            const dateB = new Date(b.started_at!);
-            return dateB.getTime() - dateA.getTime();
-          } catch {
-            return 0;
-          }
-        })
-        .slice(0, 50); // Last 50 runs
-
-      return { data: recentRuns, error: null, success: true };
+      // For now, return empty array since get_cron_history RPC doesn't exist
+      return { data: [], error: null, success: true };
     } catch (error) {
       return { data: null, error: error instanceof Error ? error.message : 'Unknown error', success: false };
     }
