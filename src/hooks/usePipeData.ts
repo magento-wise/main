@@ -348,8 +348,9 @@ async function fetchArticles(userId: string, filters: PipeFilters, pageSize: num
 }
 
 async function fetchWordPressSites(userId: string) {
-  // WordPress sites table doesn't exist yet, return empty array
-  console.warn('⚠️ WordPress sites table not available yet');
+  // WordPress integration is available but not yet integrated into pipe dashboard
+  // Users can manage WordPress settings in /integrations page
+  console.log('ℹ️ WordPress sites available in /integrations page');
   return [];
 }
 

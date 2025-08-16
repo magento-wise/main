@@ -37,9 +37,12 @@ import {
   Trash2,
   MoreHorizontal,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Check,
+  Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { CleanApprovalService } from '@/services/CleanApprovalService';
 
 const Pipe: React.FC = () => {
   const { user } = useAuth();
@@ -696,6 +699,26 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
   onSelect,
   viewMode
 }) => {
+  const [isApproving, setIsApproving] = useState(false);
+
+  const handleApprove = async () => {
+    if (isApproving) return;
+    
+    setIsApproving(true);
+    try {
+      const result = await CleanApprovalService.approveAndGenerate(item.id);
+      if (result.success) {
+        // The service will show success toast
+        console.log('✅ Preview approved successfully:', result);
+      } else {
+        console.error('❌ Approval failed:', result.message);
+      }
+    } catch (error) {
+      console.error('❌ Approval error:', error);
+    } finally {
+      setIsApproving(false);
+    }
+  };
   const getStatusColor = (status: string) => {
     const colorMap: Record<string, string> = {
       pending: 'bg-yellow-500',
@@ -801,6 +824,24 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
               
               {/* Action Buttons */}
               <div className="flex items-center gap-1 pt-2">
+                {/* Approve Button - Only show for pending previews */}
+                {(item.status === 'pending' || item.workflow_stage === 'pending') && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={handleApprove}
+                    disabled={isApproving}
+                    className="text-green-400 hover:text-green-300 hover:bg-green-500/20 h-8 w-8 p-0"
+                    title="Approve and generate full article"
+                  >
+                    {isApproving ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Check className="w-4 h-4" />
+                    )}
+                  </Button>
+                )}
+                
                 <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white h-8 w-8 p-0">
                   <Eye className="w-4 h-4" />
                 </Button>
@@ -895,6 +936,24 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
             )}
 
             <div className="flex items-center gap-2">
+              {/* Approve Button - Only show for pending previews */}
+              {(item.status === 'pending' || item.workflow_stage === 'pending') && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={handleApprove}
+                  disabled={isApproving}
+                  className="text-green-400 hover:text-green-300 hover:bg-green-500/20"
+                  title="Approve and generate full article"
+                >
+                  {isApproving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Check className="w-4 h-4" />
+                  )}
+                </Button>
+              )}
+              
               <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
                 <Eye className="w-4 h-4" />
               </Button>
