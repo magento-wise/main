@@ -18,8 +18,7 @@ export class CleanApprovalService {
       const { data: result, error } = await supabase.rpc(
         'approve_preview_standalone',
         { 
-          p_preview_id: previewId,
-          p_user_id: userId
+          p_preview_id: previewId
         }
       );
 
