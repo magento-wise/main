@@ -103,42 +103,6 @@ BEGIN
     END IF;
 END $$;
 
--- Only create indexes that don't exist - SAFETY CHECK
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_article_previews_user_status_priority') THEN
-        CREATE INDEX CONCURRENTLY idx_article_previews_user_status_priority 
-        ON article_previews(user_id, status, priority, created_at DESC);
-        RAISE NOTICE 'Created index idx_article_previews_user_status_priority';
-    ELSE
-        RAISE NOTICE 'Index idx_article_previews_user_status_priority already exists';
-    END IF;
-
-    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_articles_customer_workflow_priority') THEN
-        CREATE INDEX CONCURRENTLY idx_articles_customer_workflow_priority 
-        ON articles(customer_id, workflow_stage, priority, created_at DESC);
-        RAISE NOTICE 'Created index idx_articles_customer_workflow_priority';
-    ELSE
-        RAISE NOTICE 'Index idx_articles_customer_workflow_priority already exists';
-    END IF;
-
-    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_article_previews_ai_confidence') THEN
-        CREATE INDEX CONCURRENTLY idx_article_previews_ai_confidence 
-        ON article_previews(ai_confidence_score DESC) WHERE ai_confidence_score > 0;
-        RAISE NOTICE 'Created index idx_article_previews_ai_confidence';
-    ELSE
-        RAISE NOTICE 'Index idx_article_previews_ai_confidence already exists';
-    END IF;
-
-    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_articles_tags') THEN
-        CREATE INDEX CONCURRENTLY idx_articles_tags 
-        ON articles USING GIN(tags);
-        RAISE NOTICE 'Created index idx_articles_tags';
-    ELSE
-        RAISE NOTICE 'Index idx_articles_tags already exists';
-    END IF;
-END $$;
-
 -- Verify the changes
 SELECT 'Schema update completed successfully!' as status;
 
@@ -155,10 +119,5 @@ FROM information_schema.columns
 WHERE table_name = 'articles'
 ORDER BY ordinal_position;
 
--- Show created indexes
-SELECT 'Created indexes:' as info;
-SELECT indexname, indexdef 
-FROM pg_indexes 
-WHERE tablename IN ('article_previews', 'articles')
-AND indexname LIKE 'idx_%'
-ORDER BY indexname;
+-- NOTE: Indexes need to be created separately due to CONCURRENTLY limitation
+-- Run the create_pipeline_indexes.sql script after this one
