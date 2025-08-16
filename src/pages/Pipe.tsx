@@ -44,7 +44,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 const Pipe: React.FC = () => {
   const { user } = useAuth();
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
-  const [viewMode, setViewMode] = useState<'compact' | 'detailed'>('detailed');
+  const [viewMode, setViewMode] = useState<'compact' | 'detailed' | 'grid'>('detailed');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -444,6 +444,56 @@ const Pipe: React.FC = () => {
 
         {/* Main Content Tabs */}
         <Tabs defaultValue="all" className="w-full">
+          {/* View Mode Toggle */}
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-slate-400">View:</span>
+              <div className="flex bg-slate-800 rounded-lg p-1">
+                <Button
+                  variant={viewMode === 'detailed' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('detailed')}
+                  className={`h-8 px-3 ${viewMode === 'detailed' ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                >
+                  <FileText className="w-4 h-4 mr-1" />
+                  List
+                </Button>
+                <Button
+                  variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('grid')}
+                  className={`h-8 px-3 ${viewMode === 'grid' ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                >
+                  <BarChart3 className="w-4 h-4 mr-1" />
+                  Grid
+                </Button>
+                <Button
+                  variant={viewMode === 'compact' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('compact')}
+                  className={`h-8 px-3 ${viewMode === 'compact' ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                >
+                  <ChevronDown className="w-4 h-4 mr-1" />
+                  Compact
+                </Button>
+              </div>
+            </div>
+            
+            {/* Auto-refresh toggle */}
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-slate-400">Auto-refresh:</span>
+              <Button
+                variant={autoRefresh ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setAutoRefresh(!autoRefresh)}
+                className={`h-8 px-3 ${autoRefresh ? 'bg-green-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              >
+                <RefreshCw className={`w-4 h-4 mr-1 ${autoRefresh ? 'animate-spin' : ''}`} />
+                {autoRefresh ? 'On' : 'Off'}
+              </Button>
+            </div>
+          </div>
+
           <TabsList className="grid w-full grid-cols-6 bg-slate-800/80">
             <TabsTrigger value="all" className="data-[state=active]:bg-purple-600">All Items</TabsTrigger>
             <TabsTrigger value="pending" className="data-[state=active]:bg-blue-600">Pending</TabsTrigger>
@@ -557,7 +607,7 @@ interface PipelineItemsListProps {
   selectedItems: string[];
   onItemSelect: (itemId: string) => void;
   onSelectAll: () => void;
-  viewMode: 'compact' | 'detailed';
+  viewMode: 'compact' | 'detailed' | 'grid';
   isLoading: boolean;
 }
 
@@ -602,18 +652,32 @@ const PipelineItemsList: React.FC<PipelineItemsListProps> = ({
         </span>
       </div>
 
-      {/* Items List */}
-      <div className="space-y-2">
-        {items.map((item) => (
-          <PipelineItemCard
-            key={item.id}
-            item={item}
-            isSelected={selectedItems.includes(item.id)}
-            onSelect={() => onItemSelect(item.id)}
-            viewMode={viewMode}
-          />
-        ))}
-      </div>
+      {/* Items List/Grid */}
+      {viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {items.map((item) => (
+            <PipelineItemCard
+              key={item.id}
+              item={item}
+              isSelected={selectedItems.includes(item.id)}
+              onSelect={() => onItemSelect(item.id)}
+              viewMode={viewMode}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {items.map((item) => (
+            <PipelineItemCard
+              key={item.id}
+              item={item}
+              isSelected={selectedItems.includes(item.id)}
+              onSelect={() => onItemSelect(item.id)}
+              viewMode={viewMode}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -623,7 +687,7 @@ interface PipelineItemCardProps {
   item: any;
   isSelected: boolean;
   onSelect: () => void;
-  viewMode: 'compact' | 'detailed';
+  viewMode: 'compact' | 'detailed' | 'grid';
 }
 
 const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
