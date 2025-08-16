@@ -1,3 +1,4 @@
+// Updated: Fixed useRef import issue - 2025-01-15
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
