@@ -62,6 +62,13 @@ export const navigationItems = [
     description: 'Manage publishing channels'
   },
   {
+    title: 'Enhanced Pipeline',
+    url: '/pipe',
+    icon: Workflow,
+    description: 'Real-time pipeline dashboard with advanced filtering and bulk operations',
+    badge: 'NEW'
+  },
+  {
     title: 'Billing',
     url: '/billing',
     icon: CreditCard,
