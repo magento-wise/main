@@ -77,6 +77,20 @@ const Pipe: React.FC = () => {
     }
   );
 
+  // Debug logging
+  console.log('🔍 Pipe Debug Info:', {
+    user: user?.id,
+    isLoading,
+    error: error?.message,
+    pipeData: pipeData ? {
+      previewsCount: pipeData.previews?.length || 0,
+      articlesReadyCount: pipeData.articlesReady?.length || 0,
+      scheduledCount: pipeData.scheduled?.length || 0,
+      allItemsCount: pipeData.allItems?.length || 0,
+      activeJobsCount: pipeData.activeJobsCount || 0
+    } : null
+  });
+
   // Bulk actions
   const bulkActions = useMemo(() => [
     {
@@ -148,6 +162,62 @@ const Pipe: React.FC = () => {
                 <div>
                   <h3 className="text-lg font-semibold text-red-400">Error Loading Pipeline Data</h3>
                   <p className="text-red-300">{error.message}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+        <div className="max-w-7xl mx-auto">
+          <Card className="bg-slate-800/80 backdrop-blur border-slate-700">
+            <CardContent className="p-6">
+              <div className="flex items-center gap-3">
+                <RefreshCw className="w-6 h-6 text-purple-400 animate-spin" />
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Loading Pipeline Data...</h3>
+                  <p className="text-purple-200">Fetching your content pipeline information</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (!pipeData || (!pipeData.previews?.length && !pipeData.articlesReady?.length && !pipeData.scheduled?.length)) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+        <div className="max-w-7xl mx-auto">
+          <Card className="bg-slate-800/80 backdrop-blur border-slate-700">
+            <CardContent className="p-6">
+              <div className="flex items-center gap-3">
+                <FileText className="w-6 h-6 text-purple-400" />
+                <div>
+                  <h3 className="text-lg font-semibold text-white">No Pipeline Data Found</h3>
+                  <p className="text-purple-200">
+                    {!user ? 'Please log in to view your pipeline data.' : 
+                     'No articles or previews found in your pipeline. Start by adding some content!'}
+                  </p>
+                  {user && (
+                    <div className="mt-4">
+                      <Button 
+                        onClick={() => refetch()} 
+                        variant="outline" 
+                        size="sm"
+                        className="border-purple-400 text-purple-400 hover:bg-purple-400 hover:text-white"
+                      >
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Refresh Data
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
             </CardContent>
