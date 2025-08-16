@@ -1,5 +1,5 @@
 import { useAuth } from "@/hooks/useAuth";
-import { SecurityGuard } from "@/components/security/SecurityGuard";
+import SecurityGuard from "@/components/security/SecurityGuard";
 import TranscriptLab from "@/dev/TranscriptLab";
 
 export default function TranscriptLabPage() {
