@@ -282,7 +282,7 @@ async function fetchPreviews(userId: string, filters: PipeFilters, pageSize: num
       estimated_word_count,
       customer_tier
     `)
-    .eq('customer_id', userId)
+    .or(`user_id.eq.${userId},customer_id.eq.${userId}`) // Check both user_id and customer_id
     .in('status', ['pending', 'approved']) // Include approved previews too
     .limit(pageSize);
 
@@ -336,7 +336,7 @@ async function fetchArticles(userId: string, filters: PipeFilters, pageSize: num
       published_at,
       full_article_generated_at
     `)
-    .eq('customer_id', userId)
+    .eq('customer_id', userId) // Articles table uses customer_id
     .limit(pageSize * 2); // Fetch more articles since we filter them into categories
 
   // Apply filters
