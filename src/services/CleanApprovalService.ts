@@ -14,36 +14,33 @@ export class CleanApprovalService {
     try {
       console.log('🚀 CleanApprovalService: Starting approval for preview:', previewId);
 
-      // Create article using database function
+      // Use the correct RPC function that triggers full AI generation
       const { data: result, error } = await supabase.rpc(
-        'approve_and_generate_article',
+        'approve_preview_standalone',
         { preview_id: previewId }
       );
 
       if (error || !result?.success) {
         console.error('❌ Database function failed:', error || result?.error);
-        throw new Error(result?.error || error?.message || 'Failed to create article');
+        throw new Error(result?.error || error?.message || 'Failed to process preview');
       }
 
-      console.log('✅ Article created successfully:', result.article_id);
+      console.log('✅ Preview approved and AI generation triggered:', result);
 
-      // Skip content generation for now - just create the article
-      console.log('⏭️ Skipping content generation - article created successfully');
-
-      toast.success('Article Created! 🎉', {
-        description: "Moved to 'Awaiting Final Approval' stage",
+      toast.success('Preview Approved! 🎉', {
+        description: "AI is now generating your full article...",
       });
 
       return {
         success: true,
         article_id: result.article_id,
-        message: 'Success'
+        message: 'AI generation started successfully'
       };
 
     } catch (error: any) {
       console.error('❌ CleanApprovalService error:', error);
       
-      toast.error('Generation Failed', {
+      toast.error('Approval Failed', {
         description: error.message || 'An unexpected error occurred',
       });
 
@@ -72,9 +69,9 @@ export class CleanApprovalService {
     const totalCount = results.length;
     
     if (successCount === totalCount) {
-      toast.success(`All ${totalCount} articles generated successfully! 🎉`);
+      toast.success(`All ${totalCount} previews approved! AI generation started 🎉`);
     } else {
-      toast.error(`${successCount}/${totalCount} articles generated successfully`);
+      toast.error(`${successCount}/${totalCount} previews approved successfully`);
     }
     
     return results;
