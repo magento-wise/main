@@ -41,19 +41,6 @@ export interface PipeArticle {
   wordpress_post_id: number | null;
   published_at: string | null;
   full_article_generated_at: string | null;
-  // Enhanced fields for SaaS metrics
-  word_count?: number;
-  featured_image_url?: string;
-  seo_score?: number;
-  processing_time_seconds?: number;
-  customer_tier?: 'premium' | 'pro' | 'basic';
-  priority: 'high' | 'medium' | 'low';
-  tags?: string[];
-  performance_metrics?: {
-    views?: number;
-    engagement_rate?: number;
-    search_rankings?: Record<string, number>;
-  };
 }
 
 export interface WordPressSite {
@@ -347,15 +334,7 @@ async function fetchArticles(userId: string, filters: PipeFilters, pageSize: num
       wordpress_site_id,
       wordpress_post_id,
       published_at,
-      full_article_generated_at,
-      word_count,
-      featured_image_url,
-      seo_score,
-      processing_time_seconds,
-      customer_tier,
-      priority,
-      tags,
-      performance_metrics
+      full_article_generated_at
     `)
     .eq('customer_id', userId)
     .limit(pageSize * 2); // Fetch more articles since we filter them into categories
@@ -401,23 +380,9 @@ async function fetchArticles(userId: string, filters: PipeFilters, pageSize: num
 }
 
 async function fetchWordPressSites(userId: string) {
-  return supabase
-    .from('wordpress_sites')
-    .select(`
-      id,
-      user_id,
-      site_name,
-      base_url,
-      auth_mode,
-      created_at,
-      is_active,
-      last_publish_at,
-      total_published,
-      connection_status
-    `)
-    .eq('user_id', userId)
-    .eq('is_active', true)
-    .order('site_name');
+  // WordPress sites table doesn't exist yet, return empty array
+  console.warn('⚠️ WordPress sites table not available yet');
+  return [];
 }
 
 async function fetchPipelineMetrics(userId: string): Promise<{ data: PipelineMetrics }> {
@@ -435,9 +400,8 @@ async function fetchPipelineMetrics(userId: string): Promise<{ data: PipelineMet
 
     supabase
       .from('articles')
-      .select('processing_time_seconds')
+      .select('id')
       .eq('customer_id', userId)
-      .not('processing_time_seconds', 'is', null)
       .gte('created_at', thirtyDaysAgo),
 
     supabase
@@ -449,7 +413,7 @@ async function fetchPipelineMetrics(userId: string): Promise<{ data: PipelineMet
 
   const totalProcessed = successfulArticles.data?.length || 0;
   const totalPublished = publishedCount.data?.length || 0;
-  const avgTime = avgProcessingTime.data?.reduce((sum, item) => sum + (item.processing_time_seconds || 0), 0) / (avgProcessingTime.data?.length || 1);
+  const avgTime = 0; // processing_time_seconds column doesn't exist yet
   const successRate = totalProcessed > 0 ? (totalPublished / totalProcessed) * 100 : 0;
 
   return {
