@@ -17,8 +17,8 @@ RETURNS VOID AS $$
 BEGIN
   -- Call the schedule-youtube-monitor function for this specific user
   PERFORM net.http_post(
-    url:='https://vlqrmcmgcspcpwubvhwi.supabase.co/functions/v1/schedule-youtube-monitor',
-    headers:='{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZscXJtY21nY3NwY3B3dWJ2aHdpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5MzM4NDgsImV4cCI6MjA2NDUwOTg0OH0.fa0KL3tXe8wfkXa0scHYbKAF6o2JS25f8t3KInSqZ5k"}'::jsonb,
+    url:='https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/schedule-youtube-monitor',
+    headers:='{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0ODkzMzg0OCwiZXhwIjoyMDY0NTA5ODQ4fQ.YjAWntwbSwKy4ooJOUGRiKhiXfAXqLdmCLYHW2Ym4CY"}'::jsonb,
     body:=json_build_object(
       'scheduled', true,
       'trigger', 'user_cron',
