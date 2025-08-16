@@ -93,6 +93,7 @@ import YouTubeApiKeys from "./pages/admin/YouTubeApiKeys";
 import YouTubeDurationSettingsPage from "./pages/admin/YouTubeDurationSettings";
 import YouTubeQuotaManagerPage from "./pages/admin/YouTubeQuotaManager";
 import YouTubeSystemStats from "./pages/admin/YouTubeSystemStats";
+import TranscriptLabPage from "./pages/TranscriptLab";
 
 
 import Articles from "./pages/Articles";
