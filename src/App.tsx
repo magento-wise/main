@@ -54,6 +54,7 @@ import SystemBackup from "./pages/developer/SystemBackup";
 import UniversalAPIKeyManager from "./pages/owner/UniversalAPIKeyManager";
 
 import ArticlePipeline from "./pages/ArticlePipeline";
+import Pipe from "./pages/Pipe";
 
 import SocialMedia from "./pages/SocialMedia";
 import DevTools from "./pages/DevTools";
@@ -215,6 +216,7 @@ const AppContent = () => {
                   <ArticlePipeline />
                 </SecurityGuard>
               } />
+              <Route path="/pipe" element={<Pipe />} />
               <Route path="/admin/tokens-usage" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <TokensUsage />
