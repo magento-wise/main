@@ -39,6 +39,13 @@ export function SidebarNavigation() {
   console.log('🔍 SidebarNavigation: User:', user?.email, 'isOwner:', isOwner, 'isDeveloper:', isDeveloper);
   console.log('🔍 SidebarNavigation: Current location:', location.pathname);
   console.log('🔍 SidebarNavigation: Owner items count:', ownerOnlyItems.length);
+  
+  // Add a visible indicator for debugging
+  if (user?.email && user.email !== 'yacov@ygl.co.il') {
+    console.log('🚫 DEVELOPER TOOLS: Hidden for user:', user.email);
+  } else if (isDeveloper) {
+    console.log('✅ DEVELOPER TOOLS: Visible for user:', user?.email);
+  }
 
   return (
     <SidebarContent>
