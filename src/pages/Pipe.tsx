@@ -91,6 +91,14 @@ const Pipe: React.FC = () => {
     } : null
   });
 
+  // Additional debug info
+  console.log('🔍 User Debug Info:', {
+    userId: user?.id,
+    userEmail: user?.email,
+    isAuthenticated: !!user,
+    filters: filters
+  });
+
   // Bulk actions
   const bulkActions = useMemo(() => [
     {

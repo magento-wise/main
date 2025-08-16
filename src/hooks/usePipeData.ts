@@ -282,7 +282,7 @@ async function fetchPreviews(userId: string, filters: PipeFilters, pageSize: num
       estimated_word_count,
       customer_tier
     `)
-    .eq('user_id', userId)
+    .eq('customer_id', userId)
     .in('status', ['pending', 'approved']) // Include approved previews too
     .limit(pageSize);
 
