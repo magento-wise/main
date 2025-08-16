@@ -34,7 +34,9 @@ export function SidebarNavigation() {
     setIsPromptsCenterExpanded(false);
   }, []);
 
-  console.log('🔍 SidebarNavigation: User:', user?.email, 'isOwner:', isOwner);
+  // Debug logging for user access
+  const isDeveloper = user?.email === 'yacov@ygl.co.il';
+  console.log('🔍 SidebarNavigation: User:', user?.email, 'isOwner:', isOwner, 'isDeveloper:', isDeveloper);
   console.log('🔍 SidebarNavigation: Current location:', location.pathname);
   console.log('🔍 SidebarNavigation: Owner items count:', ownerOnlyItems.length);
 
@@ -67,7 +69,8 @@ export function SidebarNavigation() {
         </SidebarGroupContent>
       </SidebarGroup>
 
-      {true && (
+      {/* DEVELOPER TOOLS - Only visible to yacov@ygl.co.il */}
+      {isDeveloper && (
         <>
           <SidebarGroup>
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-green-500">
@@ -193,6 +196,7 @@ export function SidebarNavigation() {
             )}
           </SidebarGroup>
 
+          {/* ADMIN - Only visible to yacov@ygl.co.il */}
           <SidebarGroup>
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               ADMIN
@@ -222,6 +226,7 @@ export function SidebarNavigation() {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+          
           <SidebarGroup>
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               BACKUP
