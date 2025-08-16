@@ -17,7 +17,7 @@ export class CleanApprovalService {
       // Use the correct RPC function that triggers full AI generation
       const { data: result, error } = await supabase.rpc(
         'approve_preview_standalone',
-        { preview_id: previewId }
+        { p_preview_id: previewId }
       );
 
       if (error || !result?.success) {
