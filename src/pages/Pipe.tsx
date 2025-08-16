@@ -44,7 +44,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 const Pipe: React.FC = () => {
   const { user } = useAuth();
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
-  const [viewMode, setViewMode] = useState<'compact' | 'detailed' | 'grid'>('detailed');
+  const [viewMode, setViewMode] = useState<'compact' | 'detailed' | 'grid'>('grid');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -722,97 +722,191 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
   return (
     <Card className={`bg-slate-800/80 backdrop-blur border-slate-700 hover:border-purple-500 transition-all duration-200 ${isSelected ? 'ring-2 ring-purple-500' : ''}`}>
       <CardContent className="p-4">
-        <div className="flex items-start gap-4">
-          <Checkbox checked={isSelected} onCheckedChange={onSelect} className="mt-1" />
-          
-          {/* YouTube Thumbnail with Gradient Shadow */}
-          {item.video_id && (
-            <div className="relative w-24 h-16 flex-shrink-0">
-              <img 
-                src={`https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`}
-                alt="YouTube thumbnail"
-                className="w-full h-full object-cover rounded-lg"
-                onError={(e) => {
-                  // Fallback to default thumbnail if hqdefault fails
-                  e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/default.jpg`;
-                }}
+        {viewMode === 'grid' ? (
+          // Grid View Layout (similar to dashboard)
+          <div className="space-y-3">
+            {/* Checkbox positioned absolutely */}
+            <div className="relative">
+              <Checkbox 
+                checked={isSelected} 
+                onCheckedChange={onSelect} 
+                className="absolute top-2 left-2 z-10 bg-black/50 rounded"
               />
-              {/* Gray-black gradient overlay on 50% of height */}
-              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-900/40 to-black/80 rounded-lg"></div>
-              <button
-                onClick={() => window.open(`https://www.youtube.com/watch?v=${item.video_id}`, '_blank')}
-                className="absolute top-1 right-1 bg-blue-500 hover:bg-blue-600 text-white text-xs px-1.5 py-0.5 rounded-full transition-colors duration-200 cursor-pointer flex items-center gap-1"
-                title="Click to open YouTube video"
-              >
-                <Play className="h-2 w-2" />
-                <span className="text-xs">YT</span>
-              </button>
+              
+              {/* YouTube Thumbnail with Gradient Shadow */}
+              {item.video_id && (
+                <div className="relative w-full">
+                  <img 
+                    src={`https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`}
+                    alt="YouTube thumbnail"
+                    className="w-full h-32 object-cover rounded-lg"
+                    onError={(e) => {
+                      // Fallback to default thumbnail if hqdefault fails
+                      e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/default.jpg`;
+                    }}
+                  />
+                  {/* Gray-black gradient overlay on 50% of height */}
+                  <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-900/40 to-black/80 rounded-lg"></div>
+                  <button
+                    onClick={() => window.open(`https://www.youtube.com/watch?v=${item.video_id}`, '_blank')}
+                    className="absolute top-2 right-2 bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1 rounded-full transition-colors duration-200 cursor-pointer flex items-center gap-1"
+                    title="Click to open YouTube video"
+                  >
+                    <Play className="h-3 w-3" />
+                    YouTube
+                  </button>
+                </div>
+              )}
             </div>
-          )}
-          
-          {viewMode === 'detailed' ? (
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
-                <h3 className="text-white font-medium flex-1">{item.title || item.suggested_title}</h3>
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${getStatusColor(item.status || item.workflow_stage)}`}></div>
+            
+            {/* Content below thumbnail */}
+            <div className="space-y-2">
+              <div className="flex items-start justify-between">
+                <h3 className="text-white font-medium text-sm leading-tight line-clamp-2">
+                  {item.title || item.suggested_title}
+                </h3>
+              </div>
+              
+              {/* Status and Priority Badges */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className={`w-2 h-2 rounded-full ${getStatusColor(item.status || item.workflow_stage)}`}></div>
+                <Badge variant="outline" className="text-xs">
+                  {item.status || item.workflow_stage}
+                </Badge>
+                {item.priority && (
                   <Badge variant="outline" className="text-xs">
-                    {item.status || item.workflow_stage}
+                    <div className={`w-2 h-2 rounded-full ${getPriorityColor(item.priority)} mr-1`}></div>
+                    {item.priority}
                   </Badge>
-                  {item.priority && (
+                )}
+              </div>
+              
+              {/* Channel and Date Info */}
+              <div className="text-xs text-slate-400 space-y-1">
+                <div className="flex items-center gap-1">
+                  <Play className="h-3 w-3" />
+                  <span className="truncate">{item.channel_name || 'N/A'}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Calendar className="h-3 w-3" />
+                  <span>{new Date(item.created_at).toLocaleDateString()}</span>
+                </div>
+                {item.ai_confidence_score && (
+                  <div className="flex items-center gap-1">
+                    <Target className="h-3 w-3" />
+                    <span>{(item.ai_confidence_score * 100).toFixed(1)}% confidence</span>
+                  </div>
+                )}
+              </div>
+              
+              {/* Action Buttons */}
+              <div className="flex items-center gap-1 pt-2">
+                <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white h-8 w-8 p-0">
+                  <Eye className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white h-8 w-8 p-0">
+                  <Edit className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white h-8 w-8 p-0">
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          // List/Detailed View Layout
+          <div className="flex items-start gap-4">
+            <Checkbox checked={isSelected} onCheckedChange={onSelect} className="mt-1" />
+            
+            {/* YouTube Thumbnail with Gradient Shadow */}
+            {item.video_id && (
+              <div className="relative w-24 h-16 flex-shrink-0">
+                <img 
+                  src={`https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`}
+                  alt="YouTube thumbnail"
+                  className="w-full h-full object-cover rounded-lg"
+                  onError={(e) => {
+                    // Fallback to default thumbnail if hqdefault fails
+                    e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/default.jpg`;
+                  }}
+                />
+                {/* Gray-black gradient overlay on 50% of height */}
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-900/40 to-black/80 rounded-lg"></div>
+                <button
+                  onClick={() => window.open(`https://www.youtube.com/watch?v=${item.video_id}`, '_blank')}
+                  className="absolute top-1 right-1 bg-blue-500 hover:bg-blue-600 text-white text-xs px-1.5 py-0.5 rounded-full transition-colors duration-200 cursor-pointer flex items-center gap-1"
+                  title="Click to open YouTube video"
+                >
+                  <Play className="h-2 w-2" />
+                  <span className="text-xs">YT</span>
+                </button>
+              </div>
+            )}
+            
+            {viewMode === 'detailed' ? (
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-2">
+                  <h3 className="text-white font-medium flex-1">{item.title || item.suggested_title}</h3>
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${getStatusColor(item.status || item.workflow_stage)}`}></div>
                     <Badge variant="outline" className="text-xs">
-                      <div className={`w-2 h-2 rounded-full ${getPriorityColor(item.priority)} mr-1`}></div>
-                      {item.priority}
+                      {item.status || item.workflow_stage}
                     </Badge>
+                    {item.priority && (
+                      <Badge variant="outline" className="text-xs">
+                        <div className={`w-2 h-2 rounded-full ${getPriorityColor(item.priority)} mr-1`}></div>
+                        {item.priority}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-slate-400">
+                  <div>
+                    <span className="font-medium">Channel:</span> {item.channel_name || 'N/A'}
+                  </div>
+                  <div>
+                    <span className="font-medium">Created:</span> {new Date(item.created_at).toLocaleDateString()}
+                  </div>
+                  {item.ai_confidence_score && (
+                    <div>
+                      <span className="font-medium">Confidence:</span> {(item.ai_confidence_score * 100).toFixed(1)}%
+                    </div>
+                  )}
+                  {item.word_count && (
+                    <div>
+                      <span className="font-medium">Words:</span> {item.word_count}
+                    </div>
                   )}
                 </div>
               </div>
-              
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-slate-400">
-                <div>
-                  <span className="font-medium">Channel:</span> {item.channel_name || 'N/A'}
-                </div>
-                <div>
-                  <span className="font-medium">Created:</span> {new Date(item.created_at).toLocaleDateString()}
-                </div>
-                {item.ai_confidence_score && (
-                  <div>
-                    <span className="font-medium">Confidence:</span> {(item.ai_confidence_score * 100).toFixed(1)}%
+            ) : (
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-white font-medium">{item.title || item.suggested_title}</h3>
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${getStatusColor(item.status || item.workflow_stage)}`}></div>
+                    <Badge variant="outline" className="text-xs">
+                      {item.status || item.workflow_stage}
+                    </Badge>
                   </div>
-                )}
-                {item.word_count && (
-                  <div>
-                    <span className="font-medium">Words:</span> {item.word_count}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="flex-1">
-              <div className="flex items-center justify-between">
-                <h3 className="text-white font-medium">{item.title || item.suggested_title}</h3>
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${getStatusColor(item.status || item.workflow_stage)}`}></div>
-                  <Badge variant="outline" className="text-xs">
-                    {item.status || item.workflow_stage}
-                  </Badge>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
-              <Eye className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
-              <Edit className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
-              <MoreHorizontal className="w-4 h-4" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
+                <Eye className="w-4 h-4" />
+              </Button>
+              <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
+                <Edit className="w-4 h-4" />
+              </Button>
+              <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
+                <MoreHorizontal className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   );
