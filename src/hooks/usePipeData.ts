@@ -310,6 +310,8 @@ async function fetchPreviews(userId: string, filters: PipeFilters, pageSize: num
 }
 
 async function fetchArticles(userId: string, filters: PipeFilters, pageSize: number) {
+  console.log('🔍 fetchArticles called with userId:', userId);
+  
   let query = supabase
     .from('articles')
     .select(`
@@ -344,7 +346,9 @@ async function fetchArticles(userId: string, filters: PipeFilters, pageSize: num
     query = query.lte('created_at', filters.dateRange.to.toISOString());
   }
 
-  return query.order('created_at', { ascending: false });
+  const result = await query.order('created_at', { ascending: false });
+  console.log('🔍 fetchArticles result:', result);
+  return result;
 }
 
 async function fetchWordPressSites(userId: string) {
