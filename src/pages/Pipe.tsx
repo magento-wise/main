@@ -83,6 +83,7 @@ const Pipe: React.FC = () => {
   // Debug logging
   console.log('🔍 Pipe Debug Info:', {
     user: user?.id,
+    userEmail: user?.email,
     isLoading,
     error: error?.message,
     pipeData: pipeData ? {
