@@ -722,8 +722,33 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
   return (
     <Card className={`bg-slate-800/80 backdrop-blur border-slate-700 hover:border-purple-500 transition-all duration-200 ${isSelected ? 'ring-2 ring-purple-500' : ''}`}>
       <CardContent className="p-4">
-        <div className="flex items-center gap-4">
-          <Checkbox checked={isSelected} onCheckedChange={onSelect} />
+        <div className="flex items-start gap-4">
+          <Checkbox checked={isSelected} onCheckedChange={onSelect} className="mt-1" />
+          
+          {/* YouTube Thumbnail with Gradient Shadow */}
+          {item.video_id && (
+            <div className="relative w-24 h-16 flex-shrink-0">
+              <img 
+                src={`https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`}
+                alt="YouTube thumbnail"
+                className="w-full h-full object-cover rounded-lg"
+                onError={(e) => {
+                  // Fallback to default thumbnail if hqdefault fails
+                  e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/default.jpg`;
+                }}
+              />
+              {/* Gray-black gradient overlay on 50% of height */}
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-900/40 to-black/80 rounded-lg"></div>
+              <button
+                onClick={() => window.open(`https://www.youtube.com/watch?v=${item.video_id}`, '_blank')}
+                className="absolute top-1 right-1 bg-blue-500 hover:bg-blue-600 text-white text-xs px-1.5 py-0.5 rounded-full transition-colors duration-200 cursor-pointer flex items-center gap-1"
+                title="Click to open YouTube video"
+              >
+                <Play className="h-2 w-2" />
+                <span className="text-xs">YT</span>
+              </button>
+            </div>
+          )}
           
           {viewMode === 'detailed' ? (
             <div className="flex-1">
