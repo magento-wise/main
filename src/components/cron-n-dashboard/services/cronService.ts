@@ -27,7 +27,37 @@ export class CronService {
     try {
       console.log('🔄 CronService: Fetching all cron jobs...');
       
-      // Get jobs from pg_cron with enhanced error handling
+      // Try to get jobs with last run data first
+      const { data: jobsWithLastRun, error: lastRunError } = await supabase.rpc('get_all_cron_jobs_with_last_run' as any);
+      
+      if (!lastRunError && jobsWithLastRun && Array.isArray(jobsWithLastRun)) {
+        console.log('✅ CronService: Got jobs with last run data');
+        const enhancedJobs = jobsWithLastRun.map((job: any) => ({
+          jobid: job.jobid,
+          schedule: job.schedule,
+          command: job.command,
+          nodename: job.nodename,
+          nodeport: job.nodeport,
+          database: job.database,
+          username: job.username,
+          active: job.active,
+          jobname: job.jobname,
+          lastRun: job.last_run ? new Date(job.last_run) : undefined,
+          successRate: job.last_run_status === 'succeeded' ? 100 : 0,
+          averageDuration: job.last_run_duration || 0,
+          isRunning: false,
+          totalRuns: job.last_run ? 1 : 0,
+          failedRuns: job.last_run_status === 'failed' ? 1 : 0,
+          lastError: job.last_run_status === 'failed' ? 'Last run failed' : undefined
+        }));
+        
+        this.lastCheckTime = new Date();
+        console.log(`✅ CronService: Fetched ${enhancedJobs.length} jobs with last run data`);
+        return { data: enhancedJobs, error: null, success: true };
+      }
+      
+      // Fallback to original method if last run data is not available
+      console.log('⚠️ CronService: Last run data not available, using fallback method');
       const { data: jobs, error: jobsError } = await supabase.rpc('get_active_cron_jobs');
       
       if (jobsError) {
