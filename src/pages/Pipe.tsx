@@ -700,13 +700,14 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
   viewMode
 }) => {
   const [isApproving, setIsApproving] = useState(false);
+  const { user } = useAuth();
 
   const handleApprove = async () => {
     if (isApproving) return;
     
     setIsApproving(true);
     try {
-      const result = await CleanApprovalService.approveAndGenerate(item.id);
+      const result = await CleanApprovalService.approveAndGenerate(item.id, user?.id);
       if (result.success) {
         // The service will show success toast
         console.log('✅ Preview approved successfully:', result);

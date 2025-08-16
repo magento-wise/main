@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 export class CleanApprovalService {
   private static processingSet = new Set<string>();
 
-  static async approveAndGenerate(previewId: string) {
+  static async approveAndGenerate(previewId: string, userId?: string) {
     if (this.processingSet.has(previewId)) {
       return { success: false, message: 'Already processing' };
     }
@@ -17,7 +17,10 @@ export class CleanApprovalService {
       // Use the correct RPC function that triggers full AI generation
       const { data: result, error } = await supabase.rpc(
         'approve_preview_standalone',
-        { p_preview_id: previewId }
+        { 
+          p_preview_id: previewId,
+          p_user_id: userId
+        }
       );
 
       if (error || !result?.success) {

@@ -102,7 +102,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
   // New clean approve handler
   const handleApprove = async (previewId: string) => {
-    const result = await CleanApprovalService.approveAndGenerate(previewId);
+          const result = await CleanApprovalService.approveAndGenerate(previewId, user?.id);
     
     if (result.success) {
       // Refresh the list to remove processed preview
