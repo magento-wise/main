@@ -1,7 +1,7 @@
 -- 🔍 CHECK YOUTUBE_ORG_VIDEOS TABLE STRUCTURE
 -- This script will show us exactly what columns exist in the table
 
--- 1. Check all columns in youtube_org_videos
+-- Check the actual structure of youtube_org_videos table
 SELECT 
   column_name,
   data_type,
@@ -9,7 +9,15 @@ SELECT
   column_default
 FROM information_schema.columns 
 WHERE table_name = 'youtube_org_videos' 
+  AND table_schema = 'public'
 ORDER BY ordinal_position;
+
+-- Check sample data to see what columns exist
+SELECT 
+  *
+FROM youtube_org_videos 
+WHERE created_by_user_id = '65517b9b-945c-4a94-8f99-e6bc2f57f511'
+LIMIT 1;
 
 -- 2. Check if there are any constraints or indexes
 SELECT 
