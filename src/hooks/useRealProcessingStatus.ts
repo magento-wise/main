@@ -166,20 +166,17 @@ export const useRealProcessingStatus = (stage: string): ProcessingStatus => {
       }
     };
 
-    useEffect(() => {
-      // Use refresh manager for smart intervals
-      const { refresh } = useRefreshManager(checkRealStatus, {
-        isProcessing: status.isProcessing,
-        hasErrors,
-        isOnline,
-        activeJobs: status.activeJobs
-      });
+    // Use refresh manager for smart intervals (moved to top level)
+    const { refresh } = useRefreshManager(checkRealStatus, {
+      isProcessing: status.isProcessing,
+      hasErrors,
+      isOnline,
+      activeJobs: status.activeJobs
+    });
 
+    useEffect(() => {
       // Initial check
       checkRealStatus();
-
-      // Refresh manager handles the intervals automatically
-      // No cleanup needed - handled by useRefreshManager
     }, [stage]);
 
   return status;
@@ -424,7 +421,7 @@ export const useChannelScanStatus = () => {
         // Check for recently processed videos (indicates scanning activity)
         const { data: recentPreviews } = await supabase
           .from('article_previews')
-          .select('*, youtube_channels(channel_name)')
+          .select('*')
           .gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString()) // Last hour
           .order('created_at', { ascending: false });
 
