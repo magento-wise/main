@@ -574,7 +574,6 @@
       color: hsl(var(--accent-foreground));
     }
   }
-}
 
 @keyframes pipeline-pulse {
   0%, 100% { 
