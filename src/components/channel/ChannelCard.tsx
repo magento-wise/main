@@ -1464,187 +1464,66 @@ const ChannelCard = ({
                 <SelectValue placeholder="Select time range" />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-white/10">
-                {timeRangeOptions.length > 0 ? timeRangeOptions.map((option) => {
-                  // Calculate progress for this time range
-                  const totalVideos = option.totalVideos || 0;
-                  const processedVideos = option.isProcessed ? (option.videosProcessed || 0) : 0;
-                  const progressPercentage = totalVideos > 0 ? (processedVideos / totalVideos) * 100 : 0;
-                  
-                  return (
-                    <SelectItem 
-                      key={option.value} 
-                      value={option.value}
-                      className={`${
-                        option.isProcessed 
-                          ? 'text-green-400 hover:bg-green-500/10' 
-                          : 'text-white hover:bg-white/10'
-                      }`}
-                    >
-                      <div className="flex flex-col gap-2 w-full">
-                        <div className="flex items-center gap-2">
-                          {option.isProcessed ? (
-                            <CheckCircle className="w-3 h-3 text-green-400" />
-                          ) : (
-                            <div className="w-3 h-3 border border-gray-400 rounded-sm" />
-                          )}
-                          <span>{option.label}</span>
-                          {option.isProcessed && (
-                            <span className="text-xs text-gray-400 ml-auto">
-                              ({option.videosProcessed} videos)
-                            </span>
-                          )}
-                        </div>
-                        
-                        {/* Progress Bar for Remaining Videos */}
-                        <div className="w-full">
-                          <div className="flex justify-between text-xs text-gray-400 mb-1">
-                            <span>Remaining:</span>
-                            <span>{Math.max(0, totalVideos - processedVideos)} videos</span>
-                          </div>
-                          <Progress 
-                            value={progressPercentage} 
-                            className="h-1.5 bg-white/10"
-                          />
-                          <div className="flex justify-between text-xs text-gray-400 mt-1">
-                            <span>{processedVideos} processed</span>
-                            <span>{Math.round(progressPercentage)}% complete</span>
-                          </div>
-                        </div>
-                      </div>
-                    </SelectItem>
-                  );
-                }) : (
+                {timeRangeOptions.length > 0 ? timeRangeOptions.map((option) => (
+                  <SelectItem 
+                    key={option.value} 
+                    value={option.value}
+                    className={`${
+                      option.isProcessed 
+                        ? 'text-green-400 hover:bg-green-500/10' 
+                        : 'text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      {option.isProcessed ? (
+                        <CheckCircle className="w-3 h-3 text-green-400" />
+                      ) : (
+                        <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                      )}
+                      <span>{option.label}</span>
+                      {option.isProcessed && (
+                        <span className="text-xs text-gray-400 ml-auto">
+                          ✓ Completed
+                        </span>
+                      )}
+                    </div>
+                  </SelectItem>
+                )) : (
                   <>
-                    <SelectItem value="1week">
-                      <div className="flex flex-col gap-2 w-full">
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
-                          <span>Last Week</span>
-                        </div>
-                        <div className="w-full">
-                          <div className="flex justify-between text-xs text-gray-400 mb-1">
-                            <span>Remaining:</span>
-                            <span>{videoCountsByRange['1week'] || 0} videos</span>
-                          </div>
-                          <Progress 
-                            value={0} 
-                            className="h-1.5 bg-white/10"
-                          />
-                          <div className="flex justify-between text-xs text-gray-400 mt-1">
-                            <span>0 processed</span>
-                            <span>0% complete</span>
-                          </div>
-                        </div>
+                    <SelectItem value="1week" className="text-white hover:bg-white/10">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                        <span>Last Week</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="1month">
-                      <div className="flex flex-col gap-2 w-full">
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
-                          <span>Last Month</span>
-                        </div>
-                        <div className="w-full">
-                          <div className="flex justify-between text-xs text-gray-400 mb-1">
-                            <span>Remaining:</span>
-                            <span>{videoCountsByRange['1month'] || 0} videos</span>
-                          </div>
-                          <Progress 
-                            value={0} 
-                            className="h-1.5 bg-white/10"
-                          />
-                          <div className="flex justify-between text-xs text-gray-400 mt-1">
-                            <span>0 processed</span>
-                            <span>0% complete</span>
-                          </div>
-                        </div>
+                    <SelectItem value="1month" className="text-white hover:bg-white/10">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                        <span>Last Month</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="3months">
-                      <div className="flex flex-col gap-2 w-full">
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
-                          <span>Last 3 Months</span>
-                        </div>
-                        <div className="w-full">
-                          <div className="flex justify-between text-xs text-gray-400 mb-1">
-                            <span>Remaining:</span>
-                            <span>{videoCountsByRange['3months'] || 0} videos</span>
-                          </div>
-                          <Progress 
-                            value={0} 
-                            className="h-1.5 bg-white/10"
-                          />
-                          <div className="flex justify-between text-xs text-gray-400 mt-1">
-                            <span>0 processed</span>
-                            <span>0% complete</span>
-                          </div>
-                        </div>
+                    <SelectItem value="3months" className="text-white hover:bg-white/10">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                        <span>Last 3 Months</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="6months">
-                      <div className="flex flex-col gap-2 w-full">
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
-                          <span>Last 6 Months</span>
-                        </div>
-                        <div className="w-full">
-                          <div className="flex justify-between text-xs text-gray-400 mb-1">
-                            <span>Remaining:</span>
-                            <span>{videoCountsByRange['6months'] || 0} videos</span>
-                          </div>
-                          <Progress 
-                            value={0} 
-                            className="h-1.5 bg-white/10"
-                          />
-                          <div className="flex justify-between text-xs text-gray-400 mt-1">
-                            <span>0 processed</span>
-                            <span>0% complete</span>
-                          </div>
-                        </div>
+                    <SelectItem value="6months" className="text-white hover:bg-white/10">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                        <span>Last 6 Months</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="1year">
-                      <div className="flex flex-col gap-2 w-full">
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
-                          <span>Last Year</span>
-                        </div>
-                        <div className="w-full">
-                          <div className="flex justify-between text-xs text-gray-400 mb-1">
-                            <span>Remaining:</span>
-                            <span>{videoCountsByRange['1year'] || 0} videos</span>
-                          </div>
-                          <Progress 
-                            value={0} 
-                            className="h-1.5 bg-white/10"
-                          />
-                          <div className="flex justify-between text-xs text-gray-400 mt-1">
-                            <span>0 processed</span>
-                            <span>0% complete</span>
-                          </div>
-                        </div>
+                    <SelectItem value="1year" className="text-white hover:bg-white/10">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                        <span>Last Year</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="all">
-                      <div className="flex flex-col gap-2 w-full">
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 border border-gray-400 rounded-sm" />
-                          <span>All Time</span>
-                        </div>
-                        <div className="w-full">
-                          <div className="flex justify-between text-xs text-gray-400 mb-1">
-                            <span>Remaining:</span>
-                            <span>{videoCountsByRange['all'] || 0} videos</span>
-                          </div>
-                          <Progress 
-                            value={0} 
-                            className="h-1.5 bg-white/10"
-                          />
-                          <div className="flex justify-between text-xs text-gray-400 mt-1">
-                            <span>0 processed</span>
-                            <span>0% complete</span>
-                          </div>
-                        </div>
+                    <SelectItem value="all" className="text-white hover:bg-white/10">
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                        <span>All Time</span>
                       </div>
                     </SelectItem>
                   </>
@@ -1671,44 +1550,15 @@ const ChannelCard = ({
               </SelectContent>
             </Select>
 
-            {estimatedVideos > 0 && (
-              <div className="space-y-3 mt-4 pt-3 border-t border-white/10">
-                <div className="text-xs text-blue-300 flex items-start gap-2">
-                  <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                  <span className="leading-relaxed">
-                    Found {estimatedVideos} videos from {getTimeRangeLabel(selectedTimeRange)} (meeting duration criteria)
-                  </span>
-                </div>
-                
-                {/* Show fallback estimation notice */}
-                {(() => {
-                  // Check if we're using a fallback estimate (when original database count was 0)
-                  const isUsingFallback = estimatedVideos > 0 && channel.video_count && channel.video_count > 0;
-                  
-                  if (isUsingFallback) {
-                    return (
-                      <div className="text-xs text-amber-300 flex items-start gap-2">
-                        <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                        <span className="leading-relaxed">
-                          ⚠️ Estimated count (database may need historical data refresh). Actual processing will use real YouTube data.
-                        </span>
-                      </div>
-                    );
-                  }
-                  return null;
-                })()}
-                
-                {filterableVideos !== estimatedVideos && (
-                  <div className="text-xs text-amber-300 flex items-start gap-2">
-                    <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                    <span className="leading-relaxed">
-                      ~{filterableVideos} videos estimated to meet duration criteria 
-                      (min: {Math.floor(durationSettings.min_duration_seconds / 60)}min, max: {Math.floor(durationSettings.max_duration_seconds / 60)}min{durationSettings.exclude_shorts ? ', no Shorts' : ''})
-                    </span>
-                  </div>
-                )}
+            <div className="space-y-3 mt-4 pt-3 border-t border-white/10">
+              <div className="text-xs text-blue-300 flex items-start gap-2">
+                <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                <span className="leading-relaxed">
+                  Will process videos from {getTimeRangeLabel(selectedTimeRange)} that meet duration criteria 
+                  (min: {Math.floor(durationSettings.min_duration_seconds / 60)}min, max: {Math.floor(durationSettings.max_duration_seconds / 60)}min{durationSettings.exclude_shorts ? ', no Shorts' : ''})
+                </span>
               </div>
-            )}
+            </div>
 
             {estimatedVideos > 500 && (
               <div className="text-xs text-yellow-300 flex items-start gap-2 mt-4 pt-3 border-t border-white/10">
