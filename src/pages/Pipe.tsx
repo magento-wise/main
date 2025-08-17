@@ -99,6 +99,7 @@ const Pipe: React.FC = () => {
   if (user?.id) {
     console.log('🔍 User ID found:', user.id);
     console.log('🔍 User email:', user.email);
+    console.log('🔍 User object:', user);
     // Add a simple alert to see the user ID
     if (!window.userIdShown) {
       alert(`Debug: User ID = ${user.id}, Email = ${user.email}`);
@@ -106,6 +107,7 @@ const Pipe: React.FC = () => {
     }
   } else {
     console.log('🔍 No user ID found!');
+    console.log('🔍 User object:', user);
     if (!window.userIdShown) {
       alert('Debug: No user ID found!');
       window.userIdShown = true;
