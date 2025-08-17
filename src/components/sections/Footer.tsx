@@ -1,16 +1,27 @@
 
 const Footer = () => {
-  return <footer className="py-12 bg-black/40">
-      <div className="container mx-auto px-6 text-center">
-        <div className="flex justify-center mb-4">
-          <img 
-            src="/lovable-uploads/aa13284f-0509-4269-ba1f-df3df1a327ba.png" 
-            alt="AuthorityRank" 
-            className="h-8 w-auto"
-          />
+  return <footer className="py-16 bg-black/50">
+      <div className="container mx-auto px-6">
+        <div className="text-center mb-8">
+          <div className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent mb-4">
+            AuthorityRank
+          </div>
+          <p className="text-gray-300 text-lg mb-6">Building authority through AI-powered content automation</p>
+          
+          <div className="flex justify-center gap-8 text-gray-400 text-sm mb-6">
+            <span>About</span>
+            <span>•</span>
+            <span>Pricing</span>
+            <span>•</span>
+            <span>Docs</span>
+            <span>•</span>
+            <span>Contact</span>
+          </div>
         </div>
-        <h3 className="font-bold text-white mb-2 text-xs">AuthorityRank by YGL Living Well LTD.</h3>
-        <p className="text-gray-400">Building authority through AI-powered content automation</p>
+        
+        <div className="text-center text-gray-500 text-sm">
+          <p>© 2024 AuthorityRank by YGL Living Well LTD. All rights reserved.</p>
+        </div>
       </div>
     </footer>;
 };

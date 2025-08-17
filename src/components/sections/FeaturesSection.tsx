@@ -36,28 +36,28 @@ const FeaturesSection = () => {
   ];
 
   return (
-    <section className="py-20">
+    <section className="py-24">
       <div className="container mx-auto px-6">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
+        <div className="text-center mb-20">
+          <h2 className="text-4xl md:text-6xl font-bold text-white mb-8">
             Built for the <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">AEO + GEO Era</span>
           </h2>
-          <p className="text-xl text-gray-300 max-w-4xl mx-auto">
+          <p className="text-xl md:text-2xl text-gray-300 max-w-4xl mx-auto leading-relaxed">
             Everything you need to dominate answer engines and generative AI systems
           </p>
         </div>
         
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
           {features.map((feature, index) => (
-            <Card key={index} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:scale-105">
-              <CardHeader>
-                <div className="w-12 h-12 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-lg flex items-center justify-center mb-4">
-                  <feature.icon className="w-6 h-6 text-white" />
+            <Card key={index} className="glass-card glass-card-hover p-8 rounded-2xl">
+              <CardHeader className="pb-6">
+                <div className="w-16 h-16 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl flex items-center justify-center mb-6">
+                  <feature.icon className="w-8 h-8 text-white" />
                 </div>
-                <CardTitle className="text-white text-xl">{feature.title}</CardTitle>
+                <CardTitle className="text-white text-2xl font-bold">{feature.title}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-300 text-base">{feature.description}</p>
+                <p className="text-gray-300 text-lg leading-relaxed">{feature.description}</p>
               </CardContent>
             </Card>
           ))}

@@ -25,39 +25,39 @@ const HowItWorksSection = () => {
   ];
 
   return (
-    <section className="py-20 bg-black/20">
+    <section className="py-24 bg-black/20">
       <div className="container mx-auto px-6">
         {/* Section Header */}
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
+        <div className="text-center mb-20">
+          <h2 className="text-4xl md:text-6xl font-bold text-white mb-8">
             Your YouTube Expertise → <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">AI-Optimized Authority</span>
           </h2>
-          <p className="text-xl text-gray-300 max-w-4xl mx-auto">
+          <p className="text-xl md:text-2xl text-gray-300 max-w-4xl mx-auto leading-relaxed">
             No writing. No editing. Just connect your channel and watch your digital authority grow.
           </p>
         </div>
 
         {/* Three Steps */}
-        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-3 gap-12 max-w-7xl mx-auto">
           {steps.map((step, index) => {
             const IconComponent = step.icon;
             return (
-              <Card key={index} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 relative">
-                <CardHeader className="text-center">
+              <Card key={index} className="glass-card glass-card-hover p-8 rounded-2xl relative">
+                <CardHeader className="text-center pb-6">
                   {/* Step Number */}
-                  <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                  <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-lg">
                     {step.number}
                   </div>
                   
                   {/* Icon */}
-                  <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center mx-auto mb-4 mt-6">
-                    <IconComponent className="w-8 h-8 text-white" />
+                  <div className="w-20 h-20 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl flex items-center justify-center mx-auto mb-6 mt-8">
+                    <IconComponent className="w-10 h-10 text-white" />
                   </div>
                   
-                  <CardTitle className="text-white text-xl font-bold">{step.title}</CardTitle>
+                  <CardTitle className="text-white text-2xl font-bold">{step.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-gray-300 text-center leading-relaxed">{step.description}</p>
+                  <p className="text-gray-300 text-center text-lg leading-relaxed">{step.description}</p>
                 </CardContent>
               </Card>
             );

@@ -29,34 +29,34 @@ const ProcessingSection = () => {
   ];
 
   return (
-    <section className="py-20">
+    <section className="py-24 bg-black/10">
       <div className="container mx-auto px-6">
         {/* Section Header */}
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
+        <div className="text-center mb-20">
+          <h2 className="text-4xl md:text-6xl font-bold text-white mb-8">
             Watch Your Content Transform Into{" "}
             <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
               Industry Authority
             </span>
           </h2>
-          <p className="text-xl text-gray-300 max-w-4xl mx-auto">
+          <p className="text-xl md:text-2xl text-gray-300 max-w-4xl mx-auto leading-relaxed">
             Every video becomes the most updated, comprehensive content in your field - making you the go-to expert
           </p>
         </div>
 
         {/* Processing Steps Animation */}
-        <div className="mb-16">
-          <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8 max-w-6xl mx-auto">
+        <div className="mb-20">
+          <div className="flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12 max-w-7xl mx-auto">
             {processingSteps.map((step, index) => (
               <React.Fragment key={index}>
-                <div className="flex flex-col items-center">
-                  <div className="w-20 h-20 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-3xl mb-3 animate-pulse">
+                <div className="glass-card glass-card-hover p-8 text-center rounded-2xl min-w-[200px]">
+                  <div className="w-24 h-24 bg-gradient-to-r from-blue-500 to-purple-500 rounded-3xl flex items-center justify-center text-4xl mb-6 mx-auto">
                     {step.icon}
                   </div>
-                  <span className="text-white font-semibold text-center">{step.label}</span>
+                  <span className="text-white font-semibold text-lg">{step.label}</span>
                 </div>
                 {index < processingSteps.length - 1 && (
-                  <ArrowRight className="w-8 h-8 text-blue-400 transform rotate-90 md:rotate-0" />
+                  <ArrowRight className="w-8 h-8 text-blue-400 transform rotate-90 lg:rotate-0" />
                 )}
               </React.Fragment>
             ))}
@@ -64,19 +64,19 @@ const ProcessingSection = () => {
         </div>
 
         {/* Result Cards */}
-        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-3 gap-8 max-w-7xl mx-auto">
           {resultCards.map((card, index) => {
             const IconComponent = card.icon;
             return (
-              <Card key={index} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:scale-105">
-                <CardHeader>
-                  <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center mb-4">
-                    <IconComponent className="w-6 h-6 text-white" />
+              <Card key={index} className="glass-card glass-card-hover p-8 rounded-2xl">
+                <CardHeader className="pb-6">
+                  <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl flex items-center justify-center mb-6">
+                    <IconComponent className="w-8 h-8 text-white" />
                   </div>
-                  <CardTitle className="text-white text-xl">{card.title}</CardTitle>
+                  <CardTitle className="text-white text-2xl font-bold">{card.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-gray-300">{card.description}</p>
+                  <p className="text-gray-300 text-lg leading-relaxed">{card.description}</p>
                 </CardContent>
               </Card>
             );

@@ -186,26 +186,23 @@
     --input: 220 13% 91%;
     --ring: 263 67% 55%; /* Purple ring color */
 
-    --radius: 0.5rem;
+    --radius: 1rem; /* Increased for modern look */
 
-    /* Text contrast tokens */
-    --text-primary: 220 15% 15%; /* Primary dark text */
-    --text-secondary: 220 10% 35%; /* Secondary medium text */
-    --text-muted: 220 8% 55%; /* Muted lighter text */
-    --text-placeholder: 220 6% 65%; /* Placeholder text */
-
-    /* Form specific tokens */
-    --form-background: 0 0% 100%;
-    --form-foreground: 220 15% 15%;
-    --form-border: 220 13% 91%;
-
-    /* Button tokens for better contrast */
-    --button-primary-bg: 263 67% 55%;
-    --button-primary-fg: 0 0% 100%;
-    --button-secondary-bg: 210 40% 96%;
-    --button-secondary-fg: 220 15% 15%;
-    --button-outline-bg: 0 0% 100%;
-    --button-outline-fg: 220 15% 15%;
+    /* Modern SaaS Design Tokens */
+    --gradient-primary: 231 62% 40% to 262 73% 56%; /* Deep blue to purple */
+    --gradient-glass: rgba(255, 255, 255, 0.1);
+    --glass-border: rgba(255, 255, 255, 0.15);
+    --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+    
+    /* Glass morphism tokens */
+    --bg-glass-primary: rgba(255, 255, 255, 0.05);
+    --bg-glass-secondary: rgba(255, 255, 255, 0.1);
+    --border-glass: rgba(255, 255, 255, 0.15);
+    
+    /* Enhanced shadows */
+    --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-glow: 0 0 40px rgba(139, 92, 246, 0.3);
+    --shadow-card: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 220 15% 25%;
@@ -297,8 +294,57 @@
   }
 }
 
-/* Enhanced Form and Component Accessibility - Proper Semantic Token Usage */
+/* Modern SaaS Landing Page Components */
 @layer components {
+  /* Glass morphism card */
+  .glass-card {
+    background: hsl(var(--bg-glass-primary));
+    backdrop-filter: blur(16px);
+    border: 1px solid hsl(var(--border-glass));
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+  }
+  
+  .glass-card-hover {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .glass-card-hover:hover {
+    background: hsl(var(--bg-glass-secondary));
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-glow);
+  }
+  
+  /* Modern gradient backgrounds */
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--gradient-primary)));
+  }
+  
+  /* Modern button styles */
+  .btn-primary {
+    background: linear-gradient(135deg, hsl(142 71% 45%), hsl(217 91% 60%));
+    box-shadow: 0 4px 14px 0 rgba(34, 197, 94, 0.25);
+    transition: all 0.3s ease;
+  }
+  
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px 0 rgba(34, 197, 94, 0.35);
+  }
+  
+  .btn-glass {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: all 0.3s ease;
+  }
+  
+  .btn-glass:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-1px);
+  }
+
+/* Enhanced Form and Component Accessibility - Proper Semantic Token Usage */
   /* Global form text visibility fix */
   .text-visible {
     color: hsl(var(--text-primary)) !important;
