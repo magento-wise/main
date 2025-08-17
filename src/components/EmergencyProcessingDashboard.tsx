@@ -279,49 +279,43 @@ export default function EmergencyProcessingDashboard() {
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="relative group">
-              <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-blue-400 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200 animate-pulse"></div>
-              <Button
-                onClick={handleProcessStuckVideos}
-                disabled={isProcessing || stats.pending === 0}
-                className="relative w-full bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-400 shadow-xl hover:shadow-blue-500/50 transition-all duration-200 font-bold text-lg py-6"
-                size="lg"
-              >
-                {isProcessing ? (
-                  <>
-                    <div className="w-5 h-5 mr-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Processing Videos...
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-5 h-5 mr-3" />
-                    Process Stuck Videos ({Math.min(stats.pending, 20)})
-                  </>
-                )}
-              </Button>
-            </div>
+            <Button
+              onClick={handleProcessStuckVideos}
+              disabled={isProcessing || stats.pending === 0}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-400 shadow-lg hover:shadow-blue-500/30 transition-all duration-200 font-bold text-lg py-6 hover:scale-105"
+              size="lg"
+            >
+              {isProcessing ? (
+                <>
+                  <div className="w-5 h-5 mr-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Processing Videos...
+                </>
+              ) : (
+                <>
+                  <Play className="w-5 h-5 mr-3" />
+                  Process Stuck Videos ({Math.min(stats.pending, 20)})
+                </>
+              )}
+            </Button>
 
-            <div className="relative group">
-              <div className="absolute -inset-1 bg-gradient-to-r from-green-600 to-green-400 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200 animate-pulse"></div>
-              <Button
-                onClick={handleExtractMissingTranscripts}
-                disabled={isExtractingTranscripts}
-                className="relative w-full bg-green-600 hover:bg-green-700 text-white border-2 border-green-400 shadow-xl hover:shadow-green-500/50 transition-all duration-200 font-bold text-lg py-6"
-                size="lg"
-              >
-                {isExtractingTranscripts ? (
-                  <>
-                    <div className="w-5 h-5 mr-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Extracting Transcripts...
-                  </>
-                ) : (
-                  <>
-                    <FileText className="w-5 h-5 mr-3" />
-                    Extract Missing Transcripts
-                  </>
-                )}
-              </Button>
-            </div>
+            <Button
+              onClick={handleExtractMissingTranscripts}
+              disabled={isExtractingTranscripts}
+              className="w-full bg-green-600 hover:bg-green-700 text-white border-2 border-green-400 shadow-lg hover:shadow-green-500/30 transition-all duration-200 font-bold text-lg py-6 hover:scale-105"
+              size="lg"
+            >
+              {isExtractingTranscripts ? (
+                <>
+                  <div className="w-5 h-5 mr-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Extracting Transcripts...
+                </>
+              ) : (
+                <>
+                  <FileText className="w-5 h-5 mr-3" />
+                  Extract Missing Transcripts
+                </>
+              )}
+            </Button>
           </div>
 
           {lastResult && (
