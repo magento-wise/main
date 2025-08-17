@@ -16,6 +16,48 @@ interface ScanData {
   isScanning: boolean;
 }
 
+// Function to calculate next cron run time
+const calculateNextCronRun = (cronSchedule: string, fromDate: Date = new Date()): Date => {
+  try {
+    // Parse cron schedule (format: "minute hour day month dayOfWeek")
+    const parts = cronSchedule.split(' ');
+    if (parts.length !== 5) {
+      throw new Error('Invalid cron schedule format');
+    }
+
+    const [minute, hour, day, month, dayOfWeek] = parts;
+    
+    // For now, handle the common case: "0 */6 * * *" (every 6 hours)
+    if (minute === '0' && hour.startsWith('*/') && day === '*' && month === '*' && dayOfWeek === '*') {
+      const interval = parseInt(hour.substring(2));
+      const now = new Date(fromDate);
+      
+      // Round down to the nearest interval
+      const currentHour = now.getHours();
+      const nextHour = Math.ceil(currentHour / interval) * interval;
+      
+      const nextRun = new Date(now);
+      nextRun.setHours(nextHour, 0, 0, 0);
+      
+      // If the calculated time is in the past, add one more interval
+      if (nextRun <= now) {
+        nextRun.setHours(nextRun.getHours() + interval);
+      }
+      
+      return nextRun;
+    }
+    
+    // For other cron schedules, return a reasonable estimate
+    // Default to 6 hours from now
+    return new Date(fromDate.getTime() + 6 * 60 * 60 * 1000);
+    
+  } catch (error) {
+    console.warn('Error parsing cron schedule:', error);
+    // Fallback: return 6 hours from now
+    return new Date(fromDate.getTime() + 6 * 60 * 60 * 1000);
+  }
+};
+
 const ScanCountdown: React.FC<ScanCountdownProps> = ({ userId }) => {
   const [scanData, setScanData] = useState<ScanData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,7 +77,7 @@ const ScanCountdown: React.FC<ScanCountdownProps> = ({ userId }) => {
       if (customerError) throw customerError;
 
       // Get billing plan scan frequency
-      let scanFrequencyMinutes = 720; // Default: 12 hours
+      let scanFrequencyMinutes = 360; // Default: 6 hours (matching cron job)
       if (customer.plan_id) {
         const { data: billingPlan, error: planError } = await supabase
           .from('billing_plans')
@@ -48,33 +90,58 @@ const ScanCountdown: React.FC<ScanCountdownProps> = ({ userId }) => {
         }
       }
 
-      // Get last scan time from channels
-      const { data: channels, error: channelsError } = await supabase
-        .from('youtube_channels')
-        .select('last_checked_at')
-        .eq('user_id', userId)
-        .eq('active_status', true)
-        .order('last_checked_at', { ascending: false })
+      // Get the actual next cron job time from the cron.job table
+      const { data: cronJobs, error: cronError } = await supabase
+        .from('cron.job')
+        .select('schedule, last_run')
+        .ilike('command', '%youtube-monitor%')
+        .eq('active', true)
+        .order('last_run', { ascending: false })
         .limit(1);
 
-      if (channelsError) throw channelsError;
+      if (cronError) {
+        console.warn('Could not fetch cron job data:', cronError);
+      }
 
-      const lastScanTime = channels?.[0]?.last_checked_at;
       const now = new Date();
-      
-      // Calculate next scan time
       let nextScanTime: Date;
-      if (lastScanTime) {
-        const lastScan = new Date(lastScanTime);
-        nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
+      let lastScanTime: string | null = null;
+
+      if (cronJobs && cronJobs.length > 0) {
+        const cronJob = cronJobs[0];
+        lastScanTime = cronJob.last_run;
         
-        // If next scan time is in the past, set it to now + frequency
-        if (nextScanTime <= now) {
+        // Parse cron schedule to get next run time
+        // Default cron schedule is "0 */6 * * *" (every 6 hours)
+        const cronSchedule = cronJob.schedule || '0 */6 * * *';
+        nextScanTime = calculateNextCronRun(cronSchedule, now);
+      } else {
+        // Fallback: Get last scan time from channels
+        const { data: channels, error: channelsError } = await supabase
+          .from('youtube_channels')
+          .select('last_checked_at')
+          .eq('user_id', userId)
+          .eq('active_status', true)
+          .order('last_checked_at', { ascending: false })
+          .limit(1);
+
+        if (channelsError) throw channelsError;
+
+        lastScanTime = channels?.[0]?.last_checked_at;
+        
+        // Calculate next scan time based on last scan
+        if (lastScanTime) {
+          const lastScan = new Date(lastScanTime);
+          nextScanTime = new Date(lastScan.getTime() + (scanFrequencyMinutes * 60 * 1000));
+          
+          // If next scan time is in the past, set it to now + frequency
+          if (nextScanTime <= now) {
+            nextScanTime = new Date(now.getTime() + (scanFrequencyMinutes * 60 * 1000));
+          }
+        } else {
+          // No previous scan, set next scan to now + frequency
           nextScanTime = new Date(now.getTime() + (scanFrequencyMinutes * 60 * 1000));
         }
-      } else {
-        // No previous scan, set next scan to now + frequency
-        nextScanTime = new Date(now.getTime() + (scanFrequencyMinutes * 60 * 1000));
       }
 
       const timeRemaining = Math.max(0, nextScanTime.getTime() - now.getTime());
@@ -99,10 +166,10 @@ const ScanCountdown: React.FC<ScanCountdownProps> = ({ userId }) => {
       console.error('Error loading scan data:', error);
       // Set a default scan data to prevent null return
       setScanData({
-        scanFrequencyMinutes: 720,
+        scanFrequencyMinutes: 360, // 6 hours to match cron job
         lastScanTime: null,
-        nextScanTime: new Date(Date.now() + 720 * 60 * 1000),
-        timeRemaining: 720 * 60 * 1000,
+        nextScanTime: new Date(Date.now() + 360 * 60 * 1000),
+        timeRemaining: 360 * 60 * 1000,
         isScanning: false
       });
     } finally {

@@ -1254,8 +1254,8 @@ const ChannelCard = ({
   return <Card className="bg-white/5 backdrop-blur-md border-white/10 h-full flex flex-col" data-channel-card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3 flex-1">
-            <Avatar className="w-10 h-10">
+          <div className="flex items-center space-x-3 flex-1 min-w-0">
+            <Avatar className="w-10 h-10 flex-shrink-0">
               <AvatarImage src={getAvatarUrl()} alt={`${channel.channel_name} icon`} onError={e => {
               console.error(`❌ Failed to load avatar for ${channel.channel_name}:`, getAvatarUrl());
               console.log('Channel data:', {
@@ -1272,7 +1272,7 @@ const ChannelCard = ({
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <Youtube className="w-4 h-4 text-red-500 flex-shrink-0" />
-                <CardTitle className="text-white text-base leading-tight break-words">
+                <CardTitle className="text-white text-base leading-tight break-words truncate">
                   {channel.channel_title || channel.channel_name}
                 </CardTitle>
               </div>
@@ -1281,7 +1281,7 @@ const ChannelCard = ({
               {user?.email === 'yacov@ygl.co.il' && channel.metadata?.historical_processing && (
                 <Badge 
                   variant="outline" 
-                  className={`text-xs px-2 py-1 ${
+                  className={`text-xs px-2 py-1 mt-1 ${
                     channel.metadata.historical_processing.status === 'completed' 
                       ? 'bg-green-500/10 text-green-400 border-green-500/30' :
                     channel.metadata.historical_processing.status === 'processing' 
@@ -1303,7 +1303,7 @@ const ChannelCard = ({
               )}
             </div>
           </div>
-          <Switch checked={channel.active_status} onCheckedChange={handleToggle} className="ml-2 text-gray-950" />
+          <Switch checked={channel.active_status} onCheckedChange={handleToggle} className="ml-2 text-gray-950 flex-shrink-0" />
         </div>
       </CardHeader>
       <CardContent className="pt-0 flex-1 flex flex-col">
@@ -1311,34 +1311,34 @@ const ChannelCard = ({
         {/* Channel Stats */}
         <div className="space-y-3">
           <div className="flex items-center justify-between text-sm">
-            <div className="flex items-center space-x-2 text-gray-300">
-              <Users className="w-4 h-4" />
-              <span>Subscribers:</span>
+            <div className="flex items-center space-x-2 text-gray-300 min-w-0">
+              <Users className="w-4 h-4 flex-shrink-0" />
+              <span className="truncate">Subscribers:</span>
             </div>
-            <span className="text-white font-medium">
+            <span className="text-white font-medium flex-shrink-0 ml-2">
               {channel.subscriber_count ? formatNumber(channel.subscriber_count) : 'Unknown'}
             </span>
           </div>
           
           {channel.video_count && <div className="flex items-center justify-between text-sm">
-              <div className="flex items-center space-x-2 text-gray-300">
-                <Video className="w-4 h-4" />
-                <span>Total Videos:</span>
+              <div className="flex items-center space-x-2 text-gray-300 min-w-0">
+                <Video className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate">Total Videos:</span>
               </div>
-              <span className="text-white font-medium">
+              <span className="text-white font-medium flex-shrink-0 ml-2">
                 {formatNumber(channel.video_count)}
               </span>
             </div>}
           
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-300">Already Processed:</span>
-            <span className="text-white font-medium">{processedCount}</span>
+            <span className="text-gray-300 truncate">Already Processed:</span>
+            <span className="text-white font-medium flex-shrink-0 ml-2">{processedCount}</span>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-300">Remaining:</span>
-              <span className="text-white font-medium">
+              <span className="text-gray-300 truncate">Remaining:</span>
+              <span className="text-white font-medium flex-shrink-0 ml-2">
                 {channel.video_count ? Math.max(0, channel.video_count - processedCount) : 'Unknown'}
               </span>
             </div>
@@ -1351,11 +1351,11 @@ const ChannelCard = ({
                   className="h-2 bg-white/10"
                 />
                 <div className="flex justify-between text-xs text-gray-400 mt-1">
-                  <span>{processedCount} processed</span>
-                  <span>{Math.round((processedCount / channel.video_count) * 100)}% complete</span>
+                  <span className="truncate">{processedCount} processed</span>
+                  <span className="flex-shrink-0 ml-2">{Math.round((processedCount / channel.video_count) * 100)}% complete</span>
                 </div>
                 {processedCount > 0 && (
-                  <div className="text-xs text-blue-400 mt-1">
+                  <div className="text-xs text-blue-400 mt-1 truncate">
                     {Math.max(0, channel.video_count - processedCount)} videos remaining
                   </div>
                 )}
@@ -1364,8 +1364,8 @@ const ChannelCard = ({
           </div>
           
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-300">Status</span>
-            <span className={`px-2 py-1 rounded text-xs ${channel.active_status ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-black'}`}>
+            <span className="text-gray-300 truncate">Status</span>
+            <span className={`px-2 py-1 rounded text-xs flex-shrink-0 ml-2 ${channel.active_status ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-black'}`}>
               {channel.active_status ? 'Active' : 'Paused'}
             </span>
           </div>
@@ -1375,16 +1375,16 @@ const ChannelCard = ({
 
         {/* Monitoring Status */}
         <div className="flex items-center gap-2 text-sm">
-          <CheckCircle className="w-4 h-4 text-green-400" />
-          <span className="text-gray-300">Monitoring:</span>
-          <span className="text-green-400">New videos (automatic)</span>
+          <CheckCircle className="w-4 h-4 text-green-400 flex-shrink-0" />
+          <span className="text-gray-300 truncate">Monitoring:</span>
+          <span className="text-green-400 flex-shrink-0 ml-1">New videos (automatic)</span>
         </div>
 
         {/* Historical Processing Section */}
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm">
-            <History className="w-4 h-4 text-blue-400" />
-            <span className="text-white font-medium">Historical Processing:</span>
+            <History className="w-4 h-4 text-blue-400 flex-shrink-0" />
+            <span className="text-white font-medium truncate">Historical Processing:</span>
           </div>
 
           {/* Status Indicator */}
