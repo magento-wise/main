@@ -48,6 +48,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const queryClient = useQueryClient();
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
   const { user } = useAuth();
+  // const { data: userLanguage = 'en' } = useUserLanguage(user?.id); // Removed language hook
 
   // Fetch pending article previews
   const { data: previews = [], isLoading, refetch } = useQuery({
@@ -97,7 +98,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       console.log('🔍 NewSuggestionsTab: Successfully fetched previews:', data?.length);
 
       // For now, show all previews since we removed the filtering columns
-      return (data as ArticlePreview[]) || [];
+      return data || [];
     },
     refetchInterval: 3000, // Check every 3 seconds for completion status
   });
@@ -412,25 +413,25 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                           onClick={() => handleApprove(preview.id)}
                           disabled={CleanApprovalService.isProcessing(preview.id)}
                           size="default"
-                          className="h-10 w-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center rounded-full"
-                          title="Approve & Generate"
+                          className="h-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
+                          title="Generate Full Article"
                         >
                           {CleanApprovalService.isProcessing(preview.id) ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <Loader2 className="w-4 h-4 animate-spin mr-2" />
                           ) : (
-                            <Check className="h-4 w-4" />
+                            <Check className="h-4 w-4 mr-2" />
                           )}
+                          Generate Full Article
                         </Button>
                         
                         <Button
                           onClick={() => rejectMutation.mutate(preview.id)}
                           disabled={rejectMutation.isPending}
                           size="default"
-                          className="h-10 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
-                          title="Reject and move to trash"
+                          className="h-10 w-10 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center rounded-full"
+                          title="Reject article"
                         >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Reject
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                                          </CardContent>
