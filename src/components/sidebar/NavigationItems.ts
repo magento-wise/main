@@ -68,6 +68,13 @@ export const navigationItems = [
     description: 'Real-time pipeline dashboard with advanced filtering and bulk operations',
     badge: 'NEW'
   },
+  {
+    title: 'Enhanced Dashboard',
+    url: '/enhanced-dashboard',
+    icon: BarChart3,
+    description: 'Enhanced content dashboard with real-time processing status',
+    badge: 'BETA'
+  },
 
   {
     title: 'Billing',

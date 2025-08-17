@@ -36,6 +36,7 @@ export const EnhancedContentDashboard: React.FC<EnhancedContentDashboardProps> =
   stats: propStats,
   onRefresh
 }) => {
+  console.log('🔍 EnhancedContentDashboard: Component rendering');
   const { user } = useAuth();
   const [selectedQueueStage, setSelectedQueueStage] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -50,7 +51,11 @@ export const EnhancedContentDashboard: React.FC<EnhancedContentDashboardProps> =
 
   // Fetch real stats from database
   const fetchRealStats = async () => {
-    if (!user) return;
+    console.log('🔍 EnhancedContentDashboard: fetchRealStats called, user:', user?.email);
+    if (!user) {
+      console.log('🔍 EnhancedContentDashboard: No user, returning early');
+      return;
+    }
     
     try {
       setLoading(true);
