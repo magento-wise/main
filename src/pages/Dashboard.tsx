@@ -52,6 +52,7 @@ import UsageSummary from '@/components/customer/UsageSummary';
 import UpgradeBanner from '@/components/customer/UpgradeBanner';
 import ScanCountdown from '@/components/customer/ScanCountdown';
 import UnifiedDataBanner from '@/components/UnifiedDataBanner';
+import NewSuggestionsTab from '@/components/dashboard/NewSuggestionsTab';
 
 interface DashboardStats {
   totalArticles: number;
@@ -379,91 +380,8 @@ const Dashboard = () => {
           </CardContent>
         </Card>
 
-        {/* New Suggestions Pipeline */}
-        <Card className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 backdrop-blur-md border-purple-500/30 shadow-2xl shadow-purple-500/20 relative overflow-hidden">
-          {/* Background decoration */}
-          <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 to-blue-500/5"></div>
-          
-          <CardHeader className="relative z-10">
-            <CardTitle className="flex items-center space-x-2">
-              <Lightbulb className="w-5 h-5 text-purple-600" />
-              <span>New Suggestions</span>
-              <Badge variant="outline" className="ml-2">3</Badge>
-            </CardTitle>
-            <CardDescription>
-              AI-powered content suggestions based on your YouTube channels and strategy
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="relative z-10">
-            <div className="space-y-4">
-              <div className="p-4 rounded-lg border bg-purple-50 border-purple-200">
-                <div className="flex items-start space-x-3">
-                  <div className="flex-shrink-0 mt-0.5">
-                    <Target className="w-5 h-5 text-purple-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-medium text-gray-900">Improve Opening Technique</h4>
-                    <p className="text-sm text-gray-600 mt-1">
-                      Based on your recent videos, try starting with a compelling question or statistic to hook viewers immediately.
-                    </p>
-                    <div className="mt-2 flex space-x-2">
-                      <Button size="sm" variant="outline" className="text-purple-600 border-purple-300">
-                        Apply Suggestion
-                      </Button>
-                      <Button size="sm" variant="ghost">
-                        Dismiss
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg border bg-blue-50 border-blue-200">
-                <div className="flex items-start space-x-3">
-                  <div className="flex-shrink-0 mt-0.5">
-                    <MessageSquare className="w-5 h-5 text-blue-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-medium text-gray-900">Better Objection Handling</h4>
-                    <p className="text-sm text-gray-600 mt-1">
-                      Your audience frequently asks about pricing. Consider creating a dedicated video addressing common pricing concerns.
-                    </p>
-                    <div className="mt-2 flex space-x-2">
-                      <Button size="sm" variant="outline" className="text-blue-600 border-blue-300">
-                        Create Video
-                      </Button>
-                      <Button size="sm" variant="ghost">
-                        Dismiss
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg border bg-green-50 border-green-200">
-                <div className="flex items-start space-x-3">
-                  <div className="flex-shrink-0 mt-0.5">
-                    <TrendingUp className="w-5 h-5 text-green-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-medium text-gray-900">Implement SPIN Selling</h4>
-                    <p className="text-sm text-gray-600 mt-1">
-                      Your content analysis shows high engagement on problem-solving videos. Consider structuring future content using SPIN methodology.
-                    </p>
-                    <div className="mt-2 flex space-x-2">
-                      <Button size="sm" variant="outline" className="text-green-600 border-green-300">
-                        Learn More
-                      </Button>
-                      <Button size="sm" variant="ghost">
-                        Dismiss
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {/* New Suggestions Tab */}
+        <NewSuggestionsTab />
 
         {/* Unified Data Banner */}
         <UnifiedDataBanner userId={user?.id || ''} showScanCountdown={true} />
