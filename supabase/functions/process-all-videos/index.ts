@@ -7,6 +7,86 @@ export const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
 };
 
+// Simple transcript extractor using YouTube API
+async function extractTranscript(videoId: string, supabase: any): Promise<string> {
+  try {
+    console.log(`🎬 Extracting transcript for video: ${videoId}`);
+    
+    // First check if we already have a transcript
+    const { data: existingTranscript } = await supabase
+      .from('youtube_transcript_master')
+      .select('transcript')
+      .eq('video_id', videoId)
+      .single();
+
+    if (existingTranscript?.transcript) {
+      console.log(`✅ Found existing transcript for ${videoId}`);
+      return existingTranscript.transcript;
+    }
+
+    // Get YouTube API key
+    const { data: apiKey } = await supabase
+      .from('youtube_api_keys')
+      .select('api_key')
+      .eq('status', 'active')
+      .order('daily_quota_used', { ascending: true })
+      .limit(1)
+      .single();
+
+    if (!apiKey?.api_key) {
+      throw new Error('No active YouTube API key found');
+    }
+
+    // Extract transcript using YouTube API
+    const transcriptUrl = `https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId=${videoId}&key=${apiKey.api_key}`;
+    
+    const response = await fetch(transcriptUrl);
+    const data = await response.json();
+
+    if (!data.items || data.items.length === 0) {
+      console.log(`⚠️ No captions found for video ${videoId}`);
+      return '';
+    }
+
+    // Get the first available caption track
+    const captionId = data.items[0].id;
+    const captionUrl = `https://www.googleapis.com/youtube/v3/captions/${captionId}?key=${apiKey.api_key}`;
+    
+    const captionResponse = await fetch(captionUrl, {
+      headers: {
+        'Authorization': `Bearer ${apiKey.api_key}`,
+        'Accept': 'application/json'
+      }
+    });
+
+    if (!captionResponse.ok) {
+      console.log(`⚠️ Could not fetch caption for video ${videoId}`);
+      return '';
+    }
+
+    const captionData = await captionResponse.text();
+    
+    // Parse the caption data (simplified - you might need a proper parser)
+    const transcript = captionData.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+
+    // Save transcript to database
+    await supabase
+      .from('youtube_transcript_master')
+      .upsert({
+        video_id: videoId,
+        transcript: transcript,
+        created_at: new Date().toISOString()
+      });
+
+    console.log(`✅ Extracted and saved transcript for ${videoId}`);
+    return transcript;
+
+  } catch (error) {
+    console.error(`❌ Error extracting transcript for ${videoId}:`, error);
+    return '';
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -46,7 +126,7 @@ Deno.serve(async (req) => {
       .select("id, video_id, metadata, organization_id")
       .eq("created_by_user_id", user.id)
       .eq("status", "pending")
-      .limit(500); // safety cap
+      .limit(50); // Process fewer videos to avoid quota issues
 
     if (listErr) throw listErr;
 
@@ -71,6 +151,19 @@ Deno.serve(async (req) => {
         const description = video.metadata?.description || '';
         const channelName = video.metadata?.channelTitle || 'Unknown Channel';
 
+        // Try to extract transcript
+        const transcript = await extractTranscript(video.video_id, supabase);
+        
+        // Create summary from transcript or description
+        let summary = '';
+        if (transcript && transcript.length > 100) {
+          summary = transcript.substring(0, 300) + '...';
+        } else if (description && description.length > 50) {
+          summary = description.substring(0, 200) + '...';
+        } else {
+          summary = 'Comprehensive analysis and insights from the original video content.';
+        }
+
         // Generate article preview data
         const preview = {
           id: crypto.randomUUID(),
@@ -79,7 +172,7 @@ Deno.serve(async (req) => {
           video_title: title,
           video_url: `https://youtube.com/watch?v=${video.video_id}`,
           suggested_title: `Complete Guide: ${title} - Insights from ${channelName}`,
-          summary: description.length > 200 ? description.substring(0, 200) + '...' : description || 'Comprehensive analysis and insights from the original video content.',
+          summary: summary,
           strategic_fit: 'Content Creation',
           strategic_value: 'High - Popular content with good engagement',
           status: 'pending',
@@ -114,7 +207,7 @@ Deno.serve(async (req) => {
         processedCount++;
 
         // Small delay to prevent overwhelming the system
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await new Promise(resolve => setTimeout(resolve, 2000)); // Increased delay for API quota
 
       } catch (error: any) {
         console.error(`❌ Error processing video ${video.video_id}:`, error);
