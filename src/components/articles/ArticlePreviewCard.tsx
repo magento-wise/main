@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Play, ExternalLink } from "lucide-react";
+import { CleanApprovalService } from "@/services/CleanApprovalService";
+import { useAuth } from "@/hooks/useAuth";
 
 export type PreviewStatus = "pending" | "processing" | "approved" | "rejected";
 
@@ -44,6 +46,32 @@ export function ArticlePreviewCard(props: ArticlePreviewCardProps) {
     status,
     onOpen,
   } = props;
+
+  const { user } = useAuth();
+  const [isGenerating, setIsGenerating] = React.useState(false);
+
+  const handleGenerateFullArticle = async () => {
+    if (!user) {
+      console.error('No user found');
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const result = await CleanApprovalService.approveAndGenerate(id, user.id);
+      if (result.success) {
+        console.log('✅ Full article generation started:', result);
+        // Optionally trigger a refetch of the data
+        if (onOpen) {
+          onOpen(id);
+        }
+      }
+    } catch (error) {
+      console.error('❌ Error generating full article:', error);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   return (
     <Card className="relative overflow-hidden bg-[#3b1660] border-[#8a48ff]/30 text-white shadow-xl">
@@ -138,9 +166,17 @@ export function ArticlePreviewCard(props: ArticlePreviewCardProps) {
           <Button
             variant="secondary"
             className="w-full bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
-            onClick={() => onOpen?.(id)}
+            onClick={handleGenerateFullArticle}
+            disabled={isGenerating || CleanApprovalService.isProcessing(id)}
           >
-            Generate Full Article
+            {isGenerating || CleanApprovalService.isProcessing(id) ? (
+              <>
+                <div className="w-4 h-4 mr-2 border-2 border-emerald-200 border-t-transparent rounded-full animate-spin" />
+                Generating...
+              </>
+            ) : (
+              "Generate Full Article"
+            )}
           </Button>
         </div>
       </CardContent>

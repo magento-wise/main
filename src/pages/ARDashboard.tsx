@@ -57,6 +57,14 @@ export default function ARDashboard() {
     enabled: !!user,
   });
 
+  const handleArticleGenerated = (previewId: string) => {
+    console.log('🔄 Article generated, refetching data...');
+    // Refetch data after a short delay to allow the database to update
+    setTimeout(() => {
+      refetch();
+    }, 2000);
+  };
+
   return (
     <div className="min-h-screen w-full bg-[#2b0f49] px-6 py-8">
       <div className="mx-auto max-w-7xl">
@@ -101,11 +109,7 @@ export default function ARDashboard() {
                     strategic_fit={p.strategic_fit}
                     created_at={p.created_at}
                     status={(p.status as any) ?? "pending"}
-                    onOpen={() => {
-                      // Navigate to full article / detail drawer if you have it
-                      // e.g., navigate(`/articles/${p.id}`)
-                      console.log('Opening article:', p.id);
-                    }}
+                    onOpen={handleArticleGenerated}
                   />
                 ))}
               </div>
@@ -120,7 +124,12 @@ export default function ARDashboard() {
                 {(data ?? [])
                   .filter((p) => p.status === "pending")
                   .map((p) => (
-                    <ArticlePreviewCard key={p.id} {...(p as any)} id={p.id!} />
+                    <ArticlePreviewCard 
+                      key={p.id} 
+                      {...(p as any)} 
+                      id={p.id!} 
+                      onOpen={handleArticleGenerated}
+                    />
                   ))}
               </div>
             )}
@@ -134,7 +143,12 @@ export default function ARDashboard() {
                 {(data ?? [])
                   .filter((p) => p.status === "approved")
                   .map((p) => (
-                    <ArticlePreviewCard key={p.id} {...(p as any)} id={p.id!} />
+                    <ArticlePreviewCard 
+                      key={p.id} 
+                      {...(p as any)} 
+                      id={p.id!} 
+                      onOpen={handleArticleGenerated}
+                    />
                   ))}
               </div>
             )}
