@@ -251,112 +251,115 @@ export const usePipeData = (
 
 // Helper functions for cleaner code organization
 async function fetchPreviews(userId: string, filters: PipeFilters, pageSize: number) {
-  let query = supabase
-    .from('article_previews')
-    .select(`
-      id,
-      video_id,
-      suggested_title,
-      summary,
-      status,
-      user_id,
-      created_at,
-      approved_at,
-      generation_article_id,
-      channel_name,
-      video_title,
-      video_url,
-      youtube_thumbnail_url,
-      priority,
-      ai_confidence_score,
-      estimated_word_count,
-      customer_tier
-    `)
-    .eq('user_id', userId) // Use only user_id since customer_id was migrated
-    .in('status', ['pending', 'approved']) // Include approved previews too
-    .limit(pageSize);
+  console.log('🔍 fetchPreviews called with userId:', userId);
+  
+  try {
+    let query = supabase
+      .from('article_previews')
+      .select(`
+        id,
+        video_id,
+        suggested_title,
+        summary,
+        status,
+        user_id,
+        created_at,
+        approved_at,
+        generation_article_id,
+        channel_name,
+        video_title,
+        video_url
+      `)
+      .eq('user_id', userId) // Use only user_id since customer_id was migrated
+      .in('status', ['pending', 'approved']) // Include approved previews too
+      .limit(pageSize);
 
-  // Apply filters
-  if (filters.search) {
-    query = query.or(`suggested_title.ilike.%${filters.search}%,video_title.ilike.%${filters.search}%,channel_name.ilike.%${filters.search}%`);
+    // Apply filters
+    if (filters.search) {
+      query = query.or(`suggested_title.ilike.%${filters.search}%,video_title.ilike.%${filters.search}%,channel_name.ilike.%${filters.search}%`);
+    }
+
+    if (filters.channels.length > 0) {
+      query = query.in('channel_name', filters.channels);
+    }
+
+    if (filters.priority) {
+      query = query.eq('priority', filters.priority);
+    }
+
+    if (filters.customerTier) {
+      query = query.eq('customer_tier', filters.customerTier);
+    }
+
+    if (filters.minConfidenceScore) {
+      query = query.gte('ai_confidence_score', filters.minConfidenceScore);
+    }
+
+    if (filters.dateRange.from) {
+      query = query.gte('created_at', filters.dateRange.from.toISOString());
+    }
+
+    if (filters.dateRange.to) {
+      query = query.lte('created_at', filters.dateRange.to.toISOString());
+    }
+
+    const result = await query.order('created_at', { ascending: false });
+    console.log('🔍 fetchPreviews result:', result);
+    return result;
+  } catch (error) {
+    console.error('❌ Error in fetchPreviews:', error);
+    throw error;
   }
-
-  if (filters.channels.length > 0) {
-    query = query.in('channel_name', filters.channels);
-  }
-
-  if (filters.priority) {
-    query = query.eq('priority', filters.priority);
-  }
-
-  if (filters.customerTier) {
-    query = query.eq('customer_tier', filters.customerTier);
-  }
-
-  if (filters.minConfidenceScore) {
-    query = query.gte('ai_confidence_score', filters.minConfidenceScore);
-  }
-
-  if (filters.dateRange.from) {
-    query = query.gte('created_at', filters.dateRange.from.toISOString());
-  }
-
-  if (filters.dateRange.to) {
-    query = query.lte('created_at', filters.dateRange.to.toISOString());
-  }
-
-  return query.order('created_at', { ascending: false });
 }
 
 async function fetchArticles(userId: string, filters: PipeFilters, pageSize: number) {
   console.log('🔍 fetchArticles called with userId:', userId);
   
-  let query = supabase
-    .from('articles')
-    .select(`
-      id,
-      preview_id,
-      user_id,
-      title,
-      content,
-      status,
-      workflow_stage,
-      created_at,
-      updated_at,
-      published_at,
-      scheduled_publish_at,
-      wordpress_site_id,
-      wordpress_post_id,
-      full_article_generated_at,
-      ready_for_schedule_at
-    `)
-    .eq('user_id', userId) // Use only user_id since customer_id was migrated
-    .limit(pageSize * 2); // Fetch more articles since we filter them into categories
+  try {
+    let query = supabase
+      .from('articles')
+      .select(`
+        id,
+        preview_id,
+        user_id,
+        title,
+        content,
+        status,
+        workflow_stage,
+        created_at,
+        published_at
+      `)
+      .eq('user_id', userId) // Use only user_id since customer_id was migrated
+      .limit(pageSize * 2); // Fetch more articles since we filter them into categories
 
-  // Apply filters
-  if (filters.search) {
-    query = query.ilike('title', `%${filters.search}%`);
+    // Apply filters
+    if (filters.search) {
+      query = query.ilike('title', `%${filters.search}%`);
+    }
+
+    if (filters.status.length > 0) {
+      query = query.in('status', filters.status);
+    }
+
+    if (filters.workflowStage.length > 0) {
+      query = query.in('workflow_stage', filters.workflowStage);
+    }
+
+    if (filters.dateRange.from) {
+      query = query.gte('created_at', filters.dateRange.from.toISOString());
+    }
+
+    if (filters.dateRange.to) {
+      query = query.lte('created_at', filters.dateRange.to.toISOString());
+    }
+
+    const result = await query.order('created_at', { ascending: false });
+    console.log('🔍 fetchArticles result:', result);
+    return result;
+  } catch (error) {
+    console.error('❌ Error in fetchArticles:', error);
+    throw error;
   }
-
-  if (filters.status.length > 0) {
-    query = query.in('status', filters.status);
-  }
-
-  if (filters.workflowStage.length > 0) {
-    query = query.in('workflow_stage', filters.workflowStage);
-  }
-
-  if (filters.dateRange.from) {
-    query = query.gte('created_at', filters.dateRange.from.toISOString());
-  }
-
-  if (filters.dateRange.to) {
-    query = query.lte('created_at', filters.dateRange.to.toISOString());
-  }
-
-  const result = await query.order('created_at', { ascending: false });
-  console.log('🔍 fetchArticles result:', result);
-  return result;
 }
 
 async function fetchWordPressSites(userId: string) {
