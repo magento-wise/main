@@ -479,7 +479,7 @@ interface NewSuggestionsTabProps {
 }
 
 export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode = 'grid' }) => {
-  console.log('🎯 NewSuggestionsTab RENDERED - Version 2.0 - Button design updated');
+  console.log('🎯 NewSuggestionsTab RENDERED - Version 3.0 - Button styling fixed');
   return (
     <BulkSelectionProvider>
       <NewSuggestionsContent viewMode={viewMode} />
