@@ -22,22 +22,23 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
         console.log('🔍 Fetching org videos for user:', orgId);
         console.log('🔍 Query parameters:', { orgId, limit });
         
-        // First, let's test a simple query to see the table structure
-        console.log('🔍 Testing table structure...');
-        const { data: testData, error: testError } = await (supabase as any)
-          .from('youtube_org_videos')
-          .select('id, video_id')
-          .limit(1);
+        // First, get the customer/organization ID for this user
+        console.log('🔍 Getting customer ID for user...');
+        const { data: customer, error: customerError } = await supabase
+          .from('customers')
+          .select('id')
+          .eq('user_id', orgId)
+          .single();
 
-        if (testError) {
-          console.error('❌ Test query failed:', testError);
-          throw new Error(`Table access test failed: ${testError.message}`);
+        if (customerError || !customer) {
+          console.error('❌ Error getting customer:', customerError);
+          throw new Error('Customer not found for this user');
         }
 
-        console.log('✅ Table access test passed');
+        console.log('✅ Found customer ID:', customer.id);
 
-        // TEMPORARILY: Show all videos without filtering to debug the issue
-        console.log('🔍 Executing query to show ALL videos (debug mode)...');
+        // Now query videos using organization_id
+        console.log('🔍 Executing query with organization_id filter...');
         const { data, error } = await (supabase as any)
           .from('youtube_org_videos')
           .select(`
@@ -50,6 +51,7 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
             organization_id,
             created_by_user_id
           `)
+          .eq('organization_id', customer.id)
           .order('created_at', { ascending: false })
           .limit(limit);
 
@@ -61,7 +63,6 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
 
         console.log('✅ Found org videos:', data?.length || 0);
         console.log('✅ Sample data:', data?.[0]);
-        console.log('✅ All videos data:', data);
         
         if (mounted) {
           setRows(data || []);
@@ -91,9 +92,9 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
     <div className="p-3 space-y-2">
       {rows.length === 0 && (
         <div className="text-sm opacity-70">
-          No videos found in the system. 
+          No videos found for this organization. 
           <br />
-          <span className="text-xs">This might indicate a data issue.</span>
+          <span className="text-xs">Videos will appear here once they are processed by the monitoring system.</span>
         </div>
       )}
       {rows.map((r) => {
@@ -108,8 +109,6 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
             <div className="text-sm font-medium truncate">{title}</div>
             <div className="text-xs opacity-70">ID: {r.video_id}</div>
             <div className="text-xs opacity-50">Status: {status}</div>
-            <div className="text-xs opacity-50">User: {r.created_by_user_id ? r.created_by_user_id.substring(0, 8) + '...' : 'NULL'}</div>
-            <div className="text-xs opacity-50">Org: {r.organization_id ? r.organization_id.substring(0, 8) + '...' : 'NULL'}</div>
             {r.created_at && (
               <div className="text-xs opacity-50">
                 {new Date(r.created_at).toLocaleDateString()}

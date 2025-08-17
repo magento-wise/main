@@ -27,11 +27,11 @@ export class DirectVideoProcessor {
 
       console.log('✅ Found customer:', customer.id);
 
-      // Get all pending videos for this user (using created_by_user_id)
+      // Get all pending videos for this organization (using organization_id)
       const { data: pendingVideos, error: videosError } = await (supabase as any)
         .from('youtube_org_videos')
         .select('*')
-        .eq('created_by_user_id', userId)
+        .eq('organization_id', customer.id)
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
         .limit(20); // Process 20 at a time
@@ -211,7 +211,7 @@ export class DirectVideoProcessor {
       const { data: stats } = await (supabase as any)
         .from('youtube_org_videos')
         .select('status')
-        .eq('created_by_user_id', userId);
+        .eq('organization_id', customer.id);
 
       if (!stats) return { pending: 0, processed: 0, error: 0 };
 
