@@ -36,8 +36,8 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
 
         console.log('✅ Table access test passed');
 
-        // Now try the full query using created_by_user_id
-        console.log('🔍 Executing full query with created_by_user_id filter...');
+        // TEMPORARILY: Show all videos without filtering to debug the issue
+        console.log('🔍 Executing query to show ALL videos (debug mode)...');
         const { data, error } = await (supabase as any)
           .from('youtube_org_videos')
           .select(`
@@ -50,7 +50,6 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
             organization_id,
             created_by_user_id
           `)
-          .eq('created_by_user_id', orgId)
           .order('created_at', { ascending: false })
           .limit(limit);
 
@@ -62,6 +61,7 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
 
         console.log('✅ Found org videos:', data?.length || 0);
         console.log('✅ Sample data:', data?.[0]);
+        console.log('✅ All videos data:', data);
         
         if (mounted) {
           setRows(data || []);
@@ -91,9 +91,9 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
     <div className="p-3 space-y-2">
       {rows.length === 0 && (
         <div className="text-sm opacity-70">
-          No videos found for this user. 
+          No videos found in the system. 
           <br />
-          <span className="text-xs">Videos will appear here once they are processed by the monitoring system.</span>
+          <span className="text-xs">This might indicate a data issue.</span>
         </div>
       )}
       {rows.map((r) => {
@@ -108,6 +108,8 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
             <div className="text-sm font-medium truncate">{title}</div>
             <div className="text-xs opacity-70">ID: {r.video_id}</div>
             <div className="text-xs opacity-50">Status: {status}</div>
+            <div className="text-xs opacity-50">User: {r.created_by_user_id ? r.created_by_user_id.substring(0, 8) + '...' : 'NULL'}</div>
+            <div className="text-xs opacity-50">Org: {r.organization_id ? r.organization_id.substring(0, 8) + '...' : 'NULL'}</div>
             {r.created_at && (
               <div className="text-xs opacity-50">
                 {new Date(r.created_at).toLocaleDateString()}
