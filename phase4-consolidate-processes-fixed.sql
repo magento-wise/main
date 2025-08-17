@@ -451,11 +451,10 @@ BEGIN
       'status', status,
       'processed_count', processed_count,
       'error_count', error_count
-    )
+    ) ORDER BY start_time DESC
   ) INTO recent_executions
   FROM pipeline_execution_log
-  WHERE start_time > NOW() - INTERVAL '24 hours'
-  ORDER BY start_time DESC;
+  WHERE start_time > NOW() - INTERVAL '24 hours';
 
   -- Get current locks
   SELECT json_agg(
