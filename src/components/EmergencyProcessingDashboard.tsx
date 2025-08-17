@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
 import { AlertTriangle, Play, CheckCircle, XCircle, RefreshCw, FileText } from 'lucide-react';
 
 export default function EmergencyProcessingDashboard() {
@@ -27,20 +28,18 @@ export default function EmergencyProcessingDashboard() {
     
     setIsRefreshing(true);
     try {
-      // Use the new SQL function for monitoring status
-      const { data, error } = await supabase.rpc('get_youtube_monitoring_status');
-      
-      if (error) {
-        throw error;
-      }
-
-      setStats({
-        pending: data.pending_videos || 0,
-        processed: data.completed_videos || 0,
-        error: data.error_videos || 0
+      // For now, just show a message to run the SQL script
+      toast({
+        title: "Database Schema Update Required",
+        description: "Please run the fix-missing-schema.sql script in your Supabase SQL Editor first.",
+        variant: "destructive"
       });
+      
+      // Set default stats
+      setStats({ pending: 0, processed: 0, error: 0 });
     } catch (error) {
       console.error('Error loading stats:', error);
+      setStats({ pending: 0, processed: 0, error: 0 });
     } finally {
       setIsRefreshing(false);
     }
@@ -51,24 +50,13 @@ export default function EmergencyProcessingDashboard() {
 
     setIsProcessing(true);
     try {
-      // Use the new SQL function for emergency processing
-      const { data, error } = await supabase.rpc('process_stuck_videos_emergency');
+      toast({
+        title: "Database Schema Update Required",
+        description: "Please run the fix-missing-schema.sql script in your Supabase SQL Editor first.",
+        variant: "destructive"
+      });
       
-      if (error) {
-        throw error;
-      }
-
-      const result = {
-        success: data.success,
-        message: data.message,
-        processed: data.processed_count,
-        errors: data.error_count
-      };
-      
-      setLastResult(result);
-      
-      // Refresh stats after processing
-      await loadStats();
+      setLastResult({ success: false, message: 'Please update database schema first' });
       
     } catch (error) {
       console.error('Error processing videos:', error);
@@ -83,24 +71,13 @@ export default function EmergencyProcessingDashboard() {
 
     setIsExtractingTranscripts(true);
     try {
-      // Use the new SQL function for transcript extraction
-      const { data, error } = await supabase.rpc('extract_missing_transcripts');
+      toast({
+        title: "Database Schema Update Required",
+        description: "Please run the fix-missing-schema.sql script in your Supabase SQL Editor first.",
+        variant: "destructive"
+      });
       
-      if (error) {
-        throw error;
-      }
-
-      const result = {
-        success: data.success,
-        message: data.message,
-        transcriptsCreated: data.transcripts_created,
-        errors: data.errors
-      };
-      
-      setLastResult(result);
-      
-      // Refresh stats after processing
-      await loadStats();
+      setLastResult({ success: false, message: 'Please update database schema first' });
       
     } catch (error) {
       console.error('Error extracting transcripts:', error);
