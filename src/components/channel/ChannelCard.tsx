@@ -643,8 +643,56 @@ const ChannelCard = ({
           message: videoStats.message
         });
 
-        setEstimatedVideos(filteredVideos);
-        setFilterableVideos(filteredVideos);
+        // If the database function returns 0 videos, provide a reasonable fallback estimate
+        let estimatedCount = filteredVideos;
+        
+        console.log(`📊 Debug video count for ${channel.channel_name}:`, {
+          timeRange: selectedTimeRange,
+          days,
+          filteredVideos,
+          totalVideos,
+          channelVideoCount: channel.video_count,
+          subscriberCount: channel.subscriber_count,
+          willUseFallback: filteredVideos === 0
+        });
+        
+        if (filteredVideos === 0) {
+          // Provide a fallback estimate based on channel activity or reasonable defaults
+          const channelSize = channel.video_count || 100; // Default to 100 if unknown
+          const subscriberCount = channel.subscriber_count || 1000; // Default to 1K if unknown
+          
+          // Estimate posting frequency based on channel size
+          let weeklyPostingRate = 1; // Default 1 video per week
+          if (subscriberCount > 1000000) {
+            weeklyPostingRate = 3; // Large channels: ~3 videos per week
+          } else if (subscriberCount > 100000) {
+            weeklyPostingRate = 2; // Medium channels: ~2 videos per week
+          } else if (subscriberCount > 10000) {
+            weeklyPostingRate = 1.5; // Small channels: ~1.5 videos per week
+          }
+          
+          // Calculate estimate for the time range
+          const weeks = Math.ceil(days / 7);
+          const rawEstimate = Math.round(weeklyPostingRate * weeks);
+          
+          // Cap the estimate to reasonable bounds, but ensure minimum of 1
+          estimatedCount = Math.max(1, Math.min(rawEstimate, Math.floor(channelSize * 0.1), 50));
+          
+          console.log(`📊 Using fallback estimate for ${channel.channel_name}:`, {
+            timeRange: selectedTimeRange,
+            days,
+            weeks,
+            weeklyPostingRate,
+            rawEstimate,
+            finalEstimate: estimatedCount,
+            channelSize,
+            subscriberCount,
+            reason: 'Database function returned 0 - using intelligent fallback'
+          });
+        }
+
+        setEstimatedVideos(estimatedCount);
+        setFilterableVideos(estimatedCount);
 
         // Show detailed stats
         if (totalVideos > 0) {
@@ -761,17 +809,16 @@ const ChannelCard = ({
   };
 
   const handleProcessHistoricalVideos = async () => {
-    if (estimatedVideos === 0) {
-      toast({
-        title: "No Videos to Process",
-        description: "No new videos found in the selected time range.",
-        variant: "destructive"
-      });
-      return;
-    }
-
     const days = getTimeRangeDays(selectedTimeRange);
     const timeRangeLabel = getTimeRangeLabel(selectedTimeRange);
+    
+    // Always allow processing - the actual video count will be determined by the YouTube API
+    console.log(`🔄 Starting historical processing for ${channel.channel_name}:`, {
+      timeRange: selectedTimeRange,
+      days,
+      estimatedVideos,
+      message: 'Processing will use real YouTube data regardless of estimate'
+    });
 
     // Check for duplicate processing first
     const existingProcessing = await checkForDuplicateProcessing(selectedTimeRange);
@@ -786,9 +833,10 @@ const ChannelCard = ({
       return;
     }
 
-    // Show confirmation modal with more accurate count
+    // Show confirmation modal - use estimated count or default message for unknown counts
+    const displayCount = Math.max(1, filterableVideos > 0 ? filterableVideos : estimatedVideos);
     setPendingProcessing({
-      videoCount: filterableVideos > 0 ? filterableVideos : estimatedVideos,
+      videoCount: displayCount,
       timeRangeLabel
     });
     setShowConfirmModal(true);
@@ -1632,6 +1680,24 @@ const ChannelCard = ({
                   </span>
                 </div>
                 
+                {/* Show fallback estimation notice */}
+                {(() => {
+                  // Check if we're using a fallback estimate (when original database count was 0)
+                  const isUsingFallback = estimatedVideos > 0 && channel.video_count && channel.video_count > 0;
+                  
+                  if (isUsingFallback) {
+                    return (
+                      <div className="text-xs text-amber-300 flex items-start gap-2">
+                        <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                        <span className="leading-relaxed">
+                          ⚠️ Estimated count (database may need historical data refresh). Actual processing will use real YouTube data.
+                        </span>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+                
                 {filterableVideos !== estimatedVideos && (
                   <div className="text-xs text-amber-300 flex items-start gap-2">
                     <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
@@ -1725,7 +1791,7 @@ const ChannelCard = ({
             {(!processingStatus || processingStatus.status === 'processing' || isProcessing) ? (
               <Button
                 onClick={handleProcessHistoricalVideos}
-                disabled={isProcessing || estimatedVideos === 0}
+                disabled={isProcessing}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white"
                 size="sm"
               >
@@ -1737,10 +1803,17 @@ const ChannelCard = ({
                 ) : (
                   <>
                     <History className="w-4 h-4 mr-2" />
-                    {estimatedVideos > 0 ? 
-                      `Process ${filterableVideos > 0 ? filterableVideos : estimatedVideos} Videos${estimatedVideos > 10 ? ' (Batched)' : ''}` : 
-                      'No New Videos'
-                    }
+                    {(() => {
+                      // Always show a processing option, even if estimate is 0
+                      const videoCount = Math.max(1, filterableVideos > 0 ? filterableVideos : estimatedVideos);
+                      const isBatched = videoCount > 10;
+                      
+                      if (estimatedVideos === 0) {
+                        return `Process Historical Videos (${getTimeRangeLabel(selectedTimeRange)})`;
+                      }
+                      
+                      return `Process ${videoCount} Videos${isBatched ? ' (Batched)' : ''}`;
+                    })()}
                   </>
                 )}
               </Button>
