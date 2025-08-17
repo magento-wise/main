@@ -121,6 +121,79 @@
 [data-sidebar="menu"] * {
   color: #000000 !important;
 }
+
+/* Ultra-aggressive sidebar text forcing */
+.sidebar *,
+[class*="sidebar"] *,
+[data-sidebar] *,
+[data-sidebar="menu-button"] *,
+[data-sidebar="group-label"] *,
+[data-sidebar="menu-item"] *,
+[data-sidebar="group-content"] *,
+[data-sidebar="menu"] *,
+.sidebar span,
+.sidebar p,
+.sidebar div,
+.sidebar button,
+.sidebar a,
+.sidebar label,
+.sidebar h1,
+.sidebar h2,
+.sidebar h3,
+.sidebar h4,
+.sidebar h5,
+.sidebar h6,
+[class*="sidebar"] span,
+[class*="sidebar"] p,
+[class*="sidebar"] div,
+[class*="sidebar"] button,
+[class*="sidebar"] a,
+[class*="sidebar"] label,
+[class*="sidebar"] h1,
+[class*="sidebar"] h2,
+[class*="sidebar"] h3,
+[class*="sidebar"] h4,
+[class*="sidebar"] h5,
+[class*="sidebar"] h6 {
+  color: #000000 !important;
+  font-weight: 600 !important;
+}
+
+/* Force all text elements in sidebar to be black */
+.sidebar *:not(svg),
+[class*="sidebar"] *:not(svg),
+[data-sidebar] *:not(svg) {
+  color: #000000 !important;
+}
+
+/* Specific sidebar container forcing */
+[data-sidebar="root"],
+[data-sidebar="root"] *,
+[data-sidebar="trigger"],
+[data-sidebar="trigger"] *,
+[data-sidebar="content"],
+[data-sidebar="content"] *,
+[data-sidebar="inset"],
+[data-sidebar="inset"] * {
+  color: #000000 !important;
+}
+
+/* Override any white text in sidebar */
+.sidebar,
+[class*="sidebar"],
+[data-sidebar],
+[data-sidebar] *,
+.sidebar *,
+[class*="sidebar"] * {
+  color: #000000 !important;
+}
+
+/* Force black text on all sidebar elements */
+.sidebar *,
+[class*="sidebar"] *,
+[data-sidebar] * {
+  color: #000000 !important;
+}
 [class*="sidebar"] svg {
   color: #000000 !important;
 }
