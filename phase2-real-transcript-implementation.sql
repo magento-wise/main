@@ -15,19 +15,47 @@ ADD COLUMN IF NOT EXISTS retry_count INTEGER DEFAULT 0,
 ADD COLUMN IF NOT EXISTS last_retry_at TIMESTAMP WITH TIME ZONE,
 ADD COLUMN IF NOT EXISTS extraction_method TEXT DEFAULT 'unknown';
 
--- Add constraints for quality score
-ALTER TABLE youtube_transcript_master
-ADD CONSTRAINT IF NOT EXISTS valid_quality_score
-CHECK (quality_score >= 0.0 AND quality_score <= 1.0);
+-- Update existing data to have valid source values before adding constraints
+UPDATE youtube_transcript_master
+SET 
+  source = CASE 
+    WHEN source IS NULL THEN 'fallback'
+    WHEN source = '' THEN 'fallback'
+    WHEN source NOT IN ('youtube_captions', 'youtube_auto', 'third_party', 'assemblyai', 'openai_whisper', 'fallback') THEN 'fallback'
+    ELSE source
+  END,
+  quality_score = CASE 
+    WHEN quality_score IS NULL THEN 0.3
+    ELSE quality_score
+  END,
+  confidence = CASE 
+    WHEN confidence IS NULL THEN 0.3
+    ELSE confidence
+  END
+WHERE source IS NULL OR source = '' OR source NOT IN ('youtube_captions', 'youtube_auto', 'third_party', 'assemblyai', 'openai_whisper', 'fallback');
 
-ALTER TABLE youtube_transcript_master
-ADD CONSTRAINT IF NOT EXISTS valid_confidence
-CHECK (confidence >= 0.0 AND confidence <= 1.0);
+-- Add constraints for quality score (using proper PostgreSQL syntax)
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE constraint_name = 'valid_quality_score' AND table_name = 'youtube_transcript_master') THEN
+        ALTER TABLE youtube_transcript_master ADD CONSTRAINT valid_quality_score CHECK (quality_score >= 0.0 AND quality_score <= 1.0);
+    END IF;
+END $$;
+
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE constraint_name = 'valid_confidence' AND table_name = 'youtube_transcript_master') THEN
+        ALTER TABLE youtube_transcript_master ADD CONSTRAINT valid_confidence CHECK (confidence >= 0.0 AND confidence <= 1.0);
+    END IF;
+END $$;
 
 -- Add constraint for valid sources
-ALTER TABLE youtube_transcript_master
-ADD CONSTRAINT IF NOT EXISTS valid_transcript_source
-CHECK (source IN ('youtube_captions', 'youtube_auto', 'third_party', 'assemblyai', 'openai_whisper', 'fallback'));
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE constraint_name = 'valid_transcript_source' AND table_name = 'youtube_transcript_master') THEN
+        ALTER TABLE youtube_transcript_master ADD CONSTRAINT valid_transcript_source CHECK (source IN ('youtube_captions', 'youtube_auto', 'third_party', 'assemblyai', 'openai_whisper', 'fallback'));
+    END IF;
+END $$;
 
 -- =============================================================================
 -- STEP 2: CREATE TRANSCRIPT QUALITY ASSESSMENT FUNCTION
@@ -110,12 +138,30 @@ CREATE TABLE IF NOT EXISTS transcript_extraction_queue (
   started_at TIMESTAMP WITH TIME ZONE,
   completed_at TIMESTAMP WITH TIME ZONE,
   error_message TEXT,
-  processing_duration_ms INTEGER,
-  
-  CONSTRAINT valid_queue_status CHECK (status IN ('pending', 'processing', 'completed', 'failed', 'retry')),
-  CONSTRAINT valid_priority CHECK (priority >= 1 AND priority <= 10),
-  CONSTRAINT valid_retry_count CHECK (retry_count >= 0)
+  processing_duration_ms INTEGER
 );
+
+-- Add constraints to queue table
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE constraint_name = 'valid_queue_status' AND table_name = 'transcript_extraction_queue') THEN
+        ALTER TABLE transcript_extraction_queue ADD CONSTRAINT valid_queue_status CHECK (status IN ('pending', 'processing', 'completed', 'failed', 'retry'));
+    END IF;
+END $$;
+
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE constraint_name = 'valid_priority' AND table_name = 'transcript_extraction_queue') THEN
+        ALTER TABLE transcript_extraction_queue ADD CONSTRAINT valid_priority CHECK (priority >= 1 AND priority <= 10);
+    END IF;
+END $$;
+
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE constraint_name = 'valid_retry_count' AND table_name = 'transcript_extraction_queue') THEN
+        ALTER TABLE transcript_extraction_queue ADD CONSTRAINT valid_retry_count CHECK (retry_count >= 0);
+    END IF;
+END $$;
 
 -- Create indexes for queue performance
 CREATE INDEX IF NOT EXISTS idx_transcript_queue_status ON transcript_extraction_queue(status);
@@ -412,11 +458,6 @@ CREATE TRIGGER trigger_auto_queue_transcript
 UPDATE youtube_transcript_master
 SET 
   quality_score = assess_transcript_quality(transcript, COALESCE(source, 'fallback')),
-  source = CASE 
-    WHEN source IS NULL THEN 'fallback'
-    WHEN source = '' THEN 'fallback'
-    ELSE source
-  END,
   confidence = CASE 
     WHEN source = 'youtube_captions' THEN 0.9
     WHEN source = 'youtube_auto' THEN 0.7
