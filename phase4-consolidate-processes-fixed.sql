@@ -275,7 +275,7 @@ BEGIN
     AND last_pipeline_update < NOW() - INTERVAL '1 hour'
     AND video_id IN (SELECT video_id FROM article_previews);
 
-  GET DIAGNOSTICS stuck_count = stuck_count + ROW_COUNT;
+  GET DIAGNOSTICS stuck_count = ROW_COUNT;
 
   RETURN stuck_count;
 END;
