@@ -414,7 +414,7 @@ const NewSuggestionsTab: React.FC = () => {
                 <Button
                   onClick={() => handleGenerateArticle(suggestion.id)}
                   disabled={processing === suggestion.id}
-                  className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white border-2 border-green-500 shadow-lg hover:shadow-green-500/25 transition-all duration-200 font-semibold"
                 >
                   {processing === suggestion.id ? (
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>

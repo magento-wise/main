@@ -251,13 +251,13 @@ export default function EmergencyProcessingDashboard() {
       )}
 
       {/* Emergency Processing Card */}
-      <Card className="bg-white/5 border-white/10">
+      <Card className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border-blue-500/30 shadow-2xl shadow-blue-500/20">
         <CardHeader>
-          <CardTitle className="text-white flex items-center">
-            <Play className="w-5 h-5 mr-2 text-blue-500" />
-            Emergency Processing
+          <CardTitle className="text-white flex items-center text-2xl">
+            <Play className="w-6 h-6 mr-3 text-blue-400" />
+            🚨 EMERGENCY PROCESSING
           </CardTitle>
-          <CardDescription className="text-gray-400">
+          <CardDescription className="text-blue-200 text-lg">
             Process up to 20 stuck videos immediately. This bypasses the broken pipeline and creates article previews directly.
           </CardDescription>
         </CardHeader>
@@ -278,44 +278,50 @@ export default function EmergencyProcessingDashboard() {
             </Alert>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Button
-              onClick={handleProcessStuckVideos}
-              disabled={isProcessing || stats.pending === 0}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-              size="lg"
-            >
-              {isProcessing ? (
-                <>
-                  <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Processing Videos...
-                </>
-              ) : (
-                <>
-                  <Play className="w-4 h-4 mr-2" />
-                  Process Stuck Videos ({Math.min(stats.pending, 20)})
-                </>
-              )}
-            </Button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="relative group">
+              <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-blue-400 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200 animate-pulse"></div>
+              <Button
+                onClick={handleProcessStuckVideos}
+                disabled={isProcessing || stats.pending === 0}
+                className="relative w-full bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-400 shadow-xl hover:shadow-blue-500/50 transition-all duration-200 font-bold text-lg py-6"
+                size="lg"
+              >
+                {isProcessing ? (
+                  <>
+                    <div className="w-5 h-5 mr-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Processing Videos...
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-5 h-5 mr-3" />
+                    Process Stuck Videos ({Math.min(stats.pending, 20)})
+                  </>
+                )}
+              </Button>
+            </div>
 
-            <Button
-              onClick={handleExtractMissingTranscripts}
-              disabled={isExtractingTranscripts}
-              className="w-full bg-green-600 hover:bg-green-700 text-white"
-              size="lg"
-            >
-              {isExtractingTranscripts ? (
-                <>
-                  <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Extracting Transcripts...
-                </>
-              ) : (
-                <>
-                  <FileText className="w-4 h-4 mr-2" />
-                  Extract Missing Transcripts
-                </>
-              )}
-            </Button>
+            <div className="relative group">
+              <div className="absolute -inset-1 bg-gradient-to-r from-green-600 to-green-400 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-1000 group-hover:duration-200 animate-pulse"></div>
+              <Button
+                onClick={handleExtractMissingTranscripts}
+                disabled={isExtractingTranscripts}
+                className="relative w-full bg-green-600 hover:bg-green-700 text-white border-2 border-green-400 shadow-xl hover:shadow-green-500/50 transition-all duration-200 font-bold text-lg py-6"
+                size="lg"
+              >
+                {isExtractingTranscripts ? (
+                  <>
+                    <div className="w-5 h-5 mr-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Extracting Transcripts...
+                  </>
+                ) : (
+                  <>
+                    <FileText className="w-5 h-5 mr-3" />
+                    Extract Missing Transcripts
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
 
           {lastResult && (
