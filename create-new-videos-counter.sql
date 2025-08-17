@@ -1,6 +1,4 @@
--- Create function to count new videos for the current user
--- This uses the existing youtube_org_videos table structure
-
+-- Counter function for new videos (adapted for youtube_org_videos table)
 CREATE OR REPLACE FUNCTION public.count_new_videos_for_user(p_user uuid default auth.uid())
 RETURNS integer
 LANGUAGE sql
@@ -14,7 +12,6 @@ AS $$
     AND v.status = 'pending';
 $$;
 
--- Grant execute permission to authenticated users
 GRANT EXECUTE ON FUNCTION public.count_new_videos_for_user(uuid) TO authenticated;
 
 -- Test the function (optional - remove in production)
