@@ -282,6 +282,7 @@ END;
 $$;
 
 -- Function to retry failed transcript extractions
+DROP FUNCTION IF EXISTS retry_failed_transcript_extractions(INTEGER);
 CREATE OR REPLACE FUNCTION retry_failed_transcript_extractions(p_retry_limit INTEGER DEFAULT 1)
 RETURNS INTEGER
 LANGUAGE plpgsql
