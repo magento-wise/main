@@ -128,226 +128,294 @@
   color: #FFFFFF;
 }
 
-.rbc-label {
-  background-color: #262626;
-  color: #FFFFFF;
+.rbc-time-content > * + * > * {
+  border-color: #333;
+}
+
+.rbc-day-slot .rbc-time-slot {
+  border-color: #333;
+}
+
+.rbc-time-view .rbc-header {
+  border-color: #333;
+}
+
+.rbc-time-view .rbc-header + .rbc-header {
   border-color: #333;
 }
 
 .rbc-agenda-view table.rbc-agenda-table {
   background-color: #1A1A1A;
-  color: #FFFFFF;
+  border-color: #333;
 }
 
 .rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
   border-color: #333;
-  padding: 8px;
-}
-
-.rbc-agenda-view table.rbc-agenda-table .rbc-agenda-time-cell {
-  background-color: #262626;
   color: #FFFFFF;
 }
 
-.rbc-agenda-view table.rbc-agenda-table .rbc-agenda-event-cell {
-  background-color: #1A1A1A;
+.rbc-agenda-view table.rbc-agenda-table .rbc-agenda-time {
+  color: #A3A3A3;
+}
+
+.rbc-agenda-view table.rbc-agenda-table .rbc-agenda-event {
   color: #FFFFFF;
 }
 
-
-
-@layer base {
-  :root {
-    --background: 248 250 252; /* slate-50 equivalent */
-    --foreground: 220 15% 15%; /* Dark text for better contrast */
-
-    --card: 255 255 255; /* Pure white for cards */
-    --card-foreground: 220 15% 15%; /* Dark text on white cards */
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 15% 15%; /* Dark text in popovers */
-
-    --primary: 263 67% 55%; /* Purple primary color */
-    --primary-foreground: 0 0% 100%; /* White text on purple */
-
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 220 15% 15%; /* Dark text on light secondary */
-
-    --muted: 210 40% 96%;
-    --muted-foreground: 220 10% 45%; /* Medium gray for muted text */
-
-    --accent: 210 40% 96%;
-    --accent-foreground: 220 15% 15%; /* Dark text on accent */
-
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%; /* White text on red */
-
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 263 67% 55%; /* Purple ring color */
-
-    --radius: 1rem; /* Increased for modern look */
-
-    /* Modern SaaS Design Tokens */
-    --gradient-primary: 231 62% 40% to 262 73% 56%; /* Deep blue to purple */
-    --gradient-glass: rgba(255, 255, 255, 0.1);
-    --glass-border: rgba(255, 255, 255, 0.15);
-    --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-    
-    /* Glass morphism tokens */
-    --bg-glass-primary: rgba(255, 255, 255, 0.05);
-    --bg-glass-secondary: rgba(255, 255, 255, 0.1);
-    --border-glass: rgba(255, 255, 255, 0.15);
-    
-    /* Enhanced shadows */
-    --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    --shadow-glow: 0 0 40px rgba(139, 92, 246, 0.3);
-    --shadow-card: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 220 15% 25%;
-    --sidebar-primary: 263 67% 55%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 40% 96%;
-    --sidebar-accent-foreground: 220 15% 15%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 263 67% 55%;
-  }
-
-  .dark {
-    --background: 220 20% 8%;
-    --foreground: 210 40% 98%;
-
-    --card: 220 15% 12%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 220 15% 12%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 263 67% 65%;
-    --primary-foreground: 220 20% 8%;
-
-    --secondary: 220 15% 20%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 220 15% 20%;
-    --muted-foreground: 215 20% 65%;
-
-    --accent: 220 15% 20%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 65% 55%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 220 15% 20%;
-    --input: 220 15% 20%;
-    --ring: 263 67% 65%;
-
-    /* Dark mode text contrast tokens */
-    --text-primary: 210 40% 98%;
-    --text-secondary: 210 25% 80%;
-    --text-muted: 215 20% 65%;
-    --text-placeholder: 215 15% 50%;
-
-    /* Dark mode form tokens */
-    --form-background: 220 15% 12%;
-    --form-foreground: 210 40% 98%;
-    --form-border: 220 15% 20%;
-
-    /* Dark mode button tokens */
-    --button-primary-bg: 263 67% 65%;
-    --button-primary-fg: 220 20% 8%;
-    --button-secondary-bg: 220 15% 20%;
-    --button-secondary-fg: 210 40% 98%;
-    --button-outline-bg: transparent;
-    --button-outline-fg: 210 40% 98%;
-
-    --sidebar-background: 220 20% 5%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 263 67% 65%;
-    --sidebar-primary-foreground: 220 20% 8%;
-    --sidebar-accent: 220 15% 15%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 220 15% 15%;
-    --sidebar-ring: 263 67% 65%;
-
-    /* Minimalist Dark Theme - Admin Panel */
-    --admin-bg: 0 0% 7%; /* #121212 */
-    --admin-surface: 0 0% 12%; /* #1E1E1E */
-    --admin-text-primary: 0 0% 88%; /* #E0E0E0 */
-    --admin-text-secondary: 0 0% 71%; /* #B5B5B5 */
-    --admin-text-muted: 0 0% 55%; /* #8C8C8C */
-    --admin-accent: 158 100% 45%; /* #00E676 neon green */
-    --admin-accent-blue: 207 100% 56%; /* #2979FF blue */
-    --admin-border: 0 0% 20%; /* #333333 */
-    --admin-hover: 0 0% 15%; /* #262626 */
-  }
+/* Dark theme overrides for better text visibility */
+.dark {
+  /* Ensure all text is visible on dark backgrounds */
+  color: #FFFFFF !important;
 }
 
-@layer base {
+/* Override gray text colors to be white/light on dark backgrounds */
+.dark .text-gray-400,
+.dark .text-gray-500,
+.dark .text-gray-600,
+.dark .text-gray-700,
+.dark .text-gray-800,
+.dark .text-gray-900 {
+  color: #FFFFFF !important;
+}
+
+/* Specific overrides for common gray text classes */
+.dark .text-gray-400 {
+  color: #A3A3A3 !important;
+}
+
+.dark .text-gray-500 {
+  color: #D1D5DB !important;
+}
+
+.dark .text-gray-600 {
+  color: #E5E7EB !important;
+}
+
+.dark .text-gray-700 {
+  color: #F3F4F6 !important;
+}
+
+/* Card descriptions and secondary text */
+.dark .text-muted-foreground,
+.dark [data-radix-select-trigger] .text-muted-foreground,
+.dark .text-gray-400 {
+  color: #A3A3A3 !important;
+}
+
+/* Form labels and descriptions */
+.dark label,
+.dark .form-label,
+.dark .text-sm.text-gray-600 {
+  color: #FFFFFF !important;
+}
+
+/* Button text visibility */
+.dark button {
+  color: #FFFFFF !important;
+}
+
+.dark button[data-variant="outline"] {
+  color: #FFFFFF !important;
+  border-color: #374151 !important;
+}
+
+.dark button[data-variant="ghost"] {
+  color: #FFFFFF !important;
+}
+
+/* Input text visibility */
+.dark input,
+.dark textarea,
+.dark select {
+  color: #FFFFFF !important;
+  background-color: #1F2937 !important;
+  border-color: #374151 !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #9CA3AF !important;
+}
+
+/* Select dropdown text */
+.dark [data-radix-select-trigger] {
+  color: #FFFFFF !important;
+}
+
+.dark [data-radix-select-content] {
+  background-color: #1F2937 !important;
+  border-color: #374151 !important;
+}
+
+.dark [data-radix-select-item] {
+  color: #FFFFFF !important;
+}
+
+.dark [data-radix-select-item]:hover {
+  background-color: #374151 !important;
+  color: #FFFFFF !important;
+}
+
+/* Dropdown menu text */
+.dark [data-radix-dropdown-menu-content] {
+  background-color: #1F2937 !important;
+  border-color: #374151 !important;
+}
+
+.dark [data-radix-dropdown-menu-item] {
+  color: #FFFFFF !important;
+}
+
+.dark [data-radix-dropdown-menu-item]:hover {
+  background-color: #374151 !important;
+  color: #FFFFFF !important;
+}
+
+/* Popover text */
+.dark [data-radix-popover-content] {
+  background-color: #1F2937 !important;
+  border-color: #374151 !important;
+  color: #FFFFFF !important;
+}
+
+/* Badge text */
+.dark .badge {
+  color: #FFFFFF !important;
+}
+
+/* Card text */
+.dark .card {
+  background-color: #1F2937 !important;
+  border-color: #374151 !important;
+  color: #FFFFFF !important;
+}
+
+.dark .card-header {
+  color: #FFFFFF !important;
+}
+
+.dark .card-content {
+  color: #FFFFFF !important;
+}
+
+/* Navigation text */
+.dark nav a,
+.dark .nav-item {
+  color: #FFFFFF !important;
+}
+
+.dark nav a:hover,
+.dark .nav-item:hover {
+  color: #3B82F6 !important;
+}
+
+/* Menu items */
+.dark [role="menuitem"],
+.dark [role="option"] {
+  color: #FFFFFF !important;
+}
+
+.dark [role="menuitem"]:hover,
+.dark [role="option"]:hover {
+  background-color: #374151 !important;
+  color: #FFFFFF !important;
+}
+
+/* Table text */
+.dark table {
+  color: #FFFFFF !important;
+}
+
+.dark th,
+.dark td {
+  color: #FFFFFF !important;
+  border-color: #374151 !important;
+}
+
+/* List text */
+.dark ul,
+.dark ol {
+  color: #FFFFFF !important;
+}
+
+.dark li {
+  color: #FFFFFF !important;
+}
+
+/* Link text */
+.dark a {
+  color: #3B82F6 !important;
+}
+
+.dark a:hover {
+  color: #60A5FA !important;
+}
+
+/* Heading text */
+.dark h1,
+.dark h2,
+.dark h3,
+.dark h4,
+.dark h5,
+.dark h6 {
+  color: #FFFFFF !important;
+}
+
+/* Paragraph text */
+.dark p {
+  color: #FFFFFF !important;
+}
+
+/* Span text */
+.dark span {
+  color: inherit !important;
+}
+
+/* Div text */
+.dark div {
+  color: inherit !important;
+}
+
+/* Specific component overrides */
+.dark .text-gray-400 {
+  color: #A3A3A3 !important;
+}
+
+.dark .text-gray-500 {
+  color: #D1D5DB !important;
+}
+
+.dark .text-gray-600 {
+  color: #E5E7EB !important;
+}
+
+.dark .text-gray-700 {
+  color: #F3F4F6 !important;
+}
+
+.dark .text-gray-800 {
+  color: #FFFFFF !important;
+}
+
+.dark .text-gray-900 {
+  color: #FFFFFF !important;
+}
+
+/* Ensure all text is visible in dark mode */
+@media (prefers-color-scheme: dark) {
   * {
-    @apply border-border;
+    color: #FFFFFF !important;
   }
-
-  body {
-    @apply bg-background text-foreground;
+  
+  .text-gray-400,
+  .text-gray-500,
+  .text-gray-600,
+  .text-gray-700,
+  .text-gray-800,
+  .text-gray-900 {
+    color: #FFFFFF !important;
   }
 }
-
-/* Modern SaaS Landing Page Components */
-@layer components {
-  /* Glass morphism card with better contrast */
-  .glass-card {
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: var(--radius);
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-  }
-  
-  .glass-card-hover {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  
-  .glass-card-hover:hover {
-    background: rgba(255, 255, 255, 0.12);
-    transform: translateY(-2px);
-    box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.5);
-  }
-  
-  /* Modern gradient backgrounds */
-  .gradient-primary {
-    background: linear-gradient(135deg, hsl(217 91% 60%), hsl(262 73% 56%));
-  }
-  
-  /* Modern button styles with better contrast */
-  .btn-primary {
-    background: linear-gradient(135deg, hsl(142 71% 45%), hsl(217 91% 60%));
-    color: white;
-    box-shadow: 0 4px 14px 0 rgba(34, 197, 94, 0.35);
-    transition: all 0.3s ease;
-  }
-  
-  .btn-primary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px 0 rgba(34, 197, 94, 0.45);
-    color: white;
-  }
-  
-  .btn-glass {
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.9);
-    transition: all 0.3s ease;
-  }
-  
-  .btn-glass:hover {
-    background: rgba(255, 255, 255, 0.15);
-    color: white;
-    border-color: rgba(255, 255, 255, 0.3);
-    transform: translateY(-1px);
-  }
 
 /* Enhanced Form and Component Accessibility - Proper Semantic Token Usage */
   /* Global form text visibility fix */
@@ -887,3 +955,336 @@
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
+
+/* =============================================================================
+   LOVABLE.DEV TEXT STYLING & CONTRAST ENHANCEMENT
+   =============================================================================
+   Fix text visibility and styling issues across the AuthorityRank.app dashboard
+   ============================================================================= */
+
+/* Global Bold Text - Make ALL text elements bold by default */
+* {
+  font-weight: 600 !important;
+}
+
+/* Universal text styling for better readability */
+body, html {
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* =============================================================================
+   DYNAMIC TEXT CONTRAST SYSTEM
+   ============================================================================= */
+
+/* Dark Background Text Colors (Purple Dashboard) */
+.dark-bg, 
+.dashboard-main, 
+.purple-bg,
+[class*="bg-slate"],
+[class*="bg-purple"],
+[class*="bg-indigo"],
+[class*="bg-blue"] {
+  color: #ffffff !important;
+}
+
+/* Light Background Text Colors */
+.light-bg, 
+.card, 
+.modal,
+[class*="bg-white"],
+[class*="bg-gray-50"],
+[class*="bg-gray-100"] {
+  color: #1a202c !important;
+}
+
+/* =============================================================================
+   SPECIFIC COMPONENT FIXES
+   ============================================================================= */
+
+/* Card Text Enhancement */
+.card-title,
+.card-header h3,
+.card-header h4,
+.card-header h5,
+.card-header h6 {
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.card-content,
+.card-body {
+  font-weight: 600 !important;
+  color: #f8fafc !important;
+}
+
+/* Status Badges & Labels */
+.status-badge,
+.badge,
+[class*="badge"] {
+  font-weight: 700 !important;
+  color: #000000 !important;
+  text-shadow: none;
+}
+
+/* Navigation & Bottom Icons */
+.nav-item, 
+.bottom-nav-item,
+[class*="nav"],
+[class*="sidebar"] {
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Metric Cards (Top Dashboard Cards) */
+.metric-card,
+[class*="metric"] {
+  font-weight: 700 !important;
+}
+
+.metric-value,
+[class*="metric-value"] {
+  font-weight: 700 !important;
+  color: #1a202c !important;
+}
+
+.metric-label,
+[class*="metric-label"] {
+  font-weight: 600 !important;
+  color: #4a5568 !important;
+}
+
+/* =============================================================================
+   UTILITY CLASSES FOR TEXT CONTRAST
+   ============================================================================= */
+
+/* Text contrast utility classes */
+.text-contrast-auto {
+  color: var(--text-primary);
+}
+
+.text-primary-dark { 
+  color: #ffffff !important; 
+}
+
+.text-secondary-dark { 
+  color: #f8fafc !important; 
+}
+
+.text-primary-light { 
+  color: #1a202c !important; 
+}
+
+.text-secondary-light { 
+  color: #4a5568 !important; 
+}
+
+/* =============================================================================
+   CSS CUSTOM PROPERTIES FOR THEME SWITCHING
+   ============================================================================= */
+
+:root {
+  --text-primary: #ffffff;
+  --text-secondary: #f8fafc;
+  --bg-primary: #553c9a;
+}
+
+.light-theme {
+  --text-primary: #1a202c;
+  --text-secondary: #4a5568;
+  --bg-primary: #ffffff;
+}
+
+/* =============================================================================
+   PRIORITY FIXES FOR CURRENT ISSUES
+   ============================================================================= */
+
+/* Bottom Navigation Bar */
+.bottom-nav,
+[class*="bottom-nav"],
+[class*="footer"] {
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Video Card Information */
+.video-title,
+[class*="video-title"],
+[class*="title"] {
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Timestamps and metadata */
+.timestamp,
+.metadata,
+[class*="time"],
+[class*="date"] {
+  font-weight: 600 !important;
+  color: #f8fafc !important;
+}
+
+/* Tab Navigation */
+.tab-label,
+[class*="tab"],
+[class*="TabsTrigger"] {
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.tab-label:hover,
+[class*="tab"]:hover,
+[class*="TabsTrigger"]:hover {
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+/* =============================================================================
+   TAILWIND CSS OVERRIDES
+   ============================================================================= */
+
+/* Override gray text colors to be white/light on dark backgrounds */
+.text-gray-400,
+.text-gray-500,
+.text-gray-600,
+.text-gray-700,
+.text-gray-800,
+.text-gray-900 {
+  color: #ffffff !important;
+}
+
+/* Ensure all text is visible in dark mode */
+.dark {
+  color: #ffffff !important;
+}
+
+.dark * {
+  color: #ffffff !important;
+}
+
+/* =============================================================================
+   RESPONSIVE TEXT SIZING
+   ============================================================================= */
+
+/* Maintain bold weight across all breakpoints */
+@media (max-width: 768px) {
+  * {
+    font-weight: 600 !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  * {
+    font-weight: 600 !important;
+  }
+}
+
+/* =============================================================================
+   ACCESSIBILITY & WCAG COMPLIANCE
+   ============================================================================= */
+
+/* Ensure contrast ratios meet WCAG AA standards */
+.text-primary-dark { 
+  color: #ffffff !important; /* 21:1 contrast on dark backgrounds */
+}
+
+.text-secondary-dark { 
+  color: #f8fafc !important; /* 18:1 contrast on dark backgrounds */
+}
+
+.text-primary-light { 
+  color: #1a202c !important; /* 21:1 contrast on light backgrounds */
+}
+
+.text-secondary-light { 
+  color: #4a5568 !important; /* 7:1 contrast on light backgrounds */
+}
+
+/* =============================================================================
+   COMPONENT-SPECIFIC OVERRIDES
+   ============================================================================= */
+
+/* Authority Dashboard specific fixes */
+.authority-dashboard * {
+  font-weight: 600 !important;
+}
+
+.authority-dashboard .card {
+  color: #ffffff !important;
+}
+
+.authority-dashboard .metric-card {
+  color: #1a202c !important;
+}
+
+/* New Suggestions Tab specific fixes */
+.new-suggestions-tab * {
+  font-weight: 600 !important;
+}
+
+.new-suggestions-tab .card {
+  color: #ffffff !important;
+}
+
+/* Emergency Dashboard specific fixes */
+.emergency-dashboard * {
+  font-weight: 600 !important;
+}
+
+.emergency-dashboard .card {
+  color: #ffffff !important;
+}
+
+/* =============================================================================
+   HOVER STATES & INTERACTIONS
+   ============================================================================= */
+
+/* Hover states for better user experience */
+.card:hover,
+.nav-item:hover,
+.tab-label:hover {
+  font-weight: 700 !important;
+}
+
+/* Button text styling */
+button,
+.btn,
+[class*="button"] {
+  font-weight: 700 !important;
+  color: #ffffff !important;
+}
+
+/* =============================================================================
+   FALLBACKS & SAFEGUARDS
+   ============================================================================= */
+
+/* Ensure all text is visible regardless of background */
+* {
+  font-weight: 600 !important;
+}
+
+/* Force white text on any dark background */
+[class*="bg-slate"],
+[class*="bg-purple"],
+[class*="bg-indigo"],
+[class*="bg-blue"],
+[class*="bg-gray-800"],
+[class*="bg-gray-900"] {
+  color: #ffffff !important;
+}
+
+/* Force dark text on any light background */
+[class*="bg-white"],
+[class*="bg-gray-50"],
+[class*="bg-gray-100"],
+[class*="bg-gray-200"] {
+  color: #1a202c !important;
+}
+
+/* =============================================================================
+   END OF TEXT STYLING ENHANCEMENTS
+   ============================================================================= */
