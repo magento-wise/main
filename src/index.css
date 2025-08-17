@@ -296,13 +296,13 @@
 
 /* Modern SaaS Landing Page Components */
 @layer components {
-  /* Glass morphism card */
+  /* Glass morphism card with better contrast */
   .glass-card {
-    background: hsl(var(--bg-glass-primary));
+    background: rgba(255, 255, 255, 0.08);
     backdrop-filter: blur(16px);
-    border: 1px solid hsl(var(--border-glass));
+    border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
+    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
   }
   
   .glass-card-hover {
@@ -310,37 +310,42 @@
   }
   
   .glass-card-hover:hover {
-    background: hsl(var(--bg-glass-secondary));
+    background: rgba(255, 255, 255, 0.12);
     transform: translateY(-2px);
-    box-shadow: var(--shadow-glow);
+    box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.5);
   }
   
   /* Modern gradient backgrounds */
   .gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--gradient-primary)));
+    background: linear-gradient(135deg, hsl(217 91% 60%), hsl(262 73% 56%));
   }
   
-  /* Modern button styles */
+  /* Modern button styles with better contrast */
   .btn-primary {
     background: linear-gradient(135deg, hsl(142 71% 45%), hsl(217 91% 60%));
-    box-shadow: 0 4px 14px 0 rgba(34, 197, 94, 0.25);
+    color: white;
+    box-shadow: 0 4px 14px 0 rgba(34, 197, 94, 0.35);
     transition: all 0.3s ease;
   }
   
   .btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 20px 0 rgba(34, 197, 94, 0.35);
+    box-shadow: 0 6px 20px 0 rgba(34, 197, 94, 0.45);
+    color: white;
   }
   
   .btn-glass {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.08);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.9);
     transition: all 0.3s ease;
   }
   
   .btn-glass:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+    border-color: rgba(255, 255, 255, 0.3);
     transform: translateY(-1px);
   }
 
