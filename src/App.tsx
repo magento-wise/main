@@ -79,6 +79,7 @@ import ApprovalSystemMonitor from "./pages/ApprovalSystemMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
 import ArticlePipelineDebug from "./pages/ArticlePipelineDebug";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
+import DatabaseDashboard from "./pages/DatabaseDashboard";
 import { CronNDashboard } from "./components/cron-n-dashboard";
 import YouTubeDiagnostics from "./pages/YouTubeDiagnostics";
 import YouTubeRotationFixTest from "./pages/YouTubeRotationFixTest";
@@ -298,6 +299,11 @@ const AppContent = () => {
               <Route path="/dev-tools/cron-dashboard" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <CronNDashboard />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/database" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <DatabaseDashboard />
                 </SecurityGuard>
               } />
               <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />

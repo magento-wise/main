@@ -178,6 +178,13 @@ export const developerItems = [
     badge: 'NEW'
   },
   {
+    title: 'Database Dashboard',
+    url: '/dev-tools/database',
+    icon: Database,
+    description: 'Modern database monitoring and management dashboard',
+    badge: 'NEW'
+  },
+  {
     title: 'Article Pipeline Debug',
     url: '/article-pipeline-debug',
     icon: Workflow,
