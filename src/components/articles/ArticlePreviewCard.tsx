@@ -3,9 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Play, ExternalLink } from "lucide-react";
+import { Play, ExternalLink, X, Check } from "lucide-react";
 import { CleanApprovalService } from "@/services/CleanApprovalService";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export type PreviewStatus = "pending" | "processing" | "approved" | "rejected";
 
@@ -49,27 +51,84 @@ export function ArticlePreviewCard(props: ArticlePreviewCardProps) {
 
   const { user } = useAuth();
   const [isGenerating, setIsGenerating] = React.useState(false);
+  const [isRejecting, setIsRejecting] = React.useState(false);
 
   const handleGenerateFullArticle = async () => {
     if (!user) {
       console.error('No user found');
+      toast.error('User not authenticated');
       return;
     }
 
+    console.log('🚀 Starting Generate Full Article for preview:', id);
     setIsGenerating(true);
+    
     try {
       const result = await CleanApprovalService.approveAndGenerate(id, user.id);
+      console.log('✅ Generate Full Article result:', result);
+      
       if (result.success) {
         console.log('✅ Full article generation started:', result);
+        toast.success('Article generation started! 🎉', {
+          description: 'AI is now creating your full article...'
+        });
         // Optionally trigger a refetch of the data
         if (onOpen) {
           onOpen(id);
         }
+      } else {
+        console.error('❌ Generate Full Article failed:', result.message);
+        toast.error('Failed to generate article', {
+          description: result.message || 'Unknown error occurred'
+        });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error generating full article:', error);
+      toast.error('Generation failed', {
+        description: error.message || 'An unexpected error occurred'
+      });
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleRejectArticle = async () => {
+    if (!user) {
+      console.error('No user found');
+      toast.error('User not authenticated');
+      return;
+    }
+
+    console.log('🚫 Starting reject for preview:', id);
+    setIsRejecting(true);
+    
+    try {
+      // Update the preview status to rejected
+      const { error } = await supabase
+        .from('article_previews')
+        .update({ status: 'rejected' })
+        .eq('id', id);
+
+      if (error) {
+        throw error;
+      }
+
+      console.log('✅ Article rejected successfully');
+      toast.success('Article rejected', {
+        description: 'The article has been moved to rejected status'
+      });
+      
+      // Trigger refetch
+      if (onOpen) {
+        onOpen(id);
+      }
+    } catch (error: any) {
+      console.error('❌ Error rejecting article:', error);
+      toast.error('Failed to reject article', {
+        description: error.message || 'An unexpected error occurred'
+      });
+    } finally {
+      setIsRejecting(false);
     }
   };
 
@@ -162,12 +221,14 @@ export function ArticlePreviewCard(props: ArticlePreviewCardProps) {
           </div>
         </section>
 
-        <div className="pt-2">
+        {/* Action Buttons */}
+        <div className="pt-2 flex gap-2">
+          {/* Generate Full Article Button */}
           <Button
             variant="secondary"
-            className="w-full bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
+            className="flex-1 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
             onClick={handleGenerateFullArticle}
-            disabled={isGenerating || CleanApprovalService.isProcessing(id)}
+            disabled={isGenerating || isRejecting || CleanApprovalService.isProcessing(id) || status === 'rejected'}
           >
             {isGenerating || CleanApprovalService.isProcessing(id) ? (
               <>
@@ -175,7 +236,26 @@ export function ArticlePreviewCard(props: ArticlePreviewCardProps) {
                 Generating...
               </>
             ) : (
-              "Generate Full Article"
+              <>
+                <Check className="w-4 h-4 mr-2" />
+                Generate Full Article
+              </>
+            )}
+          </Button>
+
+          {/* Reject Button */}
+          <Button
+            variant="secondary"
+            size="icon"
+            className="bg-red-500/20 text-red-200 hover:bg-red-500/30 border-red-500/30"
+            onClick={handleRejectArticle}
+            disabled={isGenerating || isRejecting || status === 'rejected'}
+            title="Reject Article"
+          >
+            {isRejecting ? (
+              <div className="w-4 h-4 border-2 border-red-200 border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <X className="w-4 h-4" />
             )}
           </Button>
         </div>

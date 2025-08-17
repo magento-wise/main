@@ -84,6 +84,9 @@ export default function ARDashboard() {
             <TabsTrigger value="approved" className="text-white data-[state=active]:bg-purple-600">
               Approved
             </TabsTrigger>
+            <TabsTrigger value="rejected" className="text-white data-[state=active]:bg-purple-600">
+              Rejected
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="all" className="mt-6">
@@ -142,6 +145,25 @@ export default function ARDashboard() {
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {(data ?? [])
                   .filter((p) => p.status === "approved")
+                  .map((p) => (
+                    <ArticlePreviewCard 
+                      key={p.id} 
+                      {...(p as any)} 
+                      id={p.id!} 
+                      onOpen={handleArticleGenerated}
+                    />
+                  ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="rejected" className="mt-6">
+            {isLoading ? (
+              <LoadingGrid />
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {(data ?? [])
+                  .filter((p) => p.status === "rejected")
                   .map((p) => (
                     <ArticlePreviewCard 
                       key={p.id} 
