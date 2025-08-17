@@ -80,12 +80,14 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           strategic_fit,
           created_at,
           user_id,
+          customer_id,
           video_title,
           video_url,
           channel_name,
           status
         `)
-        .eq('user_id', currentUser?.id)
+        .or(`user_id.eq.${currentUser?.id},customer_id.eq.${currentUser?.id}`)
+        .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
       console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
