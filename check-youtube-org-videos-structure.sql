@@ -7,9 +7,8 @@ SELECT
   data_type,
   is_nullable,
   column_default
-FROM information_schema.columns 
-WHERE table_name = 'youtube_org_videos' 
-  AND table_schema = 'public'
+FROM information_schema.columns
+WHERE table_name = 'youtube_org_videos'
 ORDER BY ordinal_position;
 
 -- Check sample data to see what columns exist
