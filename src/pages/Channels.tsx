@@ -36,60 +36,18 @@ const Channels = () => {
     
     try {
       toast({
-        title: "Syncing Channels",
-        description: "Scanning YouTube channels for new content...",
+        title: "Redirecting to Emergency Dashboard",
+        description: "Taking you to the emergency processing dashboard...",
       });
 
-      // Trigger YouTube monitor with preview mode to sync all channels
-              console.log('Channels: Calling youtube-monitor with:', {
-        customerId: customer.id,
-        userId: user?.id,
-        userEmail: user?.email
-      });
+      // Redirect to emergency dashboard
+      window.location.href = '/emergency-dashboard';
       
-      // First, let's test with a minimal request
-      console.log('🧪 Testing minimal function call...');
-      const testResponse = await supabase.functions.invoke('youtube-monitor', {
-        body: { 
-          test: true
-        }
-      });
-      console.log('🧪 Test response:', testResponse);
-      
-      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
-        body: { 
-          customerId: customer.id,
-          userId: user?.id,
-          previewMode: true,
-          manual: true,
-          forceLatest: true
-        }
-      });
-
-      if (error) {
-        console.error('Channels: Detailed error response:', error);
-        // Try to get more detailed error information
-        if (error.message) {
-          console.error('Channels: Error message:', error.message);
-        }
-        if (error.context) {
-          console.error('Channels: Error context:', error.context);
-        }
-        throw error;
-      }
-
-      toast({
-        title: "Sync Complete",
-        description: "Successfully synced all YouTube channels.",
-      });
-
-      // Refresh the page data
-      handleUpdate();
     } catch (error: any) {
-      console.error('Error syncing channels:', error);
+      console.error('Error redirecting:', error);
       toast({
-        title: "Sync Failed",
-        description: error.message || "Failed to sync channels. Please try again.",
+        title: "Redirect Failed",
+        description: "Please manually navigate to /emergency-dashboard",
         variant: "destructive"
       });
     } finally {
