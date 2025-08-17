@@ -36,8 +36,8 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
 
         console.log('✅ Table access test passed');
 
-        // Now try the full query
-        console.log('🔍 Executing full query with user_id filter...');
+        // Now try the full query using created_by_user_id
+        console.log('🔍 Executing full query with created_by_user_id filter...');
         const { data, error } = await (supabase as any)
           .from('youtube_org_videos')
           .select(`
@@ -47,9 +47,10 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
             metadata,
             created_at,
             last_processed_at,
-            user_id
+            organization_id,
+            created_by_user_id
           `)
-          .eq('user_id', orgId)
+          .eq('created_by_user_id', orgId)
           .order('created_at', { ascending: false })
           .limit(limit);
 
