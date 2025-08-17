@@ -50,12 +50,16 @@ export function ArticlePreviewCard(props: ArticlePreviewCardProps) {
       {/* Top media */}
       <div className="relative h-48 w-full overflow-hidden">
         {youtube_thumbnail_url ? (
-          <img
-            src={youtube_thumbnail_url}
-            alt={video_title ?? "Original video thumbnail"}
-            className="h-full w-full object-cover"
-            loading="lazy"
-          />
+          <>
+            <img
+              src={youtube_thumbnail_url}
+              alt={video_title ?? "Original video thumbnail"}
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+            {/* Black overlay gradient */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+          </>
         ) : (
           <div className="h-full w-full bg-black/20 flex items-center justify-center">
             <Play className="w-8 h-8 opacity-70" />
@@ -136,7 +140,7 @@ export function ArticlePreviewCard(props: ArticlePreviewCardProps) {
             className="w-full bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
             onClick={() => onOpen?.(id)}
           >
-            Article Generated
+            Generate Full Article
           </Button>
         </div>
       </CardContent>

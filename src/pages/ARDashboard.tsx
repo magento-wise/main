@@ -70,8 +70,8 @@ export default function ARDashboard() {
             <TabsTrigger value="all" className="text-white data-[state=active]:bg-purple-600">
               All
             </TabsTrigger>
-            <TabsTrigger value="processing" className="text-white data-[state=active]:bg-purple-600">
-              Processing
+            <TabsTrigger value="new-suggestions" className="text-white data-[state=active]:bg-purple-600">
+              New Suggestions
             </TabsTrigger>
             <TabsTrigger value="approved" className="text-white data-[state=active]:bg-purple-600">
               Approved
@@ -100,7 +100,7 @@ export default function ARDashboard() {
                     strategic_value={p.strategic_value}
                     strategic_fit={p.strategic_fit}
                     created_at={p.created_at}
-                    status={(p.status as any) ?? "processing"}
+                    status={(p.status as any) ?? "pending"}
                     onOpen={() => {
                       // Navigate to full article / detail drawer if you have it
                       // e.g., navigate(`/articles/${p.id}`)
@@ -112,13 +112,13 @@ export default function ARDashboard() {
             )}
           </TabsContent>
 
-          <TabsContent value="processing" className="mt-6">
+          <TabsContent value="new-suggestions" className="mt-6">
             {isLoading ? (
               <LoadingGrid />
             ) : (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {(data ?? [])
-                  .filter((p) => p.status === "processing" || p.status === "pending")
+                  .filter((p) => p.status === "pending")
                   .map((p) => (
                     <ArticlePreviewCard key={p.id} {...(p as any)} id={p.id!} />
                   ))}
