@@ -31,9 +31,9 @@ WHERE user_id = '65517b9b-945c-4a94-8f99-e6bc2f57f511'  -- Replace with your use
 -- 4. Show current article previews from last 30 days
 SELECT 'CURRENT PREVIEWS (LAST 30 DAYS)' as check_type,
        COUNT(*) as total_previews,
-       COUNT(*) FILTER (WHERE status = 'pending') as pending_previews,
-       COUNT(*) FILTER (WHERE status = 'approved') as approved_previews,
-       COUNT(*) FILTER (WHERE status = 'rejected') as rejected_previews
+       COUNT(*) FILTER (WHERE ap.status = 'pending') as pending_previews,
+       COUNT(*) FILTER (WHERE ap.status = 'approved') as approved_previews,
+       COUNT(*) FILTER (WHERE ap.status = 'rejected') as rejected_previews
 FROM article_previews ap
 JOIN youtube_org_videos v ON ap.video_id = v.video_id
 WHERE ap.user_id = '65517b9b-945c-4a94-8f99-e6bc2f57f511'  -- Replace with your user_id
