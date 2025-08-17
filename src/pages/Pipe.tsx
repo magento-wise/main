@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CleanApprovalService } from '@/services/CleanApprovalService';
+import { TranscriptModal } from '@/components/transcript/TranscriptModal';
 
 const Pipe: React.FC = () => {
   const { user } = useAuth();
@@ -720,7 +721,11 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
   viewMode
 }) => {
   const [isApproving, setIsApproving] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(false);
   const { user } = useAuth();
+
+  // Check if user is admin (yacov@ygl.co.il)
+  const isAdmin = user?.email === 'yacov@ygl.co.il';
 
   const handleApprove = async () => {
     if (isApproving) return;
@@ -863,6 +868,19 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
                   </Button>
                 )}
                 
+                {/* Transcript Button - Only show for admin */}
+                {isAdmin && item.video_id && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => setShowTranscript(true)}
+                    className="text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 h-8 w-8 p-0"
+                    title="View transcript"
+                  >
+                    <FileText className="w-4 h-4" />
+                  </Button>
+                )}
+                
                 <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white h-8 w-8 p-0">
                   <Eye className="w-4 h-4" />
                 </Button>
@@ -975,6 +993,19 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
                 </Button>
               )}
               
+              {/* Transcript Button - Only show for admin */}
+              {isAdmin && item.video_id && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setShowTranscript(true)}
+                  className="text-blue-400 hover:text-blue-300 hover:bg-blue-500/20"
+                  title="View transcript"
+                >
+                  <FileText className="w-4 h-4" />
+                </Button>
+              )}
+              
               <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
                 <Eye className="w-4 h-4" />
               </Button>
@@ -988,6 +1019,15 @@ const PipelineItemCard: React.FC<PipelineItemCardProps> = ({
           </div>
         )}
       </CardContent>
+      
+      {/* Transcript Modal */}
+      <TranscriptModal
+        isOpen={showTranscript}
+        onClose={() => setShowTranscript(false)}
+        videoId={item.video_id}
+        videoTitle={item.title || item.suggested_title}
+        channelName={item.channel_name}
+      />
     </Card>
   );
 };
