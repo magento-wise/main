@@ -68,13 +68,7 @@ export const navigationItems = [
     description: 'Real-time pipeline dashboard with advanced filtering and bulk operations',
     badge: 'NEW'
   },
-  {
-    title: 'Emergency Dashboard',
-    url: '/emergency-dashboard',
-    icon: RefreshCw,
-    description: 'Emergency video processing for stuck pipeline videos',
-    badge: 'EMERGENCY'
-  },
+
   {
     title: 'Billing',
     url: '/billing',
@@ -162,6 +156,13 @@ export const ownerOnlyItems = [
 ];
 
 export const developerItems = [
+  {
+    title: 'Emergency Dashboard',
+    url: '/emergency-dashboard',
+    icon: RefreshCw,
+    description: 'Emergency video processing for stuck pipeline videos',
+    badge: 'EMERGENCY'
+  },
   {
     title: 'Cron Dashboard',
     url: '/dev-tools/cron-dashboard',
