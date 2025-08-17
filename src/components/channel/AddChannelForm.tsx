@@ -12,6 +12,7 @@ import ChannelHelp from './ChannelHelp';
 import { validateChannelId } from './ChannelValidation';
 import { useChannelAvatarExtraction } from '@/hooks/useChannelAvatarExtraction';
 import { useAuth } from '@/hooks/useAuth';
+import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import { Checkbox } from '@/components/ui/checkbox';
 interface AddChannelFormProps {
   customerId: string;
@@ -53,8 +54,25 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
     extractChannelAvatar
   } = useChannelAvatarExtraction();
 
-  // Check if current user is debug user for historical processing feature
-  const isDebugUser = user?.email === 'yacov@ygl.co.il';
+  // Get customer data for plan-based access control
+  const { data: customerData } = useCustomerData(user, false);
+  
+  // Check if user has access to historical processing based on plan
+  const hasHistoricalProcessingAccess = customerData?.plan === 'premium' || user?.email === 'yacov@ygl.co.il';
+  
+  // Get plan-specific limitations
+  const getHistoricalProcessingLimits = () => {
+    switch (customerData?.plan) {
+      case 'premium':
+        return { timeRangeDays: 90, maxVideos: 50, description: 'Process last 3 months (up to 50 videos)' };
+      case 'free':
+        return { timeRangeDays: 30, maxVideos: 10, description: 'Process last month (up to 10 videos)' };
+      default:
+        return { timeRangeDays: 30, maxVideos: 10, description: 'Process last month (up to 10 videos)' };
+    }
+  };
+  
+  const historicalLimits = getHistoricalProcessingLimits();
   const validateChannelWithBackend = async (channelId: string): Promise<ChannelValidationResult> => {
     console.log('🔍 Starting backend validation for channel:', channelId);
     try {
@@ -217,9 +235,9 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       }
 
       // Step 4.5: Trigger historical processing if requested (background operation)
-      if (processHistoricalData && isDebugUser) {
+      if (processHistoricalData && hasHistoricalProcessingAccess) {
         try {
-          console.log('🔍 DEBUG USER - Triggering historical processing for channel:', extractedChannelId);
+          console.log('🔍 Triggering historical processing for channel:', extractedChannelId);
 
           // Trigger historical processing in background
           const {
@@ -228,10 +246,10 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
             body: {
               channel_id: extractedChannelId,
               user_id: user?.id,
-              time_range_days: 90,
-              // 3 months
+              time_range_days: historicalLimits.timeRangeDays,
               channel_name: validationResult.channelData?.title || 'Unknown Channel',
-              debugMode: true
+              max_videos_per_batch: historicalLimits.maxVideos,
+              debugMode: false
             }
           });
           if (historicalError) {
@@ -412,43 +430,61 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
                     
                     <div className="space-y-4">
                       {/* Historical Processing Toggle */}
-                      <div className="flex items-center space-x-3 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-                        <Checkbox id="historical-processing" checked={processHistoricalData} onCheckedChange={checked => setProcessHistoricalData(checked as boolean)} className="border-blue-400 data-[state=checked]:bg-blue-500" />
-                        <div className="flex-1">
-                          <Label htmlFor="historical-processing" className="text-sm text-blue-300 cursor-pointer font-medium">
-                            Process last 3 months of content
-                          </Label>
-                          <p className="text-xs text-blue-200 mt-1">
-                            Scan videos uploaded in the past 3 months and create article suggestions
-                          </p>
-                        </div>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-auto p-1 text-blue-400 hover:text-blue-300">
-                                <HelpCircle className="w-4 h-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent className="w-80 bg-white border border-gray-200 shadow-lg">
-                              <div className="space-y-3">
-                                <h4 className="font-medium text-gray-900">Historical Content Processing</h4>
-                                <div className="space-y-2 text-sm text-gray-600">
-                                  <p>When enabled, the system will:</p>
-                                  <ul className="list-disc list-inside space-y-1 pl-2">
-                                    <li>Scan videos uploaded in the past 3 months</li>
-                                    <li>Create article suggestions for historical content</li>
-                                    <li>Respect your monthly article credit limits</li>
-                                    <li>Process content in the background</li>
-                                  </ul>
-                                  <p className="text-xs text-gray-500 mt-2">
-                                    This feature is currently in development and only available to debug users.
-                                  </p>
+                      {hasHistoricalProcessingAccess ? (
+                        <div className="flex items-center space-x-3 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                          <Checkbox id="historical-processing" checked={processHistoricalData} onCheckedChange={checked => setProcessHistoricalData(checked as boolean)} className="border-blue-400 data-[state=checked]:bg-blue-500" />
+                          <div className="flex-1">
+                            <Label htmlFor="historical-processing" className="text-sm text-blue-300 cursor-pointer font-medium">
+                              {historicalLimits.description}
+                            </Label>
+                            <p className="text-xs text-blue-200 mt-1">
+                              Scan videos and create article suggestions based on your plan
+                            </p>
+                          </div>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-auto p-1 text-blue-400 hover:text-blue-300">
+                                  <HelpCircle className="w-4 h-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent className="w-80 bg-white border border-gray-200 shadow-lg">
+                                <div className="space-y-3">
+                                  <h4 className="font-medium text-gray-900">Historical Content Processing</h4>
+                                  <div className="space-y-2 text-sm text-gray-600">
+                                    <p>When enabled, the system will:</p>
+                                    <ul className="list-disc list-inside space-y-1 pl-2">
+                                      <li>Scan videos uploaded in the past {historicalLimits.timeRangeDays} days</li>
+                                      <li>Create article suggestions for historical content</li>
+                                      <li>Process up to {historicalLimits.maxVideos} videos</li>
+                                      <li>Respect your monthly article credit limits</li>
+                                      <li>Process content in the background</li>
+                                    </ul>
+                                    <p className="text-xs text-gray-500 mt-2">
+                                      {customerData?.plan === 'free' ? 'Upgrade to Premium for longer time ranges and more videos.' : 'Premium plan allows processing more historical content.'}
+                                    </p>
+                                  </div>
                                 </div>
-                              </div>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
+                      ) : (
+                        <div className="p-4 bg-gray-500/10 border border-gray-500/20 rounded-lg">
+                          <div className="flex items-center gap-2 mb-2">
+                            <History className="w-4 h-4 text-gray-400" />
+                            <span className="text-sm text-gray-300 font-medium">Historical Processing</span>
+                          </div>
+                          <p className="text-xs text-gray-400 mb-3">
+                            Process historical content to create article suggestions from past videos.
+                          </p>
+                          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded p-2">
+                            <p className="text-xs text-yellow-300">
+                              <strong>Premium Feature:</strong> Upgrade to Premium plan to access historical processing.
+                            </p>
+                          </div>
+                        </div>
+                      )}
 
                       {/* Channel Info */}
                       <div className="bg-white/5 border border-white/10 rounded-lg p-4">
@@ -480,7 +516,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
                     <Button onClick={handleCloseModal} className="flex-1 bg-gray-600 hover:bg-gray-700 text-white">
                       Done
                     </Button>
-                    {processHistoricalData && <Button onClick={async () => {
+                    {processHistoricalData && hasHistoricalProcessingAccess && <Button onClick={async () => {
                   try {
                     console.log('🔍 Triggering historical processing for channel:', addedChannelData?.channelId);
                     const {
@@ -489,10 +525,10 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
                       body: {
                         channel_id: addedChannelData?.channelId,
                         user_id: user?.id,
-                        time_range_days: 90,
-                        // 3 months
+                        time_range_days: historicalLimits.timeRangeDays,
                         channel_name: addedChannelData?.title || 'Unknown Channel',
-                        debugMode: true
+                        max_videos_per_batch: historicalLimits.maxVideos,
+                        debugMode: false
                       }
                     });
                     if (historicalError) {
@@ -505,7 +541,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
                     } else {
                       toast({
                         title: "Historical Processing Started",
-                        description: "Processing last 3 months of content in the background."
+                        description: `Processing last ${historicalLimits.timeRangeDays} days of content (up to ${historicalLimits.maxVideos} videos) in the background.`
                       });
                     }
                   } catch (historicalError) {

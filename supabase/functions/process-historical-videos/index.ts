@@ -28,17 +28,53 @@ interface HistoricalProcessingStatus {
 async function getYouTubeApiKey(supabase: any): Promise<string> {
   console.log('🔍 Getting YouTube API key...')
   
+  // First, check what columns exist in the table
+  const { data: columns, error: columnsError } = await supabase
+    .from('information_schema.columns')
+    .select('column_name')
+    .eq('table_schema', 'public')
+    .eq('table_name', 'youtube_api_keys')
+
+  if (columnsError) {
+    console.log('⚠️ Could not check table structure, trying basic query...')
+    // Fallback to basic query without column filtering
+    const { data: apiKeys, error } = await supabase
+      .from('youtube_api_keys')
+      .select('api_key')
+      .limit(1)
+      .single()
+
+    if (error || !apiKeys || !apiKeys.api_key) {
+      console.error('❌ Error fetching YouTube API keys:', error)
+      throw new Error(`Failed to fetch YouTube API keys: ${error?.message || 'No keys found'}`)
+    }
+
+    console.log('✅ YouTube API key found (basic query)')
+    return apiKeys.api_key
+  }
+
+  const columnNames = columns?.map((col: any) => col.column_name) || []
+  console.log('📋 Available columns:', columnNames)
+
   // Try to get API key with is_active column first
-  let { data: apiKeys, error } = await supabase
-    .from('youtube_api_keys')
-    .select('api_key, is_active, last_used_at')
-    .eq('is_active', true)
-    .order('last_used_at', { ascending: false })
-    .limit(1)
-    .single()
+  if (columnNames.includes('is_active')) {
+    console.log('🔍 Trying with is_active column...')
+    const { data: apiKeys, error } = await supabase
+      .from('youtube_api_keys')
+      .select('api_key, is_active, last_used_at')
+      .eq('is_active', true)
+      .order('last_used_at', { ascending: false })
+      .limit(1)
+      .single()
+
+    if (!error && apiKeys && apiKeys.api_key) {
+      console.log('✅ YouTube API key found with is_active filter')
+      return apiKeys.api_key
+    }
+  }
 
   // If that fails, try with status column
-  if (error) {
+  if (columnNames.includes('status')) {
     console.log('🔍 Trying with status column...')
     const { data: apiKeysWithStatus, error: statusError } = await supabase
       .from('youtube_api_keys')
@@ -48,21 +84,27 @@ async function getYouTubeApiKey(supabase: any): Promise<string> {
       .limit(1)
       .single()
 
-    if (statusError) {
-      console.error('❌ Error fetching YouTube API keys:', statusError)
-      throw new Error(`Failed to fetch YouTube API keys: ${statusError.message}`)
+    if (!statusError && apiKeysWithStatus && apiKeysWithStatus.api_key) {
+      console.log('✅ YouTube API key found with status filter')
+      return apiKeysWithStatus.api_key
     }
-
-    apiKeys = apiKeysWithStatus
   }
 
-  if (!apiKeys || !apiKeys.api_key) {
-    console.error('❌ No active YouTube API key found')
-    throw new Error('No active YouTube API key found in youtube_api_keys table')
+  // If all else fails, just get the first valid API key
+  console.log('🔍 Trying basic query without filters...')
+  const { data: basicKeys, error: basicError } = await supabase
+    .from('youtube_api_keys')
+    .select('api_key')
+    .limit(1)
+    .single()
+
+  if (basicError || !basicKeys || !basicKeys.api_key) {
+    console.error('❌ Error fetching YouTube API keys:', basicError)
+    throw new Error(`Failed to fetch YouTube API keys: ${basicError?.message || 'No keys found'}`)
   }
 
-  console.log('✅ YouTube API key found and validated')
-  return apiKeys.api_key
+  console.log('✅ YouTube API key found (basic query)')
+  return basicKeys.api_key
 }
 
 // Helper function to get duration settings
@@ -230,6 +272,30 @@ serve(async (req) => {
     }
 
     console.log('✅ Channel found:', { channel_name: channel.channel_name, channel_id: channel.channel_id })
+
+    // Log the start of historical processing
+    const processingStartTime = new Date().toISOString()
+    const { data: logEntry, error: logError } = await supabase
+      .from('historical_processing_log')
+      .insert({
+        user_id: user_id,
+        channel_id: channel_id,
+        channel_name: channel.channel_name,
+        time_range_days: time_range_days,
+        status: 'started',
+        started_at: processingStartTime,
+        batch_mode: batch_mode,
+        max_videos_per_batch: max_videos_per_batch,
+        batch_number: batch_number
+      })
+      .select()
+      .single()
+
+    if (logError) {
+      console.warn('⚠️ Could not log to historical_processing_log:', logError)
+    } else {
+      console.log('📝 Logged processing start:', logEntry)
+    }
 
     // Check if historical processing is already in progress
     const metadata = channel.metadata as any
@@ -481,6 +547,28 @@ serve(async (req) => {
         .eq('channel_id', channel_id)
         .eq('user_id', user_id)
 
+      // Log successful completion
+      const processingEndTime = new Date().toISOString()
+      const { error: completionLogError } = await supabase
+        .from('historical_processing_log')
+        .update({
+          status: 'completed',
+          completed_at: processingEndTime,
+          processed_videos: processedVideos.length,
+          total_videos: detailedVideos.length,
+          rejected_videos: rejectedVideos.length,
+          duration_seconds: Math.floor((new Date(processingEndTime).getTime() - new Date(processingStartTime).getTime()) / 1000)
+        })
+        .eq('user_id', user_id)
+        .eq('channel_id', channel_id)
+        .eq('started_at', processingStartTime)
+
+      if (completionLogError) {
+        console.warn('⚠️ Could not log completion to historical_processing_log:', completionLogError)
+      } else {
+        console.log('📝 Logged processing completion')
+      }
+
       const response = {
         success: true,
         message: `Successfully processed ${processedVideos.length} videos from ${channel_name} (${timeRangeLabel})`,
@@ -505,6 +593,26 @@ serve(async (req) => {
 
     } catch (processingError) {
       console.error('Video processing error:', processingError)
+      
+      // Log processing failure
+      const processingEndTime = new Date().toISOString()
+      const { error: failureLogError } = await supabase
+        .from('historical_processing_log')
+        .update({
+          status: 'failed',
+          completed_at: processingEndTime,
+          error_message: processingError.message,
+          duration_seconds: Math.floor((new Date(processingEndTime).getTime() - new Date(processingStartTime).getTime()) / 1000)
+        })
+        .eq('user_id', user_id)
+        .eq('channel_id', channel_id)
+        .eq('started_at', processingStartTime)
+
+      if (failureLogError) {
+        console.warn('⚠️ Could not log failure to historical_processing_log:', failureLogError)
+      } else {
+        console.log('📝 Logged processing failure')
+      }
       
       // Update channel metadata to mark processing as failed
       const failedMetadata = {

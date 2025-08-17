@@ -1277,8 +1277,8 @@ const ChannelCard = ({
                 </CardTitle>
               </div>
               
-              {/* Historical Processing Status Badge - Only for debug user */}
-              {user?.email === 'yacov@ygl.co.il' && channel.metadata?.historical_processing && (
+                      {/* Historical Processing Status Badge - Available for all users */}
+        {channel.metadata?.historical_processing && (
                 <Badge 
                   variant="outline" 
                   className={`text-xs px-2 py-1 mt-1 ${
