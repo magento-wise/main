@@ -87,7 +87,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           channel_name,
           status
         `)
-        .or(`user_id.eq.${currentUser?.id},customer_id.eq.${currentUser?.id}`)
+        .or(`user_id.eq.${user?.id},customer_id.eq.${user?.id}`)
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
