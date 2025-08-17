@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
-import { youtubeAPI } from "../lib/api";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "./ui/button";
 import { Copy, Check } from "lucide-react";
 
 type Props = { orgId: string; videoId: string; lang?: string };
 
 export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props) {
-  const adminDefault = import.meta.env.DEV && !!import.meta.env.VITE_EDGE_ADMIN_TOKEN;
-  const [useAdmin, setUseAdmin] = useState(adminDefault);
   const [text, setText] = useState("");
   const [meta, setMeta] = useState<{ scope?: string; source?: string; confidence?: number } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -20,36 +18,122 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
     setLoading(true);
     setError(null);
     setMissing(false);
+    
     try {
-      const data = await youtubeAPI.getTranscript(orgId, videoId, lang, { admin: useAdmin });
-      // expect data like { transcript, language, source, confidence, scope, editable }
-      setText(data.transcript ?? "");
-      setMeta({ scope: data.scope, source: data.source, confidence: data.confidence });
-    } catch (e: any) {
-      const msg = String(e?.message || e);
-      // Treat 404 / "not found" as "missing transcript" state
-      if (msg.includes("404") || msg.toLowerCase().includes("not found")) {
-        setMissing(true);
-        setText("");
-        setMeta({ scope: "new" }); // Indicate we're creating a new override
-      } else {
-        setError(msg);
+      console.log('🔍 Loading transcript for video:', videoId, 'orgId:', orgId);
+      
+      // First, try to get the organization override
+      const { data: overrideData, error: overrideError } = await supabase
+        .from('youtube_org_transcript_overrides')
+        .select('*')
+        .eq('customer_id', orgId)
+        .eq('video_id', videoId)
+        .eq('language', lang)
+        .single();
+
+      if (overrideData) {
+        console.log('✅ Found organization override');
+        setText(overrideData.transcript || "");
+        setMeta({ 
+          scope: "override", 
+          source: "organization_override",
+          confidence: overrideData.confidence || 1.0 
+        });
+        return;
       }
+
+      // If no override, try to get the master transcript
+      const { data: masterData, error: masterError } = await supabase
+        .from('youtube_transcript_master')
+        .select('*')
+        .eq('video_id', videoId)
+        .eq('language', lang)
+        .single();
+
+      if (masterData) {
+        console.log('✅ Found master transcript');
+        setText(masterData.transcript || "");
+        setMeta({ 
+          scope: "master", 
+          source: "youtube_api",
+          confidence: masterData.confidence || 0.8 
+        });
+        return;
+      }
+
+      // If neither exists, it's missing
+      console.log('❌ No transcript found');
+      setMissing(true);
+      setText("");
+      setMeta({ scope: "new" }); // Indicate we're creating a new override
+      
+    } catch (error: any) {
+      console.error('❌ Error loading transcript:', error);
+      setError(error?.message || String(error));
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => { load(); }, [orgId, videoId, lang, useAdmin]);
+  useEffect(() => { load(); }, [orgId, videoId, lang]);
 
   async function saveOverride() {
     setSaving(true);
     setError(null);
+    
     try {
-      await youtubeAPI.saveOverride(orgId, videoId, lang, text);
+      console.log('💾 Saving transcript override for video:', videoId);
+      
+      // Upsert the override
+      const { error } = await supabase
+        .from('youtube_org_transcript_overrides')
+        .upsert({
+          customer_id: orgId,
+          video_id: videoId,
+          language: lang,
+          transcript: text,
+          confidence: 1.0, // Manual override has highest confidence
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      console.log('✅ Transcript override saved successfully');
       await load(); // refresh to show saved override
-    } catch (e: any) {
-      setError(String(e?.message || e));
+    } catch (error: any) {
+      console.error('❌ Error saving override:', error);
+      setError(error?.message || String(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteOverride() {
+    setSaving(true);
+    setError(null);
+    
+    try {
+      console.log('🗑️ Deleting transcript override for video:', videoId);
+      
+      const { error } = await supabase
+        .from('youtube_org_transcript_overrides')
+        .delete()
+        .eq('customer_id', orgId)
+        .eq('video_id', videoId)
+        .eq('language', lang);
+
+      if (error) {
+        throw error;
+      }
+
+      console.log('✅ Transcript override deleted successfully');
+      await load(); // refresh to see master
+    } catch (error: any) {
+      console.error('❌ Error deleting override:', error);
+      setError(error?.message || String(error));
     } finally {
       setSaving(false);
     }
@@ -76,19 +160,6 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
         {meta?.scope && <div><b>Scope:</b> {meta.scope}</div>}
         {meta?.source && <div><b>Source:</b> {meta.source}</div>}
         {typeof meta?.confidence === "number" && <div><b>Confidence:</b> {meta.confidence}</div>}
-        {adminDefault && (
-          <div className="mt-2">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={useAdmin}
-                onChange={(e) => setUseAdmin(e.target.checked)}
-                className="rounded"
-              />
-              <span>Use admin token (dev only)</span>
-            </label>
-          </div>
-        )}
       </div>
 
       {missing && (
@@ -135,17 +206,7 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
         {meta?.scope === "override" && (
           <Button
             variant="destructive"
-            onClick={async () => {
-              setSaving(true);
-              try {
-                await youtubeAPI.deleteOverride(orgId, videoId, lang);
-                await load(); // refresh to see master
-              } catch (e: any) {
-                setError(String(e?.message || e));
-              } finally {
-                setSaving(false);
-              }
-            }}
+            onClick={deleteOverride}
             disabled={saving}
           >
             {saving ? "Deleting…" : "Delete Override"}

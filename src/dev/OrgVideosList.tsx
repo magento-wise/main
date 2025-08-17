@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { youtubeAPI } from "../lib/api";
+import { supabase } from "@/integrations/supabase/client";
 
 type Props = {
   orgId: string;
@@ -16,10 +16,50 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
     let mounted = true;
     setLoading(true);
     setErr(null);
-    youtubeAPI.listOrgVideos(orgId, { limit, offset: 0 })
-      .then((res) => { if (mounted) setRows(res?.data ?? []); })
-      .catch((e) => setErr(e?.message ?? String(e)))
-      .finally(() => setLoading(false));
+
+    const fetchOrgVideos = async () => {
+      try {
+        console.log('🔍 Fetching org videos for orgId:', orgId);
+        
+        // Query the youtube_org_videos table
+        const { data, error } = await supabase
+          .from('youtube_org_videos')
+          .select(`
+            id,
+            video_id,
+            status,
+            metadata,
+            created_at,
+            last_processed_at
+          `)
+          .eq('customer_id', orgId)
+          .order('created_at', { ascending: false })
+          .limit(limit);
+
+        if (error) {
+          console.error('❌ Error fetching org videos:', error);
+          throw error;
+        }
+
+        console.log('✅ Found org videos:', data?.length || 0);
+        
+        if (mounted) {
+          setRows(data || []);
+        }
+      } catch (error: any) {
+        console.error('❌ Error in fetchOrgVideos:', error);
+        if (mounted) {
+          setErr(error?.message || String(error));
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchOrgVideos();
+    
     return () => { mounted = false; };
   }, [orgId, limit]);
 
@@ -28,18 +68,30 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
 
   return (
     <div className="p-3 space-y-2">
-      {rows.length === 0 && <div className="text-sm opacity-70">No rows.</div>}
+      {rows.length === 0 && (
+        <div className="text-sm opacity-70">
+          No videos found for this organization. 
+          <br />
+          <span className="text-xs">Check if videos have been processed in the monitoring system.</span>
+        </div>
+      )}
       {rows.map((r) => {
-        const v = r.youtube_video_master ?? {};
-        const title = v.title ?? r.video_id;
+        const title = r.metadata?.title || r.video_id || 'Untitled Video';
+        const status = r.status || 'unknown';
         return (
           <button
             key={r.id}
             onClick={() => onPick(r.video_id)}
-            className="block w-full text-left border rounded p-2 hover:bg-gray-50"
+            className="block w-full text-left border rounded p-2 hover:bg-gray-50 transition-colors"
           >
-            <div className="text-sm font-medium">{title}</div>
-            <div className="text-xs opacity-70">video_id: {r.video_id}</div>
+            <div className="text-sm font-medium truncate">{title}</div>
+            <div className="text-xs opacity-70">ID: {r.video_id}</div>
+            <div className="text-xs opacity-50">Status: {status}</div>
+            {r.created_at && (
+              <div className="text-xs opacity-50">
+                {new Date(r.created_at).toLocaleDateString()}
+              </div>
+            )}
           </button>
         );
       })}
