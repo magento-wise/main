@@ -314,6 +314,13 @@ export const apiIntegrationsItems = [
 
 export const backupItems = [
   {
+    title: 'AR Dashboard',
+    url: '/ar-dashboard',
+    icon: Home,
+    description: 'Purple design dashboard with article previews',
+    badge: 'NEW'
+  },
+  {
     title: 'Social Media Hub',
     url: '/social-media',
     icon: Share2,

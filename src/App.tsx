@@ -99,6 +99,7 @@ import TranscriptLabPage from "./pages/TranscriptLab";
 
 import Articles from "./pages/Articles";
 import UsageWidgetDemo from "./pages/UsageWidgetDemo";
+import ARDashboard from "./pages/ARDashboard";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -228,6 +229,7 @@ const AppContent = () => {
                 </SecurityGuard>
               } />
               <Route path="/backup" element={<Backup />} />
+              <Route path="/ar-dashboard" element={<ARDashboard />} />
               <Route path="/developer/backup" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <SystemBackup />
