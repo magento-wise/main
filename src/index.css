@@ -3,48 +3,51 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ===== SOPHISTICATED DARK THEME DESIGN SYSTEM ===== */
+/* ===== SOPHISTICATED BLUE STYLE WITH GRADIENT GRAY ===== */
 
-/* CSS Custom Properties for Consistent Color Palette */
+/* CSS Custom Properties for Blue Style with Gradient Gray */
 :root {
-  /* Primary Background - Deep desaturated blue-purple */
-  --bg-primary: #1a1b2e;
-  --bg-secondary: #252742;
-  --bg-tertiary: #2d2f4a;
+  /* Primary Background - Blue gradient gray */
+  --bg-primary: #1e293b;
+  --bg-secondary: #334155;
+  --bg-tertiary: #475569;
   
-  /* Card Backgrounds - Subtle variations */
-  --card-bg: #2a2b45;
-  --card-bg-hover: #32335a;
-  --card-border: rgba(255, 255, 255, 0.08);
+  /* Card Backgrounds - Subtle blue-gray variations */
+  --card-bg: #334155;
+  --card-bg-hover: #475569;
+  --card-border: rgba(255, 255, 255, 0.1);
   
-  /* Text Colors */
-  --text-primary: #ffffff;
+  /* Text Colors - Softer contrast */
+  --text-primary: #f8fafc;
   --text-secondary: #e2e8f0;
-  --text-tertiary: #94a3b8;
-  --text-muted: #64748b;
+  --text-tertiary: #cbd5e1;
+  --text-muted: #94a3b8;
   
-  /* Accent Colors - Used sparingly */
-  --accent-purple: #8b5cf6;
+  /* Blue Accent Colors - Used sparingly */
   --accent-blue: #3b82f6;
+  --accent-blue-light: #60a5fa;
+  --accent-blue-dark: #2563eb;
+  --accent-purple: #8b5cf6;
   --accent-green: #10b981;
   --accent-orange: #f59e0b;
   --accent-yellow: #eab308;
   --accent-red: #ef4444;
   
-  /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #2a2b45 0%, #32335a 100%);
-  --gradient-accent: linear-gradient(135deg, #8b5cf6 0%, #a855f7 100%);
+  /* Gradients - Blue style with gray */
+  --gradient-primary: linear-gradient(135deg, #334155 0%, #475569 100%);
+  --gradient-accent: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
   --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
   --gradient-warning: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  --gradient-bg: linear-gradient(180deg, #1e293b 0%, #334155 100%);
   
-  /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+  /* Shadows - Softer */
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
   
   /* Border Radius */
-  --radius-sm: 6px;
+  --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
@@ -53,13 +56,13 @@
 
 /* ===== GLOBAL STYLES ===== */
 
-/* Base Typography - Bold fonts throughout */
+/* Base Typography - Reduced boldness */
 * {
-  font-weight: 600 !important;
+  font-weight: 500 !important;
 }
 
 body {
-  background: var(--bg-primary);
+  background: var(--gradient-bg);
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.6;
@@ -101,7 +104,7 @@ body {
 [class*="card-title"],
 h1, h2, h3, h4, h5, h6 {
   color: var(--text-primary) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   font-size: 1.25rem !important;
   line-height: 1.4 !important;
   margin: 0 !important;
@@ -112,7 +115,7 @@ h1, h2, h3, h4, h5, h6 {
 [class*="card-content"] {
   padding: 1.5rem !important;
   color: var(--text-secondary) !important;
-  font-weight: 500 !important;
+  font-weight: 400 !important;
 }
 
 /* ===== BUTTON SYSTEM ===== */
@@ -127,7 +130,7 @@ button,
   border: 1px solid var(--card-border) !important;
   border-radius: var(--radius-md) !important;
   color: var(--text-primary) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   padding: 0.75rem 1.5rem !important;
   transition: all 0.3s ease !important;
   box-shadow: var(--shadow-sm) !important;
@@ -173,7 +176,7 @@ button:hover,
   border: 1px solid var(--card-border) !important;
   border-radius: var(--radius-md) !important;
   color: var(--text-primary) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   padding: 0.375rem 0.75rem !important;
   font-size: 0.875rem !important;
   box-shadow: var(--shadow-sm) !important;
@@ -209,7 +212,7 @@ select,
   border: 1px solid var(--card-border) !important;
   border-radius: var(--radius-md) !important;
   color: var(--text-primary) !important;
-  font-weight: 500 !important;
+  font-weight: 400 !important;
   padding: 0.75rem 1rem !important;
   transition: all 0.3s ease !important;
   box-shadow: var(--shadow-sm) !important;
@@ -219,8 +222,8 @@ input:focus,
 textarea:focus,
 select:focus,
 [class*="input"]:focus {
-  border-color: var(--accent-purple) !important;
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1) !important;
+  border-color: var(--accent-blue) !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
   outline: none !important;
 }
 
@@ -239,7 +242,7 @@ select:focus,
 [class*="sidebar"] *,
 [data-sidebar] * {
   color: var(--text-primary) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
 }
 
 /* Navigation Items */
@@ -249,7 +252,7 @@ select:focus,
   background: transparent !important;
   border-radius: var(--radius-md) !important;
   color: var(--text-secondary) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   transition: all 0.3s ease !important;
   margin: 0.25rem 0 !important;
   padding: 0.75rem 1rem !important;
@@ -292,14 +295,14 @@ select:focus,
 
 .metric-number {
   font-size: 2rem !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--text-primary) !important;
   line-height: 1 !important;
 }
 
 .metric-label {
   font-size: 0.875rem !important;
-  font-weight: 500 !important;
+  font-weight: 400 !important;
   color: var(--text-secondary) !important;
   margin-top: 0.5rem !important;
 }
@@ -365,7 +368,7 @@ th,
 [class*="th"] {
   background: var(--bg-secondary) !important;
   color: var(--text-primary) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   padding: 1rem !important;
   border-bottom: 1px solid var(--card-border) !important;
 }
@@ -374,7 +377,7 @@ td,
 [class*="td"] {
   background: var(--card-bg) !important;
   color: var(--text-secondary) !important;
-  font-weight: 500 !important;
+  font-weight: 400 !important;
   padding: 1rem !important;
   border-bottom: 1px solid var(--card-border) !important;
 }
@@ -408,7 +411,7 @@ tr:hover td {
   border: 1px solid var(--card-border) !important;
   border-radius: var(--radius-md) !important;
   color: var(--text-primary) !important;
-  font-weight: 500 !important;
+  font-weight: 400 !important;
   box-shadow: var(--shadow-lg) !important;
   backdrop-filter: blur(10px);
 }
@@ -502,7 +505,7 @@ tr:hover td {
 }
 
 .glass-effect {
-  background: rgba(42, 43, 69, 0.8);
+  background: rgba(51, 65, 85, 0.8);
   backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
@@ -531,4 +534,47 @@ tr:hover td {
 .bg-slate-50 {
   background: var(--card-bg) !important;
   color: var(--text-primary) !important;
+}
+
+/* ===== BLUE STYLE OVERRIDES ===== */
+
+/* Blue accent for active states */
+.active,
+[data-active="true"] {
+  background: var(--gradient-accent) !important;
+  color: white !important;
+}
+
+/* Blue borders for focus states */
+:focus {
+  border-color: var(--accent-blue) !important;
+}
+
+/* Blue text for links */
+a {
+  color: var(--accent-blue-light) !important;
+}
+
+a:hover {
+  color: var(--accent-blue) !important;
+}
+
+/* Blue icons */
+svg[class*="text-blue"],
+.icon-blue {
+  color: var(--accent-blue) !important;
+}
+
+/* Blue buttons */
+.btn-blue,
+[class*="btn-blue"] {
+  background: var(--gradient-accent) !important;
+  color: white !important;
+}
+
+/* Blue badges */
+.badge-blue,
+[class*="badge-blue"] {
+  background: var(--gradient-accent) !important;
+  color: white !important;
 }
