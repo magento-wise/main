@@ -1,46 +1,57 @@
--- Check YouTube API keys configuration
--- This helps verify that API keys are properly set up for transcript extraction
+-- Check YouTube API Keys Status
+-- This script will help diagnose the channel validation issue
 
--- Check if youtube_api_keys table exists and has data
-SELECT 
-  'youtube_api_keys' as table_name,
-  COUNT(*) as key_count,
-  COUNT(CASE WHEN status = 'active' THEN 1 END) as active_keys,
-  COUNT(CASE WHEN status = 'inactive' THEN 1 END) as inactive_keys
+-- 1. Check youtube_api_keys table for YouTube keys
+SELECT 'YOUTUBE API KEYS - OVERVIEW' as check_type,
+       COUNT(*) as total_keys,
+       COUNT(*) FILTER (WHERE is_active = true) as active_keys,
+       COUNT(*) FILTER (WHERE is_active = false) as inactive_keys,
+       COUNT(*) FILTER (WHERE api_key LIKE 'AIza%') as valid_format_keys
 FROM youtube_api_keys;
 
--- Check sample API keys (without exposing the actual keys)
-SELECT 
-  id,
-  status,
-  daily_quota_used,
-  created_at,
-  updated_at,
-  CASE 
-    WHEN api_key IS NOT NULL AND LENGTH(api_key) > 20 THEN 'Key present'
-    ELSE 'No key or invalid'
-  END as key_status
+-- 2. Show all YouTube API keys with their status
+SELECT 'YOUTUBE API KEYS DETAILS' as check_type,
+       id,
+       is_active,
+       daily_quota_used,
+       daily_quota_limit,
+       error_count,
+       created_at,
+       updated_at,
+       CASE 
+         WHEN api_key LIKE 'AIza%' THEN 'Valid Format'
+         ELSE 'Invalid Format'
+       END as format_status,
+       LEFT(api_key, 10) || '...' as key_preview
 FROM youtube_api_keys
-ORDER BY status DESC, created_at DESC
-LIMIT 5;
+ORDER BY created_at DESC;
 
--- Check if there are any API keys with high quota usage
-SELECT 
-  id,
-  status,
-  daily_quota_used,
-  created_at
+-- 3. Check if there are any active keys
+SELECT 'ACTIVE YOUTUBE API KEYS' as check_type,
+       COUNT(*) as active_count
 FROM youtube_api_keys
-WHERE daily_quota_used > 8000  -- Close to daily limit
-ORDER BY daily_quota_used DESC;
+WHERE is_active = true 
+  AND api_key LIKE 'AIza%';
 
--- Check if we have any working API keys
-SELECT 
-  'Working API Keys' as status,
-  COUNT(CASE WHEN status = 'active' AND api_key IS NOT NULL THEN 1 END) as count
+-- 4. Check keys with high quota usage
+SELECT 'HIGH QUOTA USAGE KEYS' as check_type,
+       id,
+       is_active,
+       daily_quota_used,
+       daily_quota_limit,
+       ROUND((daily_quota_used::float / daily_quota_limit::float) * 100, 2) as usage_percentage
 FROM youtube_api_keys
-UNION ALL
-SELECT 
-  'Total API Keys' as status,
-  COUNT(*) as count
-FROM youtube_api_keys;
+WHERE daily_quota_used > (daily_quota_limit * 0.8)  -- 80% or more used
+ORDER BY usage_percentage DESC;
+
+-- 5. Check keys with errors
+SELECT 'KEYS WITH ERRORS' as check_type,
+       id,
+       is_active,
+       error_count,
+       daily_quota_used,
+       daily_quota_limit,
+       created_at
+FROM youtube_api_keys
+WHERE error_count > 0
+ORDER BY error_count DESC;
