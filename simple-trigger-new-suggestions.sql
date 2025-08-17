@@ -37,19 +37,19 @@ SELECT 'CURRENT PREVIEWS (LAST 30 DAYS)' as check_type,
 FROM article_previews ap
 JOIN youtube_org_videos v ON ap.video_id = v.video_id
 WHERE ap.user_id = '65517b9b-945c-4a94-8f99-e6bc2f57f511'  -- Replace with your user_id
-  AND v.published_at > NOW() - INTERVAL '30 days';
+  AND v.created_at > NOW() - INTERVAL '30 days';
 
 -- 5. Show videos from last 30 days that don't have previews yet
 SELECT 'VIDEOS NEEDING PREVIEWS (LAST 30 DAYS)' as check_type,
        v.video_id,
        v.title,
        v.channel_id,
-       v.published_at,
+       v.created_at,
        v.view_count
 FROM youtube_org_videos v
 LEFT JOIN article_previews p ON v.video_id = p.video_id
 WHERE v.user_id = '65517b9b-945c-4a94-8f99-e6bc2f57f511'  -- Replace with your user_id
-  AND v.published_at > NOW() - INTERVAL '30 days'
+  AND v.created_at > NOW() - INTERVAL '30 days'
   AND p.id IS NULL  -- No preview exists
-ORDER BY v.published_at DESC
+ORDER BY v.created_at DESC
 LIMIT 10;
