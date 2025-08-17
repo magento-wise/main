@@ -53,6 +53,7 @@ import UpgradeBanner from '@/components/customer/UpgradeBanner';
 import ScanCountdown from '@/components/customer/ScanCountdown';
 import UnifiedDataBanner from '@/components/UnifiedDataBanner';
 import NewSuggestionsTab from '@/components/dashboard/NewSuggestionsTab';
+import { TriggerNewSuggestions } from '@/components/TriggerNewSuggestions';
 
 interface DashboardStats {
   totalArticles: number;
@@ -603,6 +604,11 @@ const Dashboard = () => {
               </div>
             </CardContent>
           </Card>
+
+        {/* Trigger New Suggestions Component */}
+        <div className="mb-6">
+          <TriggerNewSuggestions />
+        </div>
 
         {/* New Suggestions Countdown - Temporarily disabled */}
         <div className="mb-6">

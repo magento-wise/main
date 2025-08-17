@@ -3,6 +3,136 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ===== GLOBAL TEXT STYLING & CONTRAST ENHANCEMENT ===== */
+
+/* Universal Bold Text - Make ALL text elements bold by default */
+* {
+  font-weight: 600 !important;
+}
+
+/* CSS Custom Properties for Dynamic Theme Switching */
+:root {
+  --text-primary: #ffffff;
+  --text-secondary: #f8fafc;
+  --text-tertiary: rgba(255, 255, 255, 0.9);
+  --bg-primary: #553c9a;
+  --text-primary-light: #1a202c;
+  --text-secondary-light: #2d3748;
+  --text-tertiary-light: #4a5568;
+}
+
+/* Dark Background Containers */
+.dark-bg, .dashboard-main, .purple-bg, 
+[class*="bg-purple"], [class*="bg-gray-900"], [class*="bg-slate-900"] {
+  color: #ffffff !important;
+}
+
+/* Light Background Containers */
+.light-bg, .card, .modal, 
+[class*="bg-white"], [class*="bg-gray-50"], [class*="bg-slate-50"] {
+  color: #1a202c !important;
+}
+
+/* Utility Classes for Text Contrast */
+.text-contrast-auto {
+  color: var(--text-primary);
+}
+
+.text-primary-dark { 
+  color: #ffffff !important; 
+  font-weight: 600 !important;
+}
+
+.text-secondary-dark { 
+  color: #f8fafc !important; 
+  font-weight: 600 !important;
+}
+
+.text-primary-light { 
+  color: #1a202c !important; 
+  font-weight: 600 !important;
+}
+
+.text-secondary-light { 
+  color: #4a5568 !important; 
+  font-weight: 600 !important;
+}
+
+/* Card Text Enhancement */
+.card-title, .card h3, .card h4, .card h5, .card h6 {
+  font-weight: bold !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.card-content, .card p, .card span, .card div {
+  font-weight: 600 !important;
+  color: #f8fafc !important;
+}
+
+/* Status Badges & Labels */
+.status-badge, .badge, [class*="badge"] {
+  font-weight: bold !important;
+  color: #000000 !important;
+}
+
+/* Navigation & Bottom Icons */
+.nav-item, .bottom-nav-item, 
+[class*="nav"], [class*="sidebar"] {
+  font-weight: bold !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* Metric Cards (Top Dashboard Cards) */
+.metric-card, [class*="metric"] {
+  font-weight: bold !important;
+}
+
+.metric-value, [class*="value"] {
+  font-weight: 700 !important;
+  color: #1a202c !important;
+}
+
+.metric-label, [class*="label"] {
+  font-weight: 600 !important;
+  color: #4a5568 !important;
+}
+
+/* Button Text Enhancement */
+button, .btn, [class*="button"] {
+  font-weight: bold !important;
+  color: #ffffff !important;
+}
+
+/* Input and Form Text */
+input, textarea, select, label {
+  font-weight: 600 !important;
+  color: #1a202c !important;
+}
+
+/* Tab Navigation */
+.tab, [class*="tab"] {
+  font-weight: bold !important;
+  color: #ffffff !important;
+}
+
+.tab:hover {
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+/* Video Card Information */
+.video-title, [class*="title"] {
+  font-weight: bold !important;
+  color: #ffffff !important;
+}
+
+/* Timestamps and Metadata */
+.timestamp, .metadata, [class*="time"], [class*="meta"] {
+  font-weight: 600 !important;
+  color: #f8fafc !important;
+}
+
 /* React Big Calendar Styles - Dark Theme */
 .rbc-calendar {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
