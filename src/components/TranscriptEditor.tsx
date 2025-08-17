@@ -26,7 +26,7 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
       const { data: overrideData, error: overrideError } = await supabase
         .from('youtube_org_transcript_overrides')
         .select('*')
-        .eq('customer_id', orgId)
+        .eq('user_id', orgId)
         .eq('video_id', videoId)
         .eq('language', lang)
         .single();
@@ -88,7 +88,7 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
       const { error } = await supabase
         .from('youtube_org_transcript_overrides')
         .upsert({
-          customer_id: orgId,
+          user_id: orgId,
           video_id: videoId,
           language: lang,
           transcript: text,
@@ -121,7 +121,7 @@ export default function TranscriptEditor({ orgId, videoId, lang = "en" }: Props)
       const { error } = await supabase
         .from('youtube_org_transcript_overrides')
         .delete()
-        .eq('customer_id', orgId)
+        .eq('user_id', orgId)
         .eq('video_id', videoId)
         .eq('language', lang);
 

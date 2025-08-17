@@ -20,9 +20,24 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
     const fetchOrgVideos = async () => {
       try {
         console.log('🔍 Fetching org videos for user:', orgId);
+        console.log('🔍 Query parameters:', { orgId, limit });
         
-        // Query the youtube_org_videos table using user_id
-        // Using any type to bypass TypeScript strict checking
+        // First, let's test a simple query to see the table structure
+        console.log('🔍 Testing table structure...');
+        const { data: testData, error: testError } = await (supabase as any)
+          .from('youtube_org_videos')
+          .select('id, video_id')
+          .limit(1);
+
+        if (testError) {
+          console.error('❌ Test query failed:', testError);
+          throw new Error(`Table access test failed: ${testError.message}`);
+        }
+
+        console.log('✅ Table access test passed');
+
+        // Now try the full query
+        console.log('🔍 Executing full query with user_id filter...');
         const { data, error } = await (supabase as any)
           .from('youtube_org_videos')
           .select(`
@@ -40,16 +55,19 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
 
         if (error) {
           console.error('❌ Error fetching org videos:', error);
+          console.error('❌ Error details:', JSON.stringify(error, null, 2));
           throw error;
         }
 
         console.log('✅ Found org videos:', data?.length || 0);
+        console.log('✅ Sample data:', data?.[0]);
         
         if (mounted) {
           setRows(data || []);
         }
       } catch (error: any) {
         console.error('❌ Error in fetchOrgVideos:', error);
+        console.error('❌ Full error object:', JSON.stringify(error, null, 2));
         if (mounted) {
           setErr(error?.message || String(error));
         }
