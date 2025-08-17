@@ -143,17 +143,6 @@ serve(async (req) => {
         // Call the youtube-monitor function for this specific channel
         console.log(`Calling youtube-monitor for ${channel.channel_name}`)
         
-        // Skip youtube-monitor call for now to test
-        console.log(`Skipping youtube-monitor call for ${channel.channel_name} to test`)
-        monitoringResults.push({
-          channelId: channel.channel_id,
-          channelName: channel.channel_name,
-          success: true,
-          skipped: true,
-          reason: 'youtube-monitor call skipped for testing'
-        })
-        
-        /*
         const monitorResponse = await supabase.functions.invoke('youtube-monitor', {
           body: {
             channelId: channel.channel_id,
@@ -181,7 +170,6 @@ serve(async (req) => {
             data: monitorResponse.data
           })
         }
-        */
 
       } catch (error) {
         console.error(`Error monitoring channel ${channel.channel_name}:`, error)
