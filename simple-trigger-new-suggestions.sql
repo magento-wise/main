@@ -42,7 +42,6 @@ WHERE ap.user_id = '65517b9b-945c-4a94-8f99-e6bc2f57f511'  -- Replace with your 
 -- 5. Show videos from last 30 days that don't have previews yet
 SELECT 'VIDEOS NEEDING PREVIEWS (LAST 30 DAYS)' as check_type,
        v.video_id,
-       v.title,
        v.channel_id,
        v.created_at,
        v.view_count

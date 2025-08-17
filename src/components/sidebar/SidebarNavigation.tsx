@@ -50,7 +50,7 @@ export function SidebarNavigation() {
   return (
     <SidebarContent>
       <SidebarGroup>
-        <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
+        <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
           NAVIGATION
         </SidebarGroupLabel>
         <SidebarGroupContent>
@@ -64,8 +64,8 @@ export function SidebarNavigation() {
                   className=""
                 >
                   <Link to={item.url}>
-                    <item.icon className="w-5 h-5 shrink-0 text-white" />
-                    <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                    <item.icon className="w-5 h-5 shrink-0 text-black" />
+                    <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
                       {item.title}
                     </span>
                   </Link>
@@ -80,7 +80,7 @@ export function SidebarNavigation() {
       {isDeveloper && (
         <>
           <SidebarGroup>
-            <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-green-500">
+            <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
               DEVELOPER TOOLS
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
@@ -109,8 +109,8 @@ export function SidebarNavigation() {
                       className=""
                     >
                       <Link to={item.url}>
-                        <item.icon className="w-5 h-5 shrink-0 text-white" />
-                        <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                        <item.icon className="w-5 h-5 shrink-0 text-black" />
+                        <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
                           {item.title}
                         </span>
                       </Link>
@@ -123,16 +123,16 @@ export function SidebarNavigation() {
 
           <SidebarGroup>
             <SidebarGroupLabel 
-              className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-blue-500 cursor-pointer"
+              className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-black cursor-pointer"
               onClick={() => setIsOpenYouTubeExpanded(!isOpenYouTubeExpanded)}
             >
               <div className="flex items-center justify-between">
                 <span>YOUTUBE</span>
-                <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
                   {isOpenYouTubeExpanded ? (
-                    <ChevronDown className="w-4 h-4" />
+                    <ChevronDown className="w-4 h-4 text-black" />
                   ) : (
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight className="w-4 h-4 text-black" />
                   )}
                 </span>
               </div>
@@ -164,16 +164,16 @@ export function SidebarNavigation() {
 
           <SidebarGroup>
             <SidebarGroupLabel 
-              className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-purple-500 cursor-pointer"
+              className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-black cursor-pointer"
               onClick={() => setIsPromptsCenterExpanded(!isPromptsCenterExpanded)}
             >
               <div className="flex items-center justify-between">
                 <span>PROMPTS CENTER</span>
-                <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
                   {isPromptsCenterExpanded ? (
-                    <ChevronDown className="w-4 h-4" />
+                    <ChevronDown className="w-4 h-4 text-black" />
                   ) : (
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight className="w-4 h-4 text-black" />
                   )}
                 </span>
               </div>
@@ -190,8 +190,8 @@ export function SidebarNavigation() {
                         className=""
                       >
                         <Link to={item.url}>
-                          <item.icon className="w-5 h-5 shrink-0" />
-                          <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                          <item.icon className="w-5 h-5 shrink-0 text-black" />
+                          <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
                             {item.title}
                           </span>
                         </Link>
@@ -205,7 +205,7 @@ export function SidebarNavigation() {
 
           {/* ADMIN - Only visible to yacov@ygl.co.il */}
           <SidebarGroup>
-            <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
+            <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
               ADMIN
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -221,8 +221,8 @@ export function SidebarNavigation() {
                         className=""
                       >
                         <Link to={item.url}>
-                          <item.icon className="w-5 h-5 shrink-0" />
-                          <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                          <item.icon className="w-5 h-5 shrink-0 text-black" />
+                          <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
                             {item.title}
                           </span>
                         </Link>
@@ -235,7 +235,7 @@ export function SidebarNavigation() {
           </SidebarGroup>
           
           <SidebarGroup>
-            <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
+            <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
               BACKUP
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -249,8 +249,8 @@ export function SidebarNavigation() {
                       className=""
                     >
                       <Link to={item.url}>
-                        <item.icon className="w-5 h-5 shrink-0" />
-                        <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                        <item.icon className="w-5 h-5 shrink-0 text-black" />
+                        <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
                           {item.title}
                         </span>
                       </Link>
