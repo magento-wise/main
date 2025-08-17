@@ -102,6 +102,29 @@
   color: #000000 !important;
 }
 
+/* Additional sidebar text forcing */
+.sidebar,
+[class*="sidebar"],
+[data-sidebar],
+[data-sidebar] *,
+.sidebar *,
+[class*="sidebar"] *,
+[data-sidebar="menu-button"],
+[data-sidebar="menu-button"] *,
+[data-sidebar="group-label"],
+[data-sidebar="group-label"] *,
+[data-sidebar="menu-item"],
+[data-sidebar="menu-item"] *,
+[data-sidebar="group-content"],
+[data-sidebar="group-content"] *,
+[data-sidebar="menu"],
+[data-sidebar="menu"] * {
+  color: #000000 !important;
+}
+[class*="sidebar"] svg {
+  color: #000000 !important;
+}
+
 /* Strategy page text colors - force white text on dark backgrounds */
 .bg-gradient-to-br,
 .bg-slate-900,

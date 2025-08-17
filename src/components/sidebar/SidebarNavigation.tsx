@@ -149,8 +149,8 @@ export function SidebarNavigation() {
                         className=""
                       >
                         <Link to={item.url}>
-                          <item.icon className="w-5 h-5 shrink-0" />
-                          <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                          <item.icon className="w-5 h-5 shrink-0 text-black" />
+                          <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
                             {item.title}
                           </span>
                         </Link>
