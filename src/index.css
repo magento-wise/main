@@ -418,6 +418,7 @@
 }
 
 /* Enhanced Form and Component Accessibility - Proper Semantic Token Usage */
+.enhanced-accessibility {
   /* Global form text visibility fix */
   .text-visible {
     color: hsl(var(--text-primary)) !important;
@@ -574,7 +575,6 @@
     }
   }
 }
-
 
 @keyframes pipeline-pulse {
   0%, 100% { 
