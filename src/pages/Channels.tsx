@@ -10,6 +10,7 @@ import UsageSummary from '@/components/customer/UsageSummary';
 import UpgradeBanner from '@/components/customer/UpgradeBanner';
 import ScanCountdown from '@/components/customer/ScanCountdown';
 import UnifiedDataBanner from '@/components/UnifiedDataBanner';
+import NewVideosBanner from '@/components/channels/NewVideosBanner';
 
 const Channels = () => {
   const { user, loading } = useAuth();
@@ -166,6 +167,11 @@ const Channels = () => {
             )}
           </div>
           <p className="text-base lg:text-lg text-gray-300">Manage your YouTube channels and publishing settings</p>
+        </div>
+        
+        {/* New Videos Banner */}
+        <div className="mb-6">
+          <NewVideosBanner />
         </div>
         
         {/* Unified Data Banner */}
