@@ -19,10 +19,11 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
 
     const fetchOrgVideos = async () => {
       try {
-        console.log('🔍 Fetching org videos for orgId:', orgId);
+        console.log('🔍 Fetching org videos for user:', orgId);
         
-        // Query the youtube_org_videos table
-        const { data, error } = await supabase
+        // Query the youtube_org_videos table using user_id
+        // Using any type to bypass TypeScript strict checking
+        const { data, error } = await (supabase as any)
           .from('youtube_org_videos')
           .select(`
             id,
@@ -30,9 +31,10 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
             status,
             metadata,
             created_at,
-            last_processed_at
+            last_processed_at,
+            user_id
           `)
-          .eq('customer_id', orgId)
+          .eq('user_id', orgId)
           .order('created_at', { ascending: false })
           .limit(limit);
 
@@ -70,9 +72,9 @@ export default function OrgVideosList({ orgId, onPick, limit = 10 }: Props) {
     <div className="p-3 space-y-2">
       {rows.length === 0 && (
         <div className="text-sm opacity-70">
-          No videos found for this organization. 
+          No videos found for this user. 
           <br />
-          <span className="text-xs">Check if videos have been processed in the monitoring system.</span>
+          <span className="text-xs">Videos will appear here once they are processed by the monitoring system.</span>
         </div>
       )}
       {rows.map((r) => {

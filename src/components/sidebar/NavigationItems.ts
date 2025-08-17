@@ -69,6 +69,13 @@ export const navigationItems = [
     badge: 'NEW'
   },
   {
+    title: 'Emergency Dashboard',
+    url: '/emergency-dashboard',
+    icon: RefreshCw,
+    description: 'Emergency video processing for stuck pipeline videos',
+    badge: 'EMERGENCY'
+  },
+  {
     title: 'Billing',
     url: '/billing',
     icon: CreditCard,
