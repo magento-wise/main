@@ -54,6 +54,34 @@ export interface UserReportsResponse {
   totalPages: number;
 }
 
+// Supabase query result types
+interface SupabaseUser {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  created_at: string;
+  last_login: string | null;
+  subscription_plan: string | null;
+  account_status: string | null;
+  monthly_usage: number | null;
+  youtube_channels?: Array<{
+    channel_name: string;
+    subscriber_count: number;
+  }>;
+  articles?: Array<{ id: string }>;
+}
+
+interface SupabaseChannel {
+  user_id: string;
+  channel_name: string;
+  subscriber_count: number;
+  active_status: boolean;
+}
+
+interface SupabaseArticle {
+  user_id: string;
+}
+
 export const fetchUserReports = async (
   filters: ReportsFilters = {},
   pagination: ReportsPagination = { page: 1, limit: 50 },
@@ -125,7 +153,7 @@ export const fetchUserReports = async (
     }
 
     // Transform the data to match our interface
-    const transformedData: UserReportData[] = (data || []).map((user: any) => ({
+    const transformedData: UserReportData[] = (data || []).map((user: SupabaseUser) => ({
       user_id: user.id,
       user_name: user.full_name || 'Unknown User',
       email: user.email || 'No email',
@@ -249,7 +277,7 @@ export const fetchUserReportsAlternative = async (
 
     // Create lookup maps
     const channelMap = new Map();
-    channels?.forEach((channel: any) => {
+    channels?.forEach((channel: SupabaseChannel) => {
       if (!channelMap.has(channel.user_id)) {
         channelMap.set(channel.user_id, []);
       }
@@ -257,7 +285,7 @@ export const fetchUserReportsAlternative = async (
     });
 
     const articleCountMap = new Map();
-    articleCounts?.forEach((article: any) => {
+    articleCounts?.forEach((article: SupabaseArticle) => {
       const count = articleCountMap.get(article.user_id) || 0;
       articleCountMap.set(article.user_id, count + 1);
     });
