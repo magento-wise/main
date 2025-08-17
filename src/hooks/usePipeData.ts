@@ -260,7 +260,6 @@ async function fetchPreviews(userId: string, filters: PipeFilters, pageSize: num
       summary,
       status,
       user_id,
-      customer_id,
       created_at,
       approved_at,
       generation_article_id,
@@ -273,7 +272,7 @@ async function fetchPreviews(userId: string, filters: PipeFilters, pageSize: num
       estimated_word_count,
       customer_tier
     `)
-    .or(`user_id.eq.${userId},customer_id.eq.${userId}`) // Check both user_id and customer_id
+    .eq('user_id', userId) // Use only user_id since customer_id was migrated
     .in('status', ['pending', 'approved']) // Include approved previews too
     .limit(pageSize);
 
@@ -316,13 +315,22 @@ async function fetchArticles(userId: string, filters: PipeFilters, pageSize: num
     .from('articles')
     .select(`
       id,
+      preview_id,
+      user_id,
       title,
       content,
       status,
       workflow_stage,
-      created_at
+      created_at,
+      updated_at,
+      published_at,
+      scheduled_publish_at,
+      wordpress_site_id,
+      wordpress_post_id,
+      full_article_generated_at,
+      ready_for_schedule_at
     `)
-    .or(`user_id.eq.${userId},customer_id.eq.${userId}`) // Check both user_id and customer_id
+    .eq('user_id', userId) // Use only user_id since customer_id was migrated
     .limit(pageSize * 2); // Fetch more articles since we filter them into categories
 
   // Apply filters
