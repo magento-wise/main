@@ -5,12 +5,13 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/hooks/useAuth';
-import { DirectVideoProcessor } from '@/services/DirectVideoProcessor';
-import { AlertTriangle, Play, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { AlertTriangle, Play, CheckCircle, XCircle, RefreshCw, FileText } from 'lucide-react';
 
 export default function EmergencyProcessingDashboard() {
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isExtractingTranscripts, setIsExtractingTranscripts] = useState(false);
   const [stats, setStats] = useState({ pending: 0, processed: 0, error: 0 });
   const [lastResult, setLastResult] = useState<any>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -26,8 +27,18 @@ export default function EmergencyProcessingDashboard() {
     
     setIsRefreshing(true);
     try {
-      const stats = await DirectVideoProcessor.getProcessingStats(user.id);
-      setStats(stats);
+      // Use the new SQL function for monitoring status
+      const { data, error } = await supabase.rpc('get_youtube_monitoring_status');
+      
+      if (error) {
+        throw error;
+      }
+
+      setStats({
+        pending: data.pending_videos || 0,
+        processed: data.completed_videos || 0,
+        error: data.error_videos || 0
+      });
     } catch (error) {
       console.error('Error loading stats:', error);
     } finally {
@@ -40,7 +51,20 @@ export default function EmergencyProcessingDashboard() {
 
     setIsProcessing(true);
     try {
-      const result = await DirectVideoProcessor.processStuckVideos(user.id);
+      // Use the new SQL function for emergency processing
+      const { data, error } = await supabase.rpc('process_stuck_videos_emergency');
+      
+      if (error) {
+        throw error;
+      }
+
+      const result = {
+        success: data.success,
+        message: data.message,
+        processed: data.processed_count,
+        errors: data.error_count
+      };
+      
       setLastResult(result);
       
       // Refresh stats after processing
@@ -51,6 +75,38 @@ export default function EmergencyProcessingDashboard() {
       setLastResult({ success: false, message: 'Processing failed' });
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleExtractMissingTranscripts = async () => {
+    if (!user) return;
+
+    setIsExtractingTranscripts(true);
+    try {
+      // Use the new SQL function for transcript extraction
+      const { data, error } = await supabase.rpc('extract_missing_transcripts');
+      
+      if (error) {
+        throw error;
+      }
+
+      const result = {
+        success: data.success,
+        message: data.message,
+        transcriptsCreated: data.transcripts_created,
+        errors: data.errors
+      };
+      
+      setLastResult(result);
+      
+      // Refresh stats after processing
+      await loadStats();
+      
+    } catch (error) {
+      console.error('Error extracting transcripts:', error);
+      setLastResult({ success: false, message: 'Transcript extraction failed' });
+    } finally {
+      setIsExtractingTranscripts(false);
     }
   };
 
@@ -176,24 +232,45 @@ export default function EmergencyProcessingDashboard() {
             </Alert>
           )}
 
-          <Button
-            onClick={handleProcessStuckVideos}
-            disabled={isProcessing || stats.pending === 0}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-            size="lg"
-          >
-            {isProcessing ? (
-              <>
-                <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Processing Videos...
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4 mr-2" />
-                Process Stuck Videos ({Math.min(stats.pending, 20)})
-              </>
-            )}
-          </Button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Button
+              onClick={handleProcessStuckVideos}
+              disabled={isProcessing || stats.pending === 0}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+              size="lg"
+            >
+              {isProcessing ? (
+                <>
+                  <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Processing Videos...
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4 mr-2" />
+                  Process Stuck Videos ({Math.min(stats.pending, 20)})
+                </>
+              )}
+            </Button>
+
+            <Button
+              onClick={handleExtractMissingTranscripts}
+              disabled={isExtractingTranscripts}
+              className="w-full bg-green-600 hover:bg-green-700 text-white"
+              size="lg"
+            >
+              {isExtractingTranscripts ? (
+                <>
+                  <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Extracting Transcripts...
+                </>
+              ) : (
+                <>
+                  <FileText className="w-4 h-4 mr-2" />
+                  Extract Missing Transcripts
+                </>
+              )}
+            </Button>
+          </div>
 
           {lastResult && (
             <Alert className={lastResult.success ? 'bg-green-500/10 border-green-500/20' : 'bg-red-500/10 border-red-500/20'}>
