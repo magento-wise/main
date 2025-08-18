@@ -24,11 +24,10 @@ serve(async (req: Request) => {
     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     
     const { data: failedKeys, error: fetchError } = await supabase
-      .from('platform_api_keys')
+      .from('youtube_api_keys')
       .select('*')
-      .eq('provider', 'youtube')
-      .eq('status', 'failed')
-      .or(`last_checked_at.is.null,last_checked_at.lt.${thirtyMinutesAgo}`);
+      .eq('is_active', false)
+      .or(`last_used_at.is.null,last_used_at.lt.${thirtyMinutesAgo}`);
 
     if (fetchError) {
       throw new Error(`Failed to fetch failed keys: ${fetchError.message}`);
@@ -74,14 +73,12 @@ serve(async (req: Request) => {
           if (data.items && Array.isArray(data.items)) {
             // Key is now working - mark as active
             const { error: updateError } = await supabase
-              .from('platform_api_keys')
+              .from('youtube_api_keys')
               .update({
-                status: 'active',
-                last_error_at: null,
-                last_error: null,
+                is_active: true,
                 error_count: 0,
-                quota_exceeded: false,
-                last_checked_at: timestamp,
+                daily_quota_used: 0,
+                last_used_at: timestamp,
                 updated_at: timestamp
               })
               .eq('id', key.id);
@@ -109,12 +106,11 @@ serve(async (req: Request) => {
               errorMessage = 'Daily quota exceeded';
               
               const { error: updateError } = await supabase
-                .from('platform_api_keys')
+                .from('youtube_api_keys')
                 .update({
-                  status: 'active', // Keep active for quota exceeded
-                  quota_exceeded: true,
-                  last_error: errorMessage,
-                  last_checked_at: timestamp,
+                  is_active: true, // Keep active for quota exceeded
+                  daily_quota_used: 10000, // Mark as quota exceeded
+                  last_used_at: timestamp,
                   updated_at: timestamp
                 })
                 .eq('id', key.id);
@@ -134,11 +130,10 @@ serve(async (req: Request) => {
               errorMessage = 'Filter configuration issue (key is valid)';
               
               const { error: updateError } = await supabase
-                .from('platform_api_keys')
+                .from('youtube_api_keys')
                 .update({
-                  status: 'active', // Key is valid, just a filter issue
-                  last_error: errorMessage,
-                  last_checked_at: timestamp,
+                  is_active: true, // Key is valid, just a filter issue
+                  last_used_at: timestamp,
                   updated_at: timestamp
                 })
                 .eq('id', key.id);
@@ -155,14 +150,11 @@ serve(async (req: Request) => {
           if (shouldMarkAsFailed) {
             // Still failed - update the last checked time and error count
             const { error: updateError } = await supabase
-              .from('platform_api_keys')
+              .from('youtube_api_keys')
               .update({
-                status: 'failed',
-                last_error_at: timestamp,
-                last_error: errorMessage,
+                is_active: false,
                 error_count: (key.error_count || 0) + 1,
-                quota_exceeded: quotaExceeded,
-                last_checked_at: timestamp,
+                last_used_at: timestamp,
                 updated_at: timestamp
               })
               .eq('id', key.id);
@@ -189,14 +181,11 @@ serve(async (req: Request) => {
         const errorMessage = `Network error: ${error instanceof Error ? error.message : 'Unknown error'}`;
         
         const { error: updateError } = await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .update({
-            status: 'failed',
-            last_error_at: timestamp,
-            last_error: errorMessage,
+            is_active: false,
             error_count: (key.error_count || 0) + 1,
-            quota_exceeded: false,
-            last_checked_at: timestamp,
+            last_used_at: timestamp,
             updated_at: timestamp
           })
           .eq('id', key.id);

@@ -20,10 +20,9 @@ serve(async (req) => {
 
     // בדיקת פרטי המפתחות הכושלים
     const { data: failedKeys, error: keysError } = await supabase
-      .from('platform_api_keys')
+      .from('youtube_api_keys')
       .select('*')
-      .eq('provider', 'youtube')
-      .eq('status', 'failed')
+      .eq('is_active', false)
       .order('updated_at', { ascending: false })
 
     if (keysError) {

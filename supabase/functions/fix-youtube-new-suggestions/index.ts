@@ -147,13 +147,11 @@ serve(async (req) => {
 
     // 6. Reset API key usage if necessary
     const { error: apiKeyError } = await supabase
-      .from('platform_api_keys')
+      .from('youtube_api_keys')
       .update({
         daily_quota_used: 0,
-        request_count: 0,
         updated_at: new Date().toISOString()
       })
-      .eq('provider', 'youtube')
       .gte('daily_quota_used', 'daily_quota_limit')
       .lt('updated_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
 

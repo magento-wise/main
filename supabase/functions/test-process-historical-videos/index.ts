@@ -21,10 +21,9 @@ serve(async (req) => {
     // Test 1: Check if we have YouTube API keys
     console.log('🔍 Test 1: Checking YouTube API keys...')
     const { data: apiKeys, error: apiKeysError } = await supabase
-      .from('platform_api_keys')
-      .select('api_key, status, last_used_at')
-      .eq('provider', 'youtube')
-      .eq('status', 'active')
+      .from('youtube_api_keys')
+      .select('api_key, is_active, last_used_at')
+      .eq('is_active', true)
       .order('last_used_at', { ascending: false })
       .limit(1)
 

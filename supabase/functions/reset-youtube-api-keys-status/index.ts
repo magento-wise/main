@@ -20,10 +20,9 @@ serve(async (req) => {
 
     // קבלת כל המפתחות הכושלים
     const { data: failedKeys, error: keysError } = await supabase
-      .from('platform_api_keys')
+      .from('youtube_api_keys')
       .select('*')
-      .eq('provider', 'youtube')
-      .eq('status', 'failed')
+      .eq('is_active', false)
 
     if (keysError) {
       throw new Error(`Failed to fetch failed keys: ${keysError.message}`)
@@ -77,11 +76,10 @@ serve(async (req) => {
     if (validKeys.length > 0) {
       for (const key of validKeys) {
         const { error } = await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .update({
-            status: 'active',
+            is_active: true,
             error_count: 0,
-            last_error_message: null,
             updated_at: new Date().toISOString()
           })
           .eq('id', key.id)

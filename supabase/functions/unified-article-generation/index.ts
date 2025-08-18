@@ -424,22 +424,20 @@ Provide the complete article content now.`;
   console.log(`✅ Using simplified prompt system`);
   console.log(`🔧 Applied user settings: ${Object.keys(userStrategySettings).length} settings found`);
 
-  // Fetch API keys from platform_api_keys table (where /integrations/ai-tools stores them)
+  // Fetch API keys from dedicated API key tables
   const { data: openaiKeys, error: openaiError } = await supabaseClient
-    .from('platform_api_keys')
-    .select('api_key, status')
-    .eq('provider', 'openai')
+    .from('openai_api_keys')
+    .select('api_key')
     .eq('user_id', user_id)
-    .eq('status', 'active')
+    .eq('is_active', true)
     .order('created_at', { ascending: false })
     .limit(1);
 
   const { data: googleKeys, error: googleError } = await supabaseClient
-    .from('platform_api_keys')
-    .select('api_key, status')
-    .eq('provider', 'gemini')
+    .from('gemini_api_keys')
+    .select('api_key')
     .eq('user_id', user_id)
-    .eq('status', 'active')
+    .eq('is_active', true)
     .order('created_at', { ascending: false })
     .limit(1);
 
@@ -495,19 +493,18 @@ Provide the complete article content now.`;
     // Get Claude API key - check platform_api_keys first, then owner_config, then environment
     let anthropicApiKey = null;
     
-    // First, try to get from platform_api_keys table (where /integrations/ai-tools stores them)
-    const { data: platformKeys, error: platformError } = await supabaseClient
-      .from('platform_api_keys')
+    // First, try to get from anthropic_api_keys table
+    const { data: anthropicKeys, error: anthropicError } = await supabaseClient
+      .from('anthropic_api_keys')
       .select('api_key')
-      .eq('provider', 'anthropic')
-      .eq('status', 'active')
       .eq('user_id', user_id)
+      .eq('is_active', true)
       .order('created_at', { ascending: false })
       .limit(1);
 
-    if (!platformError && platformKeys?.[0]?.api_key) {
-      anthropicApiKey = platformKeys[0].api_key;
-      console.log('🔑 Claude API key found in platform_api_keys table');
+    if (!anthropicError && anthropicKeys?.[0]?.api_key) {
+      anthropicApiKey = anthropicKeys[0].api_key;
+      console.log('🔑 Claude API key found in anthropic_api_keys table');
     } else {
       // Fallback to owner_config table
       const { data: ownerConfigs, error: configError } = await supabaseClient
