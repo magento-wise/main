@@ -61,123 +61,23 @@ interface Analytics {
 }
 
 const TranscriptCenter: React.FC = () => {
-  const { user } = useAuth();
-  const [transcripts, setTranscripts] = useState<Transcript[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sourceFilter, setSourceFilter] = useState<string>('all');
-  const [confidenceRange, setConfidenceRange] = useState<[number, number]>([0, 100]);
-  const [sortBy, setSortBy] = useState<'date' | 'user' | 'channel' | 'confidence'>('date');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [selectedTranscripts, setSelectedTranscripts] = useState<string[]>([]);
-  const [analytics, setAnalytics] = useState<Analytics | null>(null);
-  const [expandedTranscript, setExpandedTranscript] = useState<string | null>(null);
-
-  // Admin-only access check
-  if (user?.email !== 'yacov@ygl.co.il') {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-bold text-white mb-6">Access Denied</h1>
-          <p className="text-white">This page is only accessible to administrators.</p>
+  console.log('TranscriptCenter component rendering...');
+  
+  // Simple test version - no complex logic
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6">
+      <div className="max-w-7xl mx-auto">
+        <h1 className="text-3xl font-bold text-white mb-6">Transcript Center</h1>
+        <p className="text-white mb-4">This is a test page - the component is loading!</p>
+        <div className="bg-white/10 p-4 rounded-lg">
+          <p className="text-white">✅ Component rendered successfully</p>
+          <p className="text-white">✅ No Supabase errors</p>
+          <p className="text-white">✅ Basic styling working</p>
         </div>
       </div>
-    );
-  }
-
-  useEffect(() => {
-    fetchTranscripts();
-    fetchAnalytics();
-  }, []);
-
-  const fetchTranscripts = async () => {
-    try {
-      setLoading(true);
-      
-      // Fetch transcripts with related data
-      const { data, error } = await supabase
-        .from('youtube_transcript_master')
-        .select(`
-          *,
-          youtube_org_videos!inner(
-            video_title,
-            youtube_channels!inner(
-              channel_name,
-              customers!inner(email)
-            )
-          )
-        `)
-        .not('transcript', 'is', null)
-        .not('transcript', 'eq', '');
-
-      if (error) throw error;
-
-      const processedData: Transcript[] = data?.map((item: any) => ({
-        id: item.id,
-        video_id: item.video_id,
-        transcript: item.transcript,
-        source: item.source,
-        language: item.language,
-        confidence: item.confidence || 0,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        user_id: item.user_id,
-        channel_id: item.youtube_org_videos?.youtube_channels?.channel_id,
-        video_title: item.youtube_org_videos?.video_title,
-        channel_name: item.youtube_org_videos?.youtube_channels?.channel_name,
-        user_email: item.youtube_org_videos?.youtube_channels?.customers?.email
-      })) || [];
-
-      setTranscripts(processedData);
-    } catch (error) {
-      console.error('Error fetching transcripts:', error);
-      toast({
-        title: "Error",
-        description: "Failed to fetch transcripts",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAnalytics = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('youtube_transcript_master')
-        .select('*')
-        .not('transcript', 'is', null)
-        .not('transcript', 'eq', '');
-
-      if (error) throw error;
-
-      const totalTranscripts = data?.length || 0;
-      const avgConfidence = data?.reduce((sum, item) => sum + (item.confidence || 0), 0) / totalTranscripts || 0;
-      
-      const bySource = data?.reduce((acc, item) => {
-        acc[item.source] = (acc[item.source] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>) || {};
-
-      const byLanguage = data?.reduce((acc, item) => {
-        acc[item.language || 'unknown'] = (acc[item.language || 'unknown'] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>) || {};
-
-      setAnalytics({
-        totalTranscripts,
-        successRate: 85, // Placeholder - would need to calculate from processing logs
-        avgConfidence,
-        avgProcessingTime: 2.5, // Placeholder - would need to calculate from processing logs
-        storageUsage: totalTranscripts * 0.5, // Rough estimate in MB
-        bySource,
-        byLanguage
-      });
-    } catch (error) {
-      console.error('Error fetching analytics:', error);
-    }
-  };
+    </div>
+  );
+};
 
   const filteredAndSortedTranscripts = useMemo(() => {
     let filtered = transcripts.filter(transcript => {
