@@ -30,9 +30,14 @@ export function SidebarNavigation() {
   
   // Ensure sections are collapsed by default
   useEffect(() => {
-    setIsOpenYouTubeExpanded(false);
+    // Keep YouTube expanded for admin user
+    if (user?.email === 'yacov@ygl.co.il') {
+      setIsOpenYouTubeExpanded(true);
+    } else {
+      setIsOpenYouTubeExpanded(false);
+    }
     setIsPromptsCenterExpanded(false);
-  }, []);
+  }, [user?.email]);
 
   // Debug logging for user access
   const isDeveloper = user?.email === 'yacov@ygl.co.il';
