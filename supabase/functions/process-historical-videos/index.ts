@@ -28,37 +28,24 @@ interface HistoricalProcessingStatus {
 async function getYouTubeApiKey(supabase: any): Promise<string> {
   console.log('🔍 Getting YouTube API key...')
   
-  // Try to get API key with is_active column first
-  let { data: apiKeys, error } = await supabase
-    .from('youtube_api_keys')
-    .select('api_key, is_active, last_used_at')
-    .eq('is_active', true)
+  // Get API key from platform_api_keys table
+  const { data: apiKeys, error } = await supabase
+    .from('platform_api_keys')
+    .select('api_key, status, last_used_at')
+    .eq('platform', 'youtube')
+    .eq('status', 'active')
     .order('last_used_at', { ascending: false })
     .limit(1)
     .single()
 
-  // If that fails, try with status column
   if (error) {
-    console.log('🔍 Trying with status column...')
-    const { data: apiKeysWithStatus, error: statusError } = await supabase
-      .from('youtube_api_keys')
-      .select('api_key, status, last_used_at')
-      .eq('status', 'active')
-      .order('last_used_at', { ascending: false })
-      .limit(1)
-      .single()
-
-    if (statusError) {
-      console.error('❌ Error fetching YouTube API keys:', statusError)
-      throw new Error(`Failed to fetch YouTube API keys: ${statusError.message}`)
-    }
-
-    apiKeys = apiKeysWithStatus
+    console.error('❌ Error fetching YouTube API keys:', error)
+    throw new Error(`Failed to fetch YouTube API keys: ${error.message}`)
   }
 
   if (!apiKeys || !apiKeys.api_key) {
     console.error('❌ No active YouTube API key found')
-    throw new Error('No active YouTube API key found in youtube_api_keys table')
+    throw new Error('No active YouTube API key found in platform_api_keys table')
   }
 
   console.log('✅ YouTube API key found and validated')

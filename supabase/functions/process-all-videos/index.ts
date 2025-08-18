@@ -24,10 +24,11 @@ async function extractTranscript(videoId: string, supabase: any): Promise<string
       return existingTranscript.transcript;
     }
 
-    // Get YouTube API key
+    // Get YouTube API key from platform_api_keys table
     const { data: apiKey } = await supabase
-      .from('youtube_api_keys')
+      .from('platform_api_keys')
       .select('api_key')
+      .eq('platform', 'youtube')
       .eq('status', 'active')
       .order('daily_quota_used', { ascending: true })
       .limit(1)
