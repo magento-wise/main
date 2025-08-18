@@ -28,7 +28,7 @@ async function extractTranscript(videoId: string, supabase: any): Promise<string
     const { data: apiKey } = await supabase
       .from('platform_api_keys')
       .select('api_key')
-      .eq('platform', 'youtube')
+      .eq('provider', 'youtube')
       .eq('status', 'active')
       .order('daily_quota_used', { ascending: true })
       .limit(1)

@@ -32,7 +32,7 @@ async function getYouTubeApiKey(supabase: any): Promise<string> {
   const { data: apiKeys, error } = await supabase
     .from('platform_api_keys')
     .select('api_key, status, last_used_at')
-    .eq('platform', 'youtube')
+    .eq('provider', 'youtube')
     .eq('status', 'active')
     .order('last_used_at', { ascending: false })
     .limit(1)
