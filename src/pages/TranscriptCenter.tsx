@@ -564,7 +564,7 @@ const TranscriptCenter: React.FC = () => {
             <Table>
               <TableHeader>
                 <TableRow className="border-white/20">
-                  <TableHead className="text-white">
+                  <TableHead className="text-black font-semibold">
                     <input
                       type="checkbox"
                       checked={selectedTranscripts.length === filteredAndSortedTranscripts.length}
@@ -577,13 +577,14 @@ const TranscriptCenter: React.FC = () => {
                       }}
                     />
                   </TableHead>
-                  <TableHead className="text-white">Video</TableHead>
-                  <TableHead className="text-white">Channel</TableHead>
-                  <TableHead className="text-white">User</TableHead>
-                  <TableHead className="text-white">Source</TableHead>
-                  <TableHead className="text-white">Confidence</TableHead>
-                  <TableHead className="text-white">Date</TableHead>
-                  <TableHead className="text-white">Actions</TableHead>
+                  <TableHead className="text-black font-semibold">Video</TableHead>
+                  <TableHead className="text-black font-semibold">Channel</TableHead>
+                  <TableHead className="text-black font-semibold">User</TableHead>
+                  <TableHead className="text-black font-semibold">Source</TableHead>
+                  <TableHead className="text-black font-semibold">Confidence</TableHead>
+                  <TableHead className="text-black font-semibold">Date</TableHead>
+                  <TableHead className="text-black font-semibold">Transcript Preview</TableHead>
+                  <TableHead className="text-black font-semibold">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -606,6 +607,11 @@ const TranscriptCenter: React.FC = () => {
                       <div>
                         <div className="font-medium">{transcript.video_title || 'Unknown'}</div>
                         <div className="text-sm text-gray-400">{transcript.video_id}</div>
+                        <div className="text-xs text-gray-300 mt-1 line-clamp-2">
+                          {transcript.transcript.length > 100 
+                            ? transcript.transcript.substring(0, 100) + '...' 
+                            : transcript.transcript}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell className="text-white">{transcript.channel_name || 'Unknown'}</TableCell>
@@ -623,6 +629,13 @@ const TranscriptCenter: React.FC = () => {
                     <TableCell className="text-white">
                       {new Date(transcript.created_at).toLocaleDateString()}
                     </TableCell>
+                    <TableCell className="text-white">
+                      <div className="text-xs line-clamp-2 max-w-xs">
+                        {transcript.transcript.length > 80 
+                          ? transcript.transcript.substring(0, 80) + '...' 
+                          : transcript.transcript}
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
                         <Dialog>
@@ -631,11 +644,11 @@ const TranscriptCenter: React.FC = () => {
                               <Eye className="h-4 w-4" />
                             </Button>
                           </DialogTrigger>
-                          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto" aria-describedby="transcript-details">
                             <DialogHeader>
                               <DialogTitle>Transcript Details</DialogTitle>
                             </DialogHeader>
-                            <div className="space-y-4">
+                            <div className="space-y-4" id="transcript-details">
                               <div className="grid grid-cols-2 gap-4 text-sm">
                                 <div>
                                   <strong>Video:</strong> {transcript.video_title || 'Unknown'}
