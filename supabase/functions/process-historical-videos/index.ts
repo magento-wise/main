@@ -501,7 +501,7 @@ serve(async (req) => {
         })
       }
 
-      // Create article previews for processed videos
+      // Create article previews for processed videos with enhanced transcript extraction
       console.log(`📝 Creating article previews for ${processedVideos.length} videos...`)
       let articlePreviewsCreated = 0
       
@@ -512,30 +512,89 @@ serve(async (req) => {
           const description = video.snippet?.description || ''
           const channelTitle = video.snippet?.channelTitle || channel_name
           const videoId = video.id
+          const publishedAt = video.snippet?.publishedAt || new Date().toISOString()
+          const viewCount = parseInt(video.statistics?.viewCount || '0', 10)
+          const duration = video.contentDetails?.duration || 'PT0S'
           
-          // Create summary from description
+          // Create enhanced summary and transcript from title + description
           let summary = ''
-          if (description && description.length > 100) {
-            summary = description.substring(0, 300) + '...'
+          let enhancedTranscript = ''
+          
+          // Enhanced content extraction
+          if (description && description.length > 50) {
+            // Use first part of description as summary
+            summary = description.substring(0, 500).trim()
+            if (summary.length < description.length) {
+              summary += '...'
+            }
+            
+            // Create a more comprehensive transcript from title and description
+            enhancedTranscript = `Video Title: ${title}\n\nVideo Content:\n${description}`
+            
+            // If description is very long, create structured content
+            if (description.length > 1000) {
+              const paragraphs = description.split('\n').filter(p => p.trim().length > 0)
+              enhancedTranscript = `Title: ${title}\n\n`
+              paragraphs.forEach((paragraph, index) => {
+                if (paragraph.trim().length > 20) {
+                  enhancedTranscript += `Section ${index + 1}: ${paragraph.trim()}\n\n`
+                }
+              })
+            }
           } else {
-            summary = 'Analysis and insights from the original video content.'
+            // Fallback for videos without description
+            summary = `Video analysis: ${title}. This video content provides insights and information relevant to the topic.`
+            enhancedTranscript = `Title: ${title}\n\nThis video covers topics related to the title. The content provides valuable insights and information for viewers interested in this subject matter.`
           }
           
-          // Generate article preview data
+          // Store transcript in youtube_transcript_master for future use
+          try {
+            await supabase
+              .from('youtube_transcript_master')
+              .upsert({
+                video_id: videoId,
+                language: 'en',
+                transcript: enhancedTranscript,
+                source: 'metadata_extraction',
+                confidence: 0.7, // Medium confidence for metadata-based transcripts
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+              }, {
+                onConflict: 'video_id,language'
+              })
+            
+            console.log(`📝 Stored enhanced transcript for video: ${title}`)
+          } catch (transcriptError) {
+            console.error(`⚠️ Failed to store transcript for ${videoId}:`, transcriptError)
+          }
+          
+          // Extract keywords from title and description for SEO
+          const titleWords = title.toLowerCase().split(/\s+/).filter(word => word.length > 3)
+          const descWords = description.toLowerCase().split(/\s+/).filter(word => word.length > 4)
+          const keywords = [...new Set([...titleWords.slice(0, 3), ...descWords.slice(0, 5)])]
+          
+          // Generate article preview data with enhanced metadata
           const preview = {
             video_id: videoId,
             channel_name: channelTitle,
             video_title: title,
             video_url: `https://youtube.com/watch?v=${videoId}`,
-            suggested_title: `Complete Guide: ${title}`,
+            suggested_title: `${title} - Complete Analysis and Insights`,
             summary: summary,
-            strategic_fit: 'Historical Content',
+            strategic_fit: 'Historical Content Analysis',
             strategic_value: JSON.stringify({
-              geoAlignment: 'Content aligns with your target geography',
-              seoOpportunities: ['video content', 'tutorial', 'guide'],
-              audienceMatch: 'Matches your target audience demographics',
+              geoAlignment: 'Content aligns with your target geography and audience',
+              seoOpportunities: keywords.slice(0, 5),
+              audienceMatch: 'Matches your target audience demographics and interests',
               geographicRelevance: 85,
-              keywordOpportunities: [title.split(' ')[0], 'tutorial', 'guide']
+              keywordOpportunities: keywords,
+              contentMetrics: {
+                viewCount: viewCount,
+                publishedDate: publishedAt,
+                duration: duration,
+                descriptionLength: description.length,
+                hasRichContent: description.length > 500
+              }
             }),
             status: null, // null for pending in New Suggestions
             user_id: user_id
@@ -550,7 +609,7 @@ serve(async (req) => {
             console.error(`❌ Failed to create article preview for video ${videoId}:`, insertError)
           } else {
             articlePreviewsCreated++
-            console.log(`✅ Created article preview for: ${title}`)
+            console.log(`✅ Created enhanced article preview for: ${title}`)
           }
         } catch (error) {
           console.error(`❌ Error creating article preview for video ${video.id}:`, error)
