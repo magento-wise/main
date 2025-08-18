@@ -95,36 +95,42 @@ const TranscriptCenter: React.FC = () => {
     try {
       setLoading(true);
       
-      // Fetch transcripts with related data using correct table relationships
-      const { data, error } = await supabase
+      console.log('🔍 Fetching transcripts...');
+      
+      // First, let's check what's in the transcript table
+      const { data: rawData, error: rawError } = await supabase
+        .from('youtube_transcript_master')
+        .select('*')
+        .not('transcript', 'is', null)
+        .not('transcript', 'eq', '');
+      
+      console.log('🔍 Raw transcript data:', rawData);
+      console.log('🔍 Raw transcript count:', rawData?.length || 0);
+      
+      if (rawError) {
+        console.error('Raw data error:', rawError);
+        throw rawError;
+      }
+      
+      // Try a simpler join query first
+      console.log('🔍 Trying simpler join query...');
+      const { data: simpleJoinData, error: simpleJoinError } = await supabase
         .from('youtube_transcript_master')
         .select(`
           *,
           youtube_org_videos!inner(
-            video_title,
-            youtube_video_master!inner(
-              youtube_channels!inner(
-                channel_name,
-                customers!inner(email)
-              )
-            )
+            video_title
           )
         `)
         .not('transcript', 'is', null)
         .not('transcript', 'eq', '');
 
-      if (error) {
-        console.error('Database query error:', error);
-        // Fallback to simple query if complex join fails
-        const { data: simpleData, error: simpleError } = await supabase
-          .from('youtube_transcript_master')
-          .select('*')
-          .not('transcript', 'is', null)
-          .not('transcript', 'eq', '');
-        
-        if (simpleError) throw simpleError;
-        
-        const processedData: Transcript[] = simpleData?.map((item: any) => ({
+      console.log('🔍 Simple join data:', simpleJoinData);
+      console.log('🔍 Simple join error:', simpleJoinError);
+
+      if (!simpleJoinError && simpleJoinData) {
+        console.log('🔍 Using simple join data...');
+        const processedData: Transcript[] = simpleJoinData?.map((item: any) => ({
           id: item.id,
           video_id: item.video_id,
           transcript: item.transcript,
@@ -135,16 +141,19 @@ const TranscriptCenter: React.FC = () => {
           updated_at: item.updated_at,
           user_id: item.user_id,
           channel_id: null,
-          video_title: null,
-          channel_name: null,
-          user_email: null
+          video_title: item.youtube_org_videos?.video_title || 'Unknown',
+          channel_name: 'Unknown',
+          user_email: 'Unknown'
         })) || [];
         
+        console.log('🔍 Processed data (simple join):', processedData);
         setTranscripts(processedData);
         return;
       }
 
-      const processedData: Transcript[] = data?.map((item: any) => ({
+      // Fallback to simple query if all joins fail
+      console.log('🔍 Falling back to simple query...');
+      const processedData: Transcript[] = rawData?.map((item: any) => ({
         id: item.id,
         video_id: item.video_id,
         transcript: item.transcript,
@@ -154,12 +163,13 @@ const TranscriptCenter: React.FC = () => {
         created_at: item.created_at,
         updated_at: item.updated_at,
         user_id: item.user_id,
-        channel_id: item.youtube_org_videos?.youtube_video_master?.youtube_channels?.channel_id,
-        video_title: item.youtube_org_videos?.video_title,
-        channel_name: item.youtube_org_videos?.youtube_video_master?.youtube_channels?.channel_name,
-        user_email: item.youtube_org_videos?.youtube_video_master?.youtube_channels?.customers?.email
+        channel_id: null,
+        video_title: null,
+        channel_name: null,
+        user_email: null
       })) || [];
-
+      
+      console.log('🔍 Processed data (fallback):', processedData);
       setTranscripts(processedData);
     } catch (error) {
       console.error('Error fetching transcripts:', error);
@@ -811,6 +821,43 @@ const TranscriptCenter: React.FC = () => {
             ))}
           </div>
         )}
+
+        {/* Debug Panel */}
+        <Card className="bg-yellow-500/20 border-yellow-500/30">
+          <CardHeader>
+            <CardTitle className="text-white">Debug Information</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 text-sm">
+              <div className="text-white">
+                <strong>Total Transcripts in State:</strong> {transcripts.length}
+              </div>
+              <div className="text-white">
+                <strong>Filtered Transcripts:</strong> {filteredAndSortedTranscripts.length}
+              </div>
+              <div className="text-white">
+                <strong>Loading State:</strong> {loading ? 'Loading...' : 'Loaded'}
+              </div>
+              <div className="text-white">
+                <strong>Search Term:</strong> "{searchTerm}"
+              </div>
+              <div className="text-white">
+                <strong>Source Filter:</strong> {sourceFilter}
+              </div>
+              <div className="text-white">
+                <strong>Confidence Range:</strong> {confidenceRange[0]}% - {confidenceRange[1]}%
+              </div>
+              {transcripts.length > 0 && (
+                <div className="text-white">
+                  <strong>Sample Transcript:</strong>
+                  <pre className="text-xs bg-black/20 p-2 mt-1 rounded overflow-auto max-h-20">
+                    {JSON.stringify(transcripts[0], null, 2)}
+                  </pre>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Results Summary */}
         <div className="text-center text-gray-400 text-sm">
