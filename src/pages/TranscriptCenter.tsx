@@ -113,24 +113,21 @@ const TranscriptCenter: React.FC = () => {
         throw rawError;
       }
       
-      // Try a simpler join query first
-      console.log('🔍 Trying simpler join query...');
+      // Try a simpler query without complex joins
+      console.log('🔍 Trying filtered query...');
       const { data: simpleJoinData, error: simpleJoinError } = await supabase
         .from('youtube_transcript_master')
-        .select(`
-          *,
-          youtube_org_videos!inner(
-            video_title
-          )
-        `)
+        .select('*')
         .not('transcript', 'is', null)
-        .not('transcript', 'eq', '');
+        .not('transcript', 'eq', '')
+        .not('transcript', 'like', '%temporary transcript%')
+        .not('transcript', 'like', '%Video content analysis%');
 
       console.log('🔍 Simple join data:', simpleJoinData);
       console.log('🔍 Simple join error:', simpleJoinError);
 
       if (!simpleJoinError && simpleJoinData) {
-        console.log('🔍 Using simple join data...');
+        console.log('🔍 Using filtered data...');
         const processedData: Transcript[] = simpleJoinData?.map((item: any) => ({
           id: item.id,
           video_id: item.video_id,
@@ -142,12 +139,12 @@ const TranscriptCenter: React.FC = () => {
           updated_at: item.updated_at,
           user_id: item.user_id,
           channel_id: null,
-          video_title: item.youtube_org_videos?.video_title || 'Unknown',
+          video_title: `Video ${item.video_id}`,
           channel_name: 'Unknown',
           user_email: 'Unknown'
         })) || [];
         
-        console.log('🔍 Processed data (simple join):', processedData);
+        console.log('🔍 Processed data (filtered):', processedData);
         setTranscripts(processedData);
         return;
       }
