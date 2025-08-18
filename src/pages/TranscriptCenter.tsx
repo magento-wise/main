@@ -73,6 +73,7 @@ const TranscriptCenter: React.FC = () => {
   const [selectedTranscripts, setSelectedTranscripts] = useState<string[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [expandedTranscript, setExpandedTranscript] = useState<string | null>(null);
+  const [fixingTranscripts, setFixingTranscripts] = useState(false);
 
   // Admin-only access check
   if (user?.email !== 'yacov@ygl.co.il') {
@@ -217,6 +218,102 @@ const TranscriptCenter: React.FC = () => {
       });
     } catch (error) {
       console.error('Error fetching analytics:', error);
+    }
+  };
+
+  const fixTranscripts = async () => {
+    if (!user) return;
+    
+    setFixingTranscripts(true);
+    try {
+      console.log('🔧 Starting transcript fix process...');
+      
+      // Get videos with placeholder transcripts
+      const { data: placeholderTranscripts, error: queryError } = await supabase
+        .from('youtube_transcript_master')
+        .select('video_id')
+        .or('transcript.like.%temporary transcript%,transcript.like.%Video content analysis%')
+        .limit(5); // Start with first 5 for testing
+      
+      if (queryError) {
+        console.error('❌ Error finding placeholder transcripts:', queryError);
+        toast({
+          title: "Error",
+          description: "Failed to find transcripts to fix",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      if (!placeholderTranscripts || placeholderTranscripts.length === 0) {
+        toast({
+          title: "No transcripts to fix",
+          description: "All transcripts appear to be valid",
+          variant: "default"
+        });
+        return;
+      }
+      
+      console.log(`🔧 Found ${placeholderTranscripts.length} transcripts to fix`);
+      
+      let successCount = 0;
+      let errorCount = 0;
+      
+      for (const transcript of placeholderTranscripts) {
+        try {
+          console.log(`🔧 Fixing transcript for video: ${transcript.video_id}`);
+          
+          const { data, error } = await supabase.functions.invoke('fix-transcript-extraction', {
+            body: {
+              video_id: transcript.video_id,
+              user_id: user.id,
+              force_refresh: true
+            }
+          });
+          
+          if (error) {
+            console.error(`❌ Error fixing transcript for ${transcript.video_id}:`, error);
+            errorCount++;
+            continue;
+          }
+          
+          if (data?.success) {
+            console.log(`✅ Successfully fixed transcript for ${transcript.video_id}`);
+            successCount++;
+          } else {
+            console.log(`⚠️ Failed to fix transcript for ${transcript.video_id}: ${data?.error}`);
+            errorCount++;
+          }
+          
+          // Add delay to avoid rate limiting
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          
+        } catch (error) {
+          console.error(`❌ Exception fixing transcript for ${transcript.video_id}:`, error);
+          errorCount++;
+        }
+      }
+      
+      console.log(`🎉 Transcript fix completed: ${successCount} successful, ${errorCount} failed`);
+      
+      toast({
+        title: "Transcript Fix Completed",
+        description: `Successfully fixed ${successCount} transcripts. ${errorCount} failed.`,
+        variant: successCount > 0 ? "default" : "destructive"
+      });
+      
+      // Refresh the transcript list
+      await fetchTranscripts();
+      
+    } catch (error) {
+      console.error('❌ Error in transcript fix process:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fix transcripts",
+        variant: "destructive"
+      });
+    } finally {
+      setFixingTranscripts(false);
     }
   };
 
@@ -406,6 +503,16 @@ const TranscriptCenter: React.FC = () => {
             <Button variant="outline" size="sm" onClick={exportToCSV}>
               <Download className="h-4 w-4 mr-2" />
               Export CSV
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={fixTranscripts}
+              disabled={fixingTranscripts}
+              className="border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white"
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${fixingTranscripts ? 'animate-spin' : ''}`} />
+              {fixingTranscripts ? 'Fixing...' : 'Fix Transcripts'}
             </Button>
           </div>
         </div>
