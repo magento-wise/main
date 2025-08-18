@@ -182,8 +182,7 @@ export class TranscriptExtractor {
       console.log(`📋 Using caption track: ${bestCaption.snippet.language} (${bestCaption.snippet.trackKind})`);
 
       // YouTube Captions API requires OAuth2 authentication, not API key
-      // For now, we'll use a fallback approach since OAuth2 is complex
-      console.log(`📋 YouTube Captions API requires OAuth2 - using fallback for video ${videoId}`);
+      console.log(`📋 YouTube Captions API requires OAuth2 - trying fallback for video ${videoId}`);
       
       // Try to get video details to use description as fallback
       const videoResponse = await fetch(
@@ -203,6 +202,15 @@ export class TranscriptExtractor {
           console.log(`📋 Using fallback transcript from video metadata for ${videoId}`);
           return fallbackTranscript;
         }
+      }
+      
+      // If domestic approach fails, try third-party service
+      console.log(`📋 Domestic transcript failed - trying third-party service for ${videoId}`);
+      const thirdPartyResult = await this.tryThirdPartyService(videoId);
+      
+      if (thirdPartyResult.success) {
+        console.log(`✅ Third-party transcript successful for ${videoId} using ${thirdPartyResult.service}`);
+        return thirdPartyResult.transcript;
       }
       
       // If all else fails, return a generic transcript
@@ -267,6 +275,67 @@ export class TranscriptExtractor {
       console.log(`✅ Stored canonical transcript for video: ${videoId}`);
     } catch (error) {
       console.error('Error storing transcript:', error);
+    }
+  }
+
+  private async tryThirdPartyService(videoId: string): Promise<{ success: boolean; transcript?: string; service?: string; error?: string }> {
+    try {
+      console.log(`🔄 Attempting third-party transcript service for video: ${videoId}`);
+      
+      // Import the third-party service
+      const { ThirdPartyTranscriptService } = await import('./third-party-transcript-service.ts');
+      
+      const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+      const result = await ThirdPartyTranscriptService.extractTranscript(videoId, videoUrl);
+      
+      if (result.success) {
+        // Log the usage for admin monitoring
+        await ThirdPartyTranscriptService.logThirdPartyUsage(
+          videoId, 
+          result.service!, 
+          true, 
+          result.cost
+        );
+        
+        // Send admin notification (you can implement this)
+        await this.notifyAdminThirdPartyUsage(videoId, result.service!, result.cost);
+      }
+      
+      return result;
+      
+    } catch (error) {
+      console.error('❌ Third-party service error:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  private async notifyAdminThirdPartyUsage(videoId: string, service: string, cost: number): Promise<void> {
+    try {
+      // You can implement admin notification here
+      // For example, send to a webhook, email, or database notification
+      console.log(`🔔 Admin notification: Third-party service used for video ${videoId} - ${service} - Cost: $${cost}`);
+      
+      // Store notification in database for admin dashboard
+      await this.supabase
+        .from('admin_notifications')
+        .insert({
+          type: 'third_party_transcript_used',
+          title: 'Third-Party Transcript Service Used',
+          message: `Video ${videoId} used ${service} service. Cost: $${cost}`,
+          data: {
+            video_id: videoId,
+            service: service,
+            cost: cost,
+            timestamp: new Date().toISOString()
+          },
+          created_at: new Date().toISOString()
+        });
+        
+    } catch (error) {
+      console.error('Failed to send admin notification:', error);
     }
   }
 

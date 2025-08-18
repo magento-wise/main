@@ -97,6 +97,7 @@ import YouTubeQuotaManagerPage from "./pages/admin/YouTubeQuotaManager";
 import YouTubeSystemStats from "./pages/admin/YouTubeSystemStats";
 import TranscriptLabPage from "./pages/TranscriptLab";
 import EmergencyDashboard from "./pages/EmergencyDashboard";
+import TranscriptCenter from "./pages/TranscriptCenter";
 
 
 import Articles from "./pages/Articles";
@@ -358,6 +359,7 @@ const AppContent = () => {
                 </SecurityGuard>
               } />
               <Route path="/transcript-lab" element={<TranscriptLabPage />} />
+              <Route path="/transcript-center" element={<TranscriptCenter />} />
               <Route path="/emergency-dashboard" element={<EmergencyDashboard />} />
               <Route path="/fix-access" element={<FixAccess />} />
               <Route path="/manual-article-generator" element={<ManualArticleGenerator />} />
