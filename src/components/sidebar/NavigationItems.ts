@@ -278,7 +278,7 @@ export const openYouTubeItems = [
     description: 'Monitor YouTube processing and article generation'
   },
   {
-    title: 'Transcripts',
+    title: 'Transcript Center',
     url: '/transcript-center',
     icon: FileText,
     description: 'Manage and analyze video transcripts',
