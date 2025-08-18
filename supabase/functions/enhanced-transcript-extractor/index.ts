@@ -114,15 +114,7 @@ class EnhancedTranscriptExtractor {
         return null;
       }
 
-      // Check if transcript is recent (within 30 days)
-      const transcriptAge = Date.now() - new Date(data.updated_at).getTime();
-      const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-      
-      if (transcriptAge > thirtyDays) {
-        console.log(`📅 Cached transcript is old (${Math.floor(transcriptAge / (24 * 60 * 60 * 1000))} days), will refresh`);
-        return null;
-      }
-
+      // Return cached transcript without age checking - permanent storage
       return data;
     } catch (error) {
       console.log('Error checking cached transcript:', error);
