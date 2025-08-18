@@ -501,6 +501,64 @@ serve(async (req) => {
         })
       }
 
+      // Create article previews for processed videos
+      console.log(`📝 Creating article previews for ${processedVideos.length} videos...`)
+      let articlePreviewsCreated = 0
+      
+      for (const video of processedVideos) {
+        try {
+          // Extract video metadata
+          const title = video.snippet?.title || 'Untitled Video'
+          const description = video.snippet?.description || ''
+          const channelTitle = video.snippet?.channelTitle || channel_name
+          const videoId = video.id
+          
+          // Create summary from description
+          let summary = ''
+          if (description && description.length > 100) {
+            summary = description.substring(0, 300) + '...'
+          } else {
+            summary = 'Analysis and insights from the original video content.'
+          }
+          
+          // Generate article preview data
+          const preview = {
+            video_id: videoId,
+            channel_name: channelTitle,
+            video_title: title,
+            video_url: `https://youtube.com/watch?v=${videoId}`,
+            suggested_title: `Complete Guide: ${title}`,
+            summary: summary,
+            strategic_fit: 'Historical Content',
+            strategic_value: JSON.stringify({
+              geoAlignment: 'Content aligns with your target geography',
+              seoOpportunities: ['video content', 'tutorial', 'guide'],
+              audienceMatch: 'Matches your target audience demographics',
+              geographicRelevance: 85,
+              keywordOpportunities: [title.split(' ')[0], 'tutorial', 'guide']
+            }),
+            status: null, // null for pending in New Suggestions
+            user_id: user_id
+          }
+          
+          // Insert into article_previews
+          const { error: insertError } = await supabase
+            .from('article_previews')
+            .insert(preview)
+          
+          if (insertError) {
+            console.error(`❌ Failed to create article preview for video ${videoId}:`, insertError)
+          } else {
+            articlePreviewsCreated++
+            console.log(`✅ Created article preview for: ${title}`)
+          }
+        } catch (error) {
+          console.error(`❌ Error creating article preview for video ${video.id}:`, error)
+        }
+      }
+      
+      console.log(`📊 Created ${articlePreviewsCreated} article previews out of ${processedVideos.length} processed videos`)
+
       // Create time range label for logging
       const timeRangeLabel = time_range_days === 0 ? 'All Time' : `${time_range_days} Days`
       
@@ -570,11 +628,12 @@ serve(async (req) => {
 
       const response = {
         success: true,
-        message: `Successfully processed ${processedVideos.length} videos from ${channel_name} (${timeRangeLabel})`,
+        message: `Successfully processed ${processedVideos.length} videos from ${channel_name} (${timeRangeLabel}). ${articlePreviewsCreated} article previews created and queued for review.`,
         channel_id,
         processed_count: processedVideos.length,
         total_videos: detailedVideos.length,
         rejected_count: rejectedVideos.length,
+        article_previews_created: articlePreviewsCreated,
         status: 'completed' as const
       }
 
