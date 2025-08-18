@@ -183,9 +183,10 @@ export const EnhancedContentDashboard: React.FC<EnhancedContentDashboardProps> =
   }
 
   return (
-    <div className="space-y-6">
-      {/* Enhanced System Status Bar */}
-      <SystemStatusBar onMoreDetails={handleMoreSystemDetails} />
+    <div className="min-h-screen dark-gradient-bg">
+      <div className="space-y-6 p-6">
+        {/* Enhanced System Status Bar */}
+        <SystemStatusBar onMoreDetails={handleMoreSystemDetails} />
 
       {/* Pipeline Overview */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -320,6 +321,7 @@ export const EnhancedContentDashboard: React.FC<EnhancedContentDashboardProps> =
           onClose={handleCloseQueue}
         />
       )}
+      </div>
     </div>
   );
 };
