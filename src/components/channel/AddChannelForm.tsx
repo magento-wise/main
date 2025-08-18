@@ -213,7 +213,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       const {
         data: newChannel,
         error: insertError
-      } = await supabase.from('youtube_channels').insert([{
+      } = await supabase.from('youtube_channels').insert({
         channel_id: extractedChannelId,
         channel_name: validationResult.channelData!.title,
         channel_url: `https://www.youtube.com/channel/${extractedChannelId}`,
@@ -222,12 +222,52 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         avatar_url: validationResult.channelData!.thumbnailUrl,
         active_status: true,
         user_id: user?.id,
+        customer_id: customerId, // Add customer_id
         created_at: new Date().toISOString()
-      }]).select().single();
+      }).select().single();
       if (insertError) {
         throw new Error(`Failed to add channel: ${insertError.message}`);
       }
       console.log('✅ Channel added successfully:', newChannel);
+
+      // Step 4.1: Get real video count for the channel
+      try {
+        console.log('🔍 Getting real video count for new channel...');
+        const { data: videoCountData, error: videoCountError } = await supabase.functions.invoke('count-channel-videos', {
+          body: {
+            channel_id: extractedChannelId,
+            channel_name: validationResult.channelData!.title,
+            user_id: user?.id,
+            time_range_days: 30 // Default to last 30 days
+          }
+        });
+
+        if (!videoCountError && videoCountData?.success) {
+          console.log('✅ Real video count obtained for new channel:', videoCountData.data);
+          
+          // Update the channel with the real video count data
+          await supabase
+            .from('youtube_channels')
+            .update({ 
+              metadata: {
+                video_count_data: {
+                  ...videoCountData.data,
+                  last_updated: new Date().toISOString(),
+                  source: 'youtube_api'
+                }
+              }
+            } as any)
+            .eq('channel_id', extractedChannelId)
+            .eq('user_id', user?.id);
+            
+          console.log('✅ Channel metadata updated with real video count');
+        } else {
+          console.log('⚠️ Real video count failed for new channel:', videoCountError);
+        }
+      } catch (error) {
+        console.log('⚠️ Real video count failed for new channel:', error);
+        // Don't fail the channel addition if video counting fails
+      }
 
       // Extract channel avatar if user has the feature enabled
       if (processHistoricalData) {

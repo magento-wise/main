@@ -28,83 +28,82 @@ interface HistoricalProcessingStatus {
 async function getYouTubeApiKey(supabase: any): Promise<string> {
   console.log('🔍 Getting YouTube API key...')
   
-  // First, check what columns exist in the table
-  const { data: columns, error: columnsError } = await supabase
-    .from('information_schema.columns')
-    .select('column_name')
-    .eq('table_schema', 'public')
-    .eq('table_name', 'youtube_api_keys')
+  // First try platform_api_keys table (newer system)
+  try {
+    console.log('🔍 Trying platform_api_keys table...')
+    const { data: platformKeys, error: platformError } = await supabase
+      .from('platform_api_keys')
+      .select('api_key')
+      .eq('provider', 'youtube')
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single()
 
-  if (columnsError) {
-    console.log('⚠️ Could not check table structure, trying basic query...')
-    // Fallback to basic query without column filtering
-    const { data: apiKeys, error } = await supabase
+    if (!platformError && platformKeys && platformKeys.api_key) {
+      console.log('✅ YouTube API key found in platform_api_keys table')
+      return platformKeys.api_key
+    }
+  } catch (error) {
+    console.log('⚠️ platform_api_keys table query failed:', error)
+  }
+
+  // Fallback to youtube_api_keys table (legacy system)
+  try {
+    console.log('🔍 Trying youtube_api_keys table...')
+    const { data: legacyKeys, error: legacyError } = await supabase
+      .from('youtube_api_keys')
+      .select('api_key')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single()
+
+    if (!legacyError && legacyKeys && legacyKeys.api_key) {
+      console.log('✅ YouTube API key found in youtube_api_keys table')
+      return legacyKeys.api_key
+    }
+  } catch (error) {
+    console.log('⚠️ youtube_api_keys table query failed:', error)
+  }
+
+  // If both tables fail, try basic query without filters
+  try {
+    console.log('🔍 Trying basic query without filters...')
+    const { data: basicKeys, error: basicError } = await supabase
+      .from('platform_api_keys')
+      .select('api_key')
+      .eq('provider', 'youtube')
+      .limit(1)
+      .single()
+
+    if (!basicError && basicKeys && basicKeys.api_key) {
+      console.log('✅ YouTube API key found (basic query)')
+      return basicKeys.api_key
+    }
+  } catch (error) {
+    console.log('⚠️ Basic query failed:', error)
+  }
+
+  // Final fallback - try any table with YouTube API key
+  try {
+    console.log('🔍 Trying final fallback...')
+    const { data: anyKeys, error: anyError } = await supabase
       .from('youtube_api_keys')
       .select('api_key')
       .limit(1)
       .single()
 
-    if (error || !apiKeys || !apiKeys.api_key) {
-      console.error('❌ Error fetching YouTube API keys:', error)
-      throw new Error(`Failed to fetch YouTube API keys: ${error?.message || 'No keys found'}`)
+    if (!anyError && anyKeys && anyKeys.api_key) {
+      console.log('✅ YouTube API key found (final fallback)')
+      return anyKeys.api_key
     }
-
-    console.log('✅ YouTube API key found (basic query)')
-    return apiKeys.api_key
+  } catch (error) {
+    console.log('⚠️ Final fallback failed:', error)
   }
 
-  const columnNames = columns?.map((col: any) => col.column_name) || []
-  console.log('📋 Available columns:', columnNames)
-
-  // Try to get API key with is_active column first
-  if (columnNames.includes('is_active')) {
-    console.log('🔍 Trying with is_active column...')
-    const { data: apiKeys, error } = await supabase
-      .from('youtube_api_keys')
-      .select('api_key, is_active, last_used_at')
-      .eq('is_active', true)
-      .order('last_used_at', { ascending: false })
-      .limit(1)
-      .single()
-
-    if (!error && apiKeys && apiKeys.api_key) {
-      console.log('✅ YouTube API key found with is_active filter')
-      return apiKeys.api_key
-    }
-  }
-
-  // If that fails, try with status column
-  if (columnNames.includes('status')) {
-    console.log('🔍 Trying with status column...')
-    const { data: apiKeysWithStatus, error: statusError } = await supabase
-      .from('youtube_api_keys')
-      .select('api_key, status, last_used_at')
-      .eq('status', 'active')
-      .order('last_used_at', { ascending: false })
-      .limit(1)
-      .single()
-
-    if (!statusError && apiKeysWithStatus && apiKeysWithStatus.api_key) {
-      console.log('✅ YouTube API key found with status filter')
-      return apiKeysWithStatus.api_key
-    }
-  }
-
-  // If all else fails, just get the first valid API key
-  console.log('🔍 Trying basic query without filters...')
-  const { data: basicKeys, error: basicError } = await supabase
-    .from('youtube_api_keys')
-    .select('api_key')
-    .limit(1)
-    .single()
-
-  if (basicError || !basicKeys || !basicKeys.api_key) {
-    console.error('❌ Error fetching YouTube API keys:', basicError)
-    throw new Error(`Failed to fetch YouTube API keys: ${basicError?.message || 'No keys found'}`)
-  }
-
-  console.log('✅ YouTube API key found (basic query)')
-  return basicKeys.api_key
+  console.error('❌ No YouTube API keys found in any table')
+  throw new Error('No active YouTube API keys found. Please add a YouTube API key in the admin settings.')
 }
 
 // Helper function to get duration settings

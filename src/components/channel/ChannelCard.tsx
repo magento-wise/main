@@ -516,6 +516,24 @@ const ChannelCard = ({
     try {
       const days = getTimeRangeDays(selectedTimeRange);
       
+      // First, check if we have real video count data in channel metadata
+      const metadata = channel.metadata as any;
+      const videoCountData = metadata?.video_count_data;
+      
+      if (videoCountData && videoCountData.source === 'youtube_api') {
+        // Check if the data is recent (within last 24 hours) and matches our time range
+        const lastUpdated = new Date(videoCountData.last_updated);
+        const hoursSinceUpdate = (Date.now() - lastUpdated.getTime()) / (1000 * 60 * 60);
+        const dataTimeRange = videoCountData.time_range_days;
+        
+        if (hoursSinceUpdate < 24 && dataTimeRange === days) {
+          console.log('✅ Using cached real video count data:', videoCountData);
+          setEstimatedVideos(videoCountData.videos_meeting_criteria);
+          setFilterableVideos(videoCountData.videos_meeting_criteria);
+          return;
+        }
+      }
+      
       // Load current duration settings from the system
       try {
         const { data: durationSettings, error: settingsError } = await supabase
@@ -586,7 +604,31 @@ const ChannelCard = ({
         });
       }
 
-      // First, try to get cached data
+      // Try to get real video count from YouTube API
+      console.log('🔍 Getting real video count from YouTube API...');
+      try {
+        const { data: realCountData, error: realCountError } = await supabase.functions.invoke('count-channel-videos', {
+          body: {
+            channel_id: channel.channel_id,
+            channel_name: channel.channel_name,
+            user_id: user.id,
+            time_range_days: days
+          }
+        });
+
+        if (!realCountError && realCountData?.success) {
+          console.log('✅ Real video count obtained:', realCountData.data);
+          setEstimatedVideos(realCountData.data.videos_meeting_criteria);
+          setFilterableVideos(realCountData.data.videos_meeting_criteria);
+          return;
+        } else {
+          console.log('⚠️ Real video count failed, falling back to estimation:', realCountError);
+        }
+      } catch (error) {
+        console.log('⚠️ Real video count failed, falling back to estimation:', error);
+      }
+
+      // Fallback to cached data if real count fails
       const cachedData = await getCachedVideoData(channel.channel_id, days);
       if (cachedData && cachedData.length > 0) {
         console.log('✅ Using cached video data:', cachedData.length, 'videos');
