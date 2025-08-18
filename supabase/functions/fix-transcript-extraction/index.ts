@@ -371,23 +371,71 @@ function cleanTranscriptText(text: string): string {
 
 async function storeTranscript(supabase: any, videoId: string, transcript: string, source: string, language: string, confidence: number, userId: string): Promise<void> {
   try {
-    await supabase
+    console.log(`💾 Storing transcript for video: ${videoId}`);
+    console.log(`📊 Transcript length: ${transcript.length} characters`);
+    console.log(`🏷️ Source: ${source}, Confidence: ${confidence}`);
+    
+    // First check if transcript already exists
+    const { data: existingTranscript, error: checkError } = await supabase
       .from('youtube_transcript_master')
-      .upsert({
-        video_id: videoId,
-        language: language,
-        transcript: transcript,
-        source: source,
-        confidence: confidence,
-        user_id: userId,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }, {
-        onConflict: 'video_id,language'
-      })
+      .select('id, transcript, source, confidence')
+      .eq('video_id', videoId)
+      .eq('language', language)
+      .single();
 
-    console.log(`✅ Stored transcript for video: ${videoId}`)
+    if (checkError && checkError.code !== 'PGRST116') {
+      console.error('❌ Error checking existing transcript:', checkError);
+      throw checkError;
+    }
+
+    if (existingTranscript) {
+      console.log(`🔄 Updating existing transcript for video: ${videoId}`);
+      
+      // Update existing transcript
+      const { error: updateError } = await supabase
+        .from('youtube_transcript_master')
+        .update({
+          transcript: transcript,
+          source: source,
+          confidence: confidence,
+          user_id: userId,
+          updated_at: new Date().toISOString()
+        })
+        .eq('video_id', videoId)
+        .eq('language', language);
+
+      if (updateError) {
+        console.error('❌ Error updating transcript:', updateError);
+        throw updateError;
+      }
+      
+      console.log(`✅ Successfully updated transcript for video: ${videoId}`);
+    } else {
+      console.log(`🆕 Creating new transcript for video: ${videoId}`);
+      
+      // Insert new transcript
+      const { error: insertError } = await supabase
+        .from('youtube_transcript_master')
+        .insert({
+          video_id: videoId,
+          language: language,
+          transcript: transcript,
+          source: source,
+          confidence: confidence,
+          user_id: userId,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+
+      if (insertError) {
+        console.error('❌ Error inserting transcript:', insertError);
+        throw insertError;
+      }
+      
+      console.log(`✅ Successfully created new transcript for video: ${videoId}`);
+    }
   } catch (error) {
-    console.error('Error storing transcript:', error)
+    console.error(`❌ Error storing transcript for video ${videoId}:`, error);
+    throw error;
   }
 }
