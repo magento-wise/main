@@ -87,7 +87,7 @@ class YouTubeApiManager {
 
       // Get videos from uploads playlist
       const videosResponse = await fetch(
-        `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults}&key=${apiKey}`
+        `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults * 2}&key=${apiKey}`
       );
 
       if (!videosResponse.ok) {
@@ -99,57 +99,75 @@ class YouTubeApiManager {
       const videosData = await videosResponse.json();
       const videos = videosData.items || [];
 
-      console.log(`📊 Found ${videos.length} videos in playlist`);
+      // Get detailed video information including duration and statistics
+      const videoIds = videos.map((video: any) => video.snippet.resourceId.videoId);
+      const detailedVideos: any[] = [];
 
-      // Get detailed video information
-      const videoIds = videos.map(video => video.snippet.resourceId.videoId);
-      const detailedVideos = [];
-
-      for (const videoId of videoIds) {
-        try {
-          const videoResponse = await fetch(
-            `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${videoId}&key=${apiKey}`
-          );
-
-          if (!videoResponse.ok) {
-            console.warn(`⚠️ Failed to get video details for ${videoId}: ${videoResponse.status}`);
-            continue;
-          }
-
-          const videoData = await videoResponse.json();
-          
-          if (!videoData.items || videoData.items.length === 0) {
-            continue;
-          }
-
-          const videoInfo = videoData.items[0];
-          const viewCount = parseInt(videoInfo.statistics.viewCount || '0');
-          
-          // Only include videos with sufficient views
-          if (viewCount >= 1000) {
-            detailedVideos.push({
-              video_id: videoInfo.id,
-              title: videoInfo.snippet.title,
-              description: videoInfo.snippet.description,
-              published_at: videoInfo.snippet.publishedAt,
-              duration: videoInfo.contentDetails.duration,
-              views: viewCount,
-              thumbnail_url: videoInfo.snippet.thumbnails?.high?.url || videoInfo.snippet.thumbnails?.medium?.url
-            });
-          }
-        } catch (videoError) {
-          console.error(`❌ Error processing video ${videoId}:`, videoError);
-          continue;
+      // Process videos in batches of 50 (YouTube API limit)
+      for (let i = 0; i < videoIds.length; i += 50) {
+        const batch = videoIds.slice(i, i + 50);
+        const videosUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${batch.join(',')}&key=${apiKey}`;
+        
+        const videosResponse = await fetch(videosUrl);
+        
+        if (!videosResponse.ok) {
+          throw new Error(`Failed to get video details: ${videosResponse.status}`);
         }
+
+        const videosData = await videosResponse.json();
+        detailedVideos.push(...(videosData.items || []));
       }
 
-      console.log(`✅ Found ${detailedVideos.length} videos meeting criteria`);
-      return detailedVideos;
+      // Filter videos by criteria (8+ minutes, no shorts)
+      const filteredVideos = detailedVideos.filter((video: any) => {
+        const duration = video.contentDetails?.duration || 'PT0S';
+        const title = video.snippet?.title || '';
+        const description = video.snippet?.description || '';
+        
+        // Check if it's a short (less than 8 minutes)
+        const durationInSeconds = this.parseDuration(duration);
+        const isShort = durationInSeconds < 480; // 8 minutes = 480 seconds
+        
+        // Check if title/description indicates it's a short
+        const hasShortIndicators = title.toLowerCase().includes('#shorts') || 
+                                  description.toLowerCase().includes('#shorts') ||
+                                  title.toLowerCase().includes('short') ||
+                                  durationInSeconds < 60; // Less than 1 minute
+        
+        console.log(`📊 Video: ${title} - Duration: ${duration} (${durationInSeconds}s) - Is Short: ${isShort || hasShortIndicators}`);
+        
+        return !isShort && !hasShortIndicators;
+      });
+
+      console.log(`✅ Filtered ${detailedVideos.length} videos down to ${filteredVideos.length} that meet criteria`);
+
+      return filteredVideos.slice(0, maxResults).map((video: any) => ({
+        video_id: video.id,
+        title: video.snippet?.title || 'Untitled',
+        description: video.snippet?.description || '',
+        published_at: video.snippet?.publishedAt || new Date().toISOString(),
+        views: parseInt(video.statistics?.viewCount || '0', 10),
+        thumbnail_url: video.snippet?.thumbnails?.high?.url || '',
+        duration: video.contentDetails?.duration || 'PT0S',
+        duration_seconds: this.parseDuration(video.contentDetails?.duration || 'PT0S')
+      }));
 
     } catch (error) {
       console.error('❌ Error getting recent videos:', error);
       throw error;
     }
+  }
+
+  private parseDuration(duration: string): number {
+    // Parse YouTube duration format (PT4M13S) to seconds
+    const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+    if (!match) return 0;
+    
+    const hours = parseInt(match[1] || '0', 10);
+    const minutes = parseInt(match[2] || '0', 10);
+    const seconds = parseInt(match[3] || '0', 10);
+    
+    return hours * 3600 + minutes * 60 + seconds;
   }
 }
 
@@ -157,18 +175,46 @@ class YouTubeApiManager {
 class AIContentGenerator {
   private customer: any;
   private transcriptExtractor: TranscriptExtractor;
+  private supabase: any;
 
-  constructor(customer: any, transcriptExtractor: TranscriptExtractor) {
+  constructor(customer: any, transcriptExtractor: TranscriptExtractor, supabase: any) {
     this.customer = customer;
     this.transcriptExtractor = transcriptExtractor;
+    this.supabase = supabase;
   }
 
   async generateArticlePreview(videoData: any, channelName: string): Promise<any> {
-    console.log(` Generating article preview for video: ${videoData.title}`);
-    console.log(` Using language: ${this.customer.strategy_settings?.language || 'English'}`);
+    console.log(`📝 Generating article preview for video: ${videoData.title}`);
+    console.log(`🌍 Using language: ${this.customer.strategy_settings?.language || 'English'}`);
 
-    // Extract real transcript for the video
-    const transcript = await this.transcriptExtractor.extractTranscript(videoData.video_id, this.customer.id);
+    // Extract real transcript for the video using the enhanced extractor
+    console.log(`🔍 Extracting transcript for video: ${videoData.video_id}`);
+    let transcript = '';
+    
+    try {
+      // First try the enhanced transcript extractor
+      const { data: enhancedResult, error: enhancedError } = await this.supabase.functions.invoke('enhanced-transcript-extractor', {
+        body: {
+          video_id: videoData.video_id,
+          user_id: this.customer.id,
+          force_refresh: false
+        }
+      });
+
+      if (!enhancedError && enhancedResult?.success && enhancedResult.transcript) {
+        transcript = enhancedResult.transcript;
+        console.log(`✅ Enhanced transcript extracted (${transcript.length} characters)`);
+      } else {
+        console.log(`⚠️ Enhanced transcript extraction failed:`, enhancedError || enhancedResult?.error);
+        
+        // Fallback to original transcript extractor
+        transcript = await this.transcriptExtractor.extractTranscript(videoData.video_id, this.customer.id);
+        console.log(`🔄 Using fallback transcript (${transcript.length} characters)`);
+      }
+    } catch (error) {
+      console.error(`❌ Transcript extraction error:`, error);
+      transcript = videoData.description || '';
+    }
     
     // Create a more detailed article preview with language awareness and real transcript
     const suggestedTitle = this.generateSuggestedTitle(videoData.title, channelName);
@@ -327,7 +373,7 @@ serve(async (req) => {
     const transcriptExtractor = new TranscriptExtractor(apiManager, supabase);
 
     // Initialize AI Content Generator with customer data and transcript extractor
-    const aiGenerator = new AIContentGenerator(customer, transcriptExtractor);
+    const aiGenerator = new AIContentGenerator(customer, transcriptExtractor, supabase);
 
     // Get user's channels
     const { data: channels, error: channelsError } = await supabase
