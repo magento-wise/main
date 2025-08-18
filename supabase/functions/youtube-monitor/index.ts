@@ -30,25 +30,7 @@ class YouTubeApiManager {
       .single();
 
       if (error || !apiKeys) {
-        console.log('🔍 Trying platform_api_keys table...');
-        
-        // Fallback to platform_api_keys table
-        const { data: platformKeys, error: platformError } = await this.supabase
-          .from('platform_api_keys')
-          .select('api_key, status, daily_quota_used, daily_quota_limit')
-          .eq('provider', 'youtube')
-          .eq('status', 'active')
-          .order('priority', { ascending: true })
-          .order('daily_quota_used', { ascending: true })
-          .limit(1)
-          .single();
-
-        if (platformError || !platformKeys) {
-          throw new Error('No active YouTube API key found in database');
-        }
-
-        console.log('✅ Found API key in platform_api_keys');
-        return platformKeys.api_key;
+        throw new Error('No active YouTube API key found in youtube_api_keys table');
       }
 
       console.log('✅ Found API key in youtube_api_keys');

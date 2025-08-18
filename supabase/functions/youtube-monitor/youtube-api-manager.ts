@@ -45,13 +45,12 @@ export class YouTubeApiManager {
     try {
       console.log('🔍 Fetching available YouTube API keys...');
       
-      // Use proactive rotation system to get optimal keys
+      // Use youtube_api_keys table for YouTube API keys
       const { data, error } = await this.supabase
-        .from('platform_api_keys')
-        .select('id, api_key, daily_quota_used, daily_quota_limit, request_count, last_used_at, status')
-        .eq('provider', 'youtube')
-        .eq('status', 'active')
-        .order('last_rotation_at', { ascending: true, nullsFirst: true })
+        .from('youtube_api_keys')
+        .select('id, api_key, daily_quota_used, daily_quota_limit, priority, last_used_at')
+        .eq('is_active', true)
+        .order('priority', { ascending: true })
         .order('daily_quota_used', { ascending: true });
 
       if (error) {
@@ -114,11 +113,11 @@ export class YouTubeApiManager {
     try {
       console.log(`⚠️ Key ${keyId.substring(0, 8)} quota exceeded - triggering rotation`);
       
-      // Mark key as quota exceeded in rotation system
+      // Mark key as quota exceeded in youtube_api_keys table
       await this.supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .update({ 
-          status: 'quota_exceeded',
+          is_active: false,
           daily_quota_used: 10000, // Mark as fully used
           updated_at: new Date().toISOString()
         })

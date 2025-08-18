@@ -130,29 +130,16 @@ serve(async (req) => {
 
 async function getYouTubeApiKey(supabase: any): Promise<string | null> {
   try {
-    // Try platform_api_keys first
-    const { data: platformKeys, error: platformError } = await supabase
-      .from('platform_api_keys')
-      .select('api_key')
-      .eq('provider', 'youtube')
-      .eq('status', 'active')
-      .limit(1)
-      .single()
-
-    if (!platformError && platformKeys?.api_key) {
-      return platformKeys.api_key
-    }
-
-    // Fallback to legacy youtube_api_keys
-    const { data: legacyKeys, error: legacyError } = await supabase
+    // Use youtube_api_keys table for YouTube API keys
+    const { data: youtubeKeys, error: youtubeError } = await supabase
       .from('youtube_api_keys')
       .select('api_key')
       .eq('is_active', true)
       .limit(1)
       .single()
 
-    if (!legacyError && legacyKeys?.api_key) {
-      return legacyKeys.api_key
+    if (!youtubeError && youtubeKeys?.api_key) {
+      return youtubeKeys.api_key
     }
 
     return null

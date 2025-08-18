@@ -302,10 +302,9 @@ async function scanChannelForNewVideos(supabase: any, channel: any) {
 // Get YouTube API key
 async function getYouTubeApiKey(supabase: any) {
   const { data: apiKey, error } = await supabase
-    .from('platform_api_keys')
+    .from('youtube_api_keys')
     .select('api_key')
-    .eq('provider', 'youtube')
-    .eq('status', 'active')
+    .eq('is_active', true)
     .order('last_used_at', { ascending: false })
     .limit(1)
     .single()

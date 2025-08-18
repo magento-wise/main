@@ -373,22 +373,8 @@ Transcript:`;
 
   private async getYouTubeApiKey(): Promise<string> {
     try {
-      // Try platform_api_keys first
-      const { data: platformKeys, error: platformError } = await this.supabase
-        .from('platform_api_keys')
-        .select('api_key')
-        .eq('provider', 'youtube')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-
-      if (!platformError && platformKeys && platformKeys.api_key) {
-        return platformKeys.api_key;
-      }
-
-      // Fallback to youtube_api_keys
-      const { data: legacyKeys, error: legacyError } = await this.supabase
+      // Use youtube_api_keys table for YouTube API keys
+      const { data: youtubeKeys, error: youtubeError } = await this.supabase
         .from('youtube_api_keys')
         .select('api_key')
         .eq('is_active', true)
@@ -396,8 +382,8 @@ Transcript:`;
         .limit(1)
         .single();
 
-      if (!legacyError && legacyKeys && legacyKeys.api_key) {
-        return legacyKeys.api_key;
+      if (!youtubeError && youtubeKeys && youtubeKeys.api_key) {
+        return youtubeKeys.api_key;
       }
 
       throw new Error('No YouTube API key found');
