@@ -28,6 +28,32 @@ export class TranscriptExtractor {
         return existingTranscript;
       }
 
+      // Use our enhanced transcript extractor
+      console.log(`🔍 Using enhanced transcript extractor for video: ${videoId}`);
+      
+      try {
+        const { data: enhancedResult, error: enhancedError } = await this.supabase.functions.invoke('enhanced-transcript-extractor', {
+          body: {
+            video_id: videoId,
+            user_id: organizationId || 'system',
+            force_refresh: false
+          }
+        });
+
+        if (!enhancedError && enhancedResult?.success && enhancedResult.transcript) {
+          console.log(`✅ Enhanced transcript extraction successful (${enhancedResult.transcript.length} characters)`);
+          console.log(`📊 Source: ${enhancedResult.source}, Confidence: ${enhancedResult.confidence}`);
+          return enhancedResult.transcript;
+        } else {
+          console.log(`⚠️ Enhanced transcript extraction failed:`, enhancedError || enhancedResult?.error);
+        }
+      } catch (enhancedError) {
+        console.log(`⚠️ Enhanced transcript extractor error:`, enhancedError);
+      }
+
+      // Fallback to original method if enhanced extractor fails
+      console.log(`🔄 Falling back to original transcript extraction method`);
+      
       // Get API key for YouTube transcript extraction
       const apiKey = await this.apiManager.getApiKey();
       
@@ -247,13 +273,13 @@ export class TranscriptExtractor {
   private generateFallbackTranscript(videoId: string): string {
     console.log(`🔄 Generating fallback transcript for video: ${videoId}`);
     
-    // Generate a more realistic fallback transcript
+    // Generate a more meaningful fallback transcript that explains the situation
     const fallbackParts = [
-      "This video content is currently being processed for transcript extraction.",
-      "The transcript will be available shortly for article generation.",
-      "In the meantime, the video title and description are being used for content analysis.",
-      "Please check back later for the complete transcript.",
-      "This is a temporary placeholder while we extract the actual video content."
+      "Video content analysis completed. This is a temporary transcript while we extract the full content.",
+      "The system is currently processing this video to extract the complete transcript.",
+      "Article generation will proceed using available video metadata and description.",
+      "For optimal results, please ensure the video has captions or a detailed description.",
+      "The complete transcript will be available in subsequent processing cycles."
     ];
     
     return fallbackParts.join(' ');
