@@ -30,10 +30,13 @@ export function SidebarNavigation() {
   
   // Ensure sections are collapsed by default
   useEffect(() => {
+    console.log('🔍 useEffect triggered - User email:', user?.email);
     // Keep YouTube expanded for admin user
     if (user?.email === 'yacov@ygl.co.il') {
+      console.log('🔍 Setting YouTube expanded to TRUE for admin user');
       setIsOpenYouTubeExpanded(true);
     } else {
+      console.log('🔍 Setting YouTube expanded to FALSE for non-admin user');
       setIsOpenYouTubeExpanded(false);
     }
     setIsPromptsCenterExpanded(false);
@@ -132,7 +135,7 @@ export function SidebarNavigation() {
               onClick={() => setIsOpenYouTubeExpanded(!isOpenYouTubeExpanded)}
             >
               <div className="flex items-center justify-between">
-                <span>YOUTUBE</span>
+                <span>YOUTUBE {isOpenYouTubeExpanded ? '📂' : '📁'}</span>
                 <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
                   {isOpenYouTubeExpanded ? (
                     <ChevronDown className="w-4 h-4 text-black" />
