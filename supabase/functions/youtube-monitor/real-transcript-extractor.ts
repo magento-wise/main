@@ -164,10 +164,9 @@ export class RealTranscriptExtractor {
     try {
       // Check if AssemblyAI key is configured
       const { data: keys } = await this.supabase
-        .from('platform_api_keys')
+        .from('assemblyai_api_keys')
         .select('api_key')
-        .eq('provider', 'assemblyai')
-        .eq('status', 'active')
+        .eq('is_active', true)
         .single();
 
       if (!keys?.api_key) {
@@ -191,10 +190,9 @@ export class RealTranscriptExtractor {
     try {
       // Check if OpenAI key is configured
       const { data: keys } = await this.supabase
-        .from('platform_api_keys')
+        .from('openai_api_keys')
         .select('api_key')
-        .eq('provider', 'openai')
-        .eq('status', 'active')
+        .eq('is_active', true)
         .single();
 
       if (!keys?.api_key) {

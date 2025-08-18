@@ -34,7 +34,7 @@ serve(async (req) => {
     }
 
     // Get keys to reset
-    const { data: keysToReset, error: fetchError } = await whereClause.eq('status', 'active')
+    const { data: keysToReset, error: fetchError } = await whereClause.eq('is_active', true)
 
     if (fetchError) {
       throw new Error(`Failed to fetch keys: ${fetchError.message}`)
@@ -75,23 +75,27 @@ serve(async (req) => {
     // Log the reset action for audit purposes
     console.log(`✅ Successfully reset ${resetResults?.length || 0} keys`)
     
-    // Create audit log entries
-    for (const key of keysToReset) {
-      await supabase.from('audit_log').insert({
-        action: 'youtube_quota_reset',
-        table_name: 'youtube_api_keys',
-        record_id: key.id,
-        old_values: {
-          daily_quota_used: key.daily_quota_used,
-          error_count: key.error_count
-        },
-        new_values: {
-          daily_quota_used: 0,
-          error_count: 0,
-          reset_trigger: triggerType,
-          reset_reason: reason
-        }
-      })
+    // Create audit log entries (optional - don't fail if audit_log doesn't exist)
+    try {
+      for (const key of keysToReset) {
+        await supabase.from('audit_log').insert({
+          action: 'youtube_quota_reset',
+          table_name: 'youtube_api_keys',
+          record_id: key.id,
+          old_values: {
+            daily_quota_used: key.daily_quota_used,
+            error_count: key.error_count
+          },
+          new_values: {
+            daily_quota_used: 0,
+            error_count: 0,
+            reset_trigger: triggerType,
+            reset_reason: reason
+          }
+        })
+      }
+    } catch (auditError) {
+      console.warn('⚠️ Audit logging failed (non-critical):', auditError)
     }
 
     const resetDetails = keysToReset.map(key => ({
@@ -117,11 +121,14 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('❌ YouTube quota reset error:', error)
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
+    
     return new Response(
       JSON.stringify({
         success: false,
-        error: error.message,
-        details: 'Failed to reset YouTube API key quotas'
+        error: errorMessage,
+        details: 'Failed to reset YouTube API key quotas',
+        timestamp: new Date().toISOString()
       }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

@@ -22,8 +22,8 @@ class YouTubeApiManager {
       // Try to get API key from youtube_api_keys table
       const { data: apiKeys, error } = await this.supabase
         .from('youtube_api_keys')
-        .select('api_key, status, daily_quota_used, daily_quota_limit')
-        .eq('status', 'active')
+        .select('api_key, is_active, daily_quota_used, daily_quota_limit')
+        .eq('is_active', true)
         .order('priority', { ascending: true })
         .order('daily_quota_used', { ascending: true })
       .limit(1)

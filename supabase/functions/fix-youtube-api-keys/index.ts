@@ -152,17 +152,17 @@ serve(async (req) => {
     const { data: activeKeys } = await supabase
       .from('youtube_api_keys')
       .select('*')
-      .eq('status', 'active');
+      .eq('is_active', true);
 
     if (!activeKeys || activeKeys.length === 0) {
       console.log('⚠️ No active YouTube API keys found - checking for new keys to activate');
       
-      // Look for keys that might be disabled but could be activated
-      const { data: potentialKeys } = await supabase
-        .from('youtube_api_keys')
-        .select('*')
-        .in('status', ['disabled', 'error'])
-        .order('created_at', { ascending: false });
+              // Look for keys that might be disabled but could be activated
+        const { data: potentialKeys } = await supabase
+          .from('youtube_api_keys')
+          .select('*')
+          .eq('is_active', false)
+          .order('created_at', { ascending: false });
 
       for (const key of potentialKeys || []) {
         console.log(`🔄 Attempting to reactivate key: ${key.id.substring(0, 8)}`);
@@ -179,9 +179,8 @@ serve(async (req) => {
             const { error: activateError } = await supabase
               .from('youtube_api_keys')
               .update({
-                status: 'active',
+                is_active: true,
                 error_count: 0,
-                last_error_at: null,
                 updated_at: new Date().toISOString()
               })
               .eq('id', key.id);
