@@ -62,6 +62,7 @@ serve(async (req) => {
       .from('customers')
       .select(`
         id, 
+        user_id,
         email, 
         full_name,
         automation_status,

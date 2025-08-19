@@ -265,7 +265,7 @@ Deno.serve(async (req) => {
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
       .select('*')
-              .eq('user_id', customer.user_id)
+      .eq('user_id', userId)
       .eq('active_status', true);
 
     if (channelsError) {
@@ -327,7 +327,6 @@ Deno.serve(async (req) => {
       .from('ai_service_usage')
       .insert({
         user_id: userId,
-        user_id: customer.user_id,
         service_name: 'GPT-4',
         usage_type: 'article_preview_generation',
         content_type: 'article_preview',
