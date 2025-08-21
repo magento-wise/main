@@ -73,11 +73,16 @@ export class YouTubeApiManager {
     }
   }
 
-  private getCurrentApiKey(): string {
+  private getApiKey(): string {
     if (this.apiKeys.length === 0) {
       throw new Error('No YouTube API keys available');
     }
     return this.apiKeys[this.currentKeyIndex].api_key;
+  }
+  
+  // Public method to get current API key for transcript extraction
+  getCurrentApiKey(): string {
+    return this.getApiKey();
   }
 
   private getCurrentKeyInfo() {
