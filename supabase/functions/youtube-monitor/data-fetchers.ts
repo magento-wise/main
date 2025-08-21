@@ -38,16 +38,19 @@ export async function fetchVideoTranscripts(channelId: string, supabase: any, fo
       try {
         console.log(`🎬 Processing video: ${video.snippet?.title}`);
         
-        // Extract transcript using TranscriptExtractor
-        const { TranscriptExtractor } = await import('./transcript-extractor.ts');
-        const transcriptExtractor = new TranscriptExtractor(apiManager);
+        // Use Enhanced Transcript Service for better extraction
+        const { EnhancedTranscriptService } = await import('./enhanced-transcript-service.ts');
+        const transcriptService = new EnhancedTranscriptService(apiManager);
         
-        const transcript = await transcriptExtractor.extractTranscript(video.id);
+        console.log(`🔍 Starting transcript extraction for video: ${video.id}`);
+        const transcript = await transcriptService.extractTranscript(video.id);
         
         if (!transcript || transcript.length < 100) {
-          console.log(`⚠️ Skipping video ${video.id} - insufficient content`);
+          console.log(`⚠️ Skipping video ${video.id} - insufficient transcript content (${transcript?.length || 0} chars)`);
           continue;
         }
+        
+        console.log(`✅ Successfully extracted transcript: ${transcript.length} characters`);
         
         const videoData: VideoData = {
           video_id: video.id,
@@ -61,10 +64,20 @@ export async function fetchVideoTranscripts(channelId: string, supabase: any, fo
         };
         
         videoDataList.push(videoData);
-        console.log(`✅ Added video: ${videoData.title} (${videoData.views} views)`);
+        console.log(`✅ Added video: ${videoData.title} (${videoData.views} views, ${transcript.length} chars transcript)`);
+        
+        // Add small delay to avoid overwhelming the API
+        await new Promise(resolve => setTimeout(resolve, 500));
         
       } catch (error) {
         console.error(`❌ Error processing video ${video.id}:`, error);
+        
+        // For API quota errors, we should break the loop
+        if (error.message?.includes('QUOTA_EXCEEDED')) {
+          console.log(`🚨 Quota exceeded, stopping video processing`);
+          break;
+        }
+        
         continue;
       }
     }
@@ -91,7 +104,7 @@ export async function getApiKey(customerId: string, supabase: any): Promise<stri
   const { data, error } = await supabase
     .from('api_keys')
     .select('api_key')
-    .eq('user_id', customerId)
+    .eq('customer_id', customerId)
     .single();
 
   if (error) {
@@ -106,7 +119,7 @@ export async function storeUsage(customerId: string, tokensUsed: number, supabas
   const { data, error } = await supabase
     .from('api_usage')
     .insert([
-      { user_id: customerId, tokens_used: tokensUsed }
+      { customer_id: customerId, tokens_used: tokensUsed }
     ]);
 
   if (error) {
@@ -118,7 +131,7 @@ export async function checkUsageLimit(customerId: string, supabase: any): Promis
   const { data: usage, error: usageError } = await supabase
     .from('api_usage')
     .select('tokens_used')
-    .eq('user_id', customerId);
+    .eq('customer_id', customerId);
 
   if (usageError) {
     console.error('Error fetching API usage:', usageError);
