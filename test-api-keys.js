@@ -7,11 +7,27 @@ const supabase = createClient(
 );
 
 async function testYouTubeApiKeys() {
-  console.log('🔍 Testing YouTube API Keys...');
+  console.log('🔍 Testing YouTube API Keys Access...');
   
   try {
-    // Test 1: Check platform_api_keys table
-    console.log('\n📊 Checking platform_api_keys table...');
+    // Test 1: Check youtube_api_keys table (primary source)
+    console.log('\n📊 Checking youtube_api_keys table...');
+    const { data: youtubeKeys, error: youtubeError } = await supabase
+      .from('youtube_api_keys')
+      .select('*');
+    
+    if (youtubeError) {
+      console.log('❌ youtube_api_keys error:', youtubeError.message);
+    } else {
+      console.log(`✅ Found ${youtubeKeys?.length || 0} YouTube keys in youtube_api_keys`);
+      if (youtubeKeys?.length > 0) {
+        console.log('Active keys:', youtubeKeys.filter(k => k.is_active).length);
+        console.log('Sample key:', youtubeKeys[0]?.api_key?.substring(0, 10) + '...');
+      }
+    }
+    
+    // Test 2: Check platform_api_keys table (fallback)
+    console.log('\n📊 Checking platform_api_keys table (fallback)...');
     const { data: platformKeys, error: platformError } = await supabase
       .from('platform_api_keys')
       .select('*')
@@ -24,22 +40,6 @@ async function testYouTubeApiKeys() {
       if (platformKeys?.length > 0) {
         console.log('Active keys:', platformKeys.filter(k => k.status === 'active').length);
         console.log('Sample key:', platformKeys[0]?.api_key?.substring(0, 10) + '...');
-      }
-    }
-    
-    // Test 2: Check youtube_api_keys table
-    console.log('\n📊 Checking youtube_api_keys table...');
-    const { data: youtubeKeys, error: youtubeError } = await supabase
-      .from('youtube_api_keys')
-      .select('*');
-    
-    if (youtubeError) {
-      console.log('❌ youtube_api_keys error:', youtubeError.message);
-    } else {
-      console.log(`✅ Found ${youtubeKeys?.length || 0} YouTube keys in youtube_api_keys`);
-      if (youtubeKeys?.length > 0) {
-        console.log('Active keys:', youtubeKeys.filter(k => k.status === 'active' || k.is_active).length);
-        console.log('Sample key:', youtubeKeys[0]?.api_key?.substring(0, 10) + '...');
       }
     }
     
