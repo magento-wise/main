@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1200" height="800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .title { font-family: Arial, sans-serif; font-size: 24px; font-weight: bold; fill: #333; }
+      .subtitle { font-family: Arial, sans-serif; font-size: 18px; font-weight: bold; fill: #666; }
+      .label { font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; fill: #333; }
+      .small-label { font-family: Arial, sans-serif; font-size: 10px; fill: #666; }
+      .youtube-box { fill: #ff0000; stroke: #000; stroke-width: 2; }
+      .youtube-text { fill: white; font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; }
+      .process-box { fill: #00cc00; stroke: #000; stroke-width: 2; }
+      .process-text { fill: black; font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; }
+      .database-box { fill: #0066cc; stroke: #000; stroke-width: 2; }
+      .database-text { fill: white; font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; }
+      .decision-box { fill: #ffff00; stroke: #000; stroke-width: 2; }
+      .decision-text { fill: black; font-family: Arial, sans-serif; font-size: 10px; font-weight: bold; }
+      .user-box { fill: #ff6600; stroke: #000; stroke-width: 2; }
+      .user-text { fill: white; font-family: Arial, sans-serif; font-size: 11px; font-weight: bold; }
+      .error-box { fill: #cc0000; stroke: #000; stroke-width: 2; }
+      .error-text { fill: white; font-family: Arial, sans-serif; font-size: 10px; font-weight: bold; }
+      .arrow { stroke: #333; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+      .arrow-label { font-family: Arial, sans-serif; font-size: 10px; fill: #333; }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+    </marker>
+  </defs>
+  
+  <!-- Title -->
+  <text x="600" y="30" text-anchor="middle" class="title">Complete Transcript Process Flow</text>
+  
+  <!-- YouTube Channel Input -->
+  <rect x="50" y="60" width="120" height="40" class="youtube-box" rx="5"/>
+  <text x="110" y="80" text-anchor="middle" class="youtube-text">YouTube Channel</text>
+  
+  <rect x="50" y="120" width="120" height="40" class="youtube-box" rx="5"/>
+  <text x="110" y="140" text-anchor="middle" class="youtube-text">New Video Uploaded</text>
+  
+  <!-- Automatic Monitoring -->
+  <polygon points="250,80 270,60 290,80 270,100" class="decision-box"/>
+  <text x="270" y="85" text-anchor="middle" class="decision-text">Cron Job</text>
+  <text x="270" y="95" text-anchor="middle" class="small-label">Every Few Min</text>
+  
+  <rect x="320" y="60" width="120" height="40" class="process-box" rx="5"/>
+  <text x="380" y="80" text-anchor="middle" class="process-text">Check Active</text>
+  <text x="380" y="90" text-anchor="middle" class="process-text">Channels</text>
+  
+  <polygon points="470,80 490,60 510,80 490,100" class="decision-box"/>
+  <text x="490" y="85" text-anchor="middle" class="decision-text">Due for</text>
+  <text x="490" y="95" text-anchor="middle" class="decision-text">Scan?</text>
+  
+  <!-- Manual Monitoring -->
+  <rect x="50" y="200" width="120" height="40" class="user-box" rx="5"/>
+  <text x="110" y="220" text-anchor="middle" class="user-text">User Clicks</text>
+  <text x="110" y="230" text-anchor="middle" class="user-text">"Scan Now"</text>
+  
+  <!-- YouTube Monitor -->
+  <rect x="540" y="60" width="120" height="40" class="process-box" rx="5"/>
+  <text x="600" y="80" text-anchor="middle" class="process-text">YouTube Monitor</text>
+  <text x="600" y="90" text-anchor="middle" class="process-text">Function</text>
+  
+  <!-- Video Processing -->
+  <rect x="680" y="60" width="120" height="40" class="process-box" rx="5"/>
+  <text x="740" y="80" text-anchor="middle" class="process-text">Fetch Recent</text>
+  <text x="740" y="90" text-anchor="middle" class="process-text">Videos</text>
+  
+  <rect x="820" y="60" width="120" height="40" class="process-box" rx="5"/>
+  <text x="880" y="80" text-anchor="middle" class="process-text">Get Video Info</text>
+  <text x="880" y="90" text-anchor="middle" class="process-text">Duration, Views</text>
+  
+  <polygon points="970,80 990,60 1010,80 990,100" class="decision-box"/>
+  <text x="990" y="85" text-anchor="middle" class="decision-text">8+ Min</text>
+  <text x="990" y="95" text-anchor="middle" class="decision-text">No Shorts?</text>
+  
+  <!-- Transcript Extraction -->
+  <rect x="1040" y="60" width="120" height="40" class="process-box" rx="5"/>
+  <text x="1100" y="80" text-anchor="middle" class="process-text">Enhanced</text>
+  <text x="1100" y="90" text-anchor="middle" class="process-text">Transcript Extractor</text>
+  
+  <!-- Extraction Methods -->
+  <rect x="50" y="300" width="100" height="30" class="process-box" rx="5"/>
+  <text x="100" y="315" text-anchor="middle" class="process-text">Method 1:</text>
+  <text x="100" y="325" text-anchor="middle" class="small-label">YouTube API</text>
+  
+  <rect x="170" y="300" width="100" height="30" class="process-box" rx="5"/>
+  <text x="220" y="315" text-anchor="middle" class="process-text">Method 2:</text>
+  <text x="220" y="325" text-anchor="middle" class="small-label">Captions Check</text>
+  
+  <rect x="290" y="300" width="100" height="30" class="process-box" rx="5"/>
+  <text x="340" y="315" text-anchor="middle" class="process-text">Method 3:</text>
+  <text x="340" y="325" text-anchor="middle" class="small-label">Metadata</text>
+  
+  <rect x="410" y="300" width="100" height="30" class="process-box" rx="5"/>
+  <text x="460" y="315" text-anchor="middle" class="process-text">Method 4:</text>
+  <text x="460" y="325" text-anchor="middle" class="small-label">AI Enhanced</text>
+  
+  <!-- Database Storage -->
+  <rect x="540" y="300" width="120" height="40" class="database-box" rx="5"/>
+  <text x="600" y="320" text-anchor="middle" class="database-text">youtube_transcript</text>
+  <text x="600" y="330" text-anchor="middle" class="database-text">_master Table</text>
+  
+  <!-- Article Preview Generation -->
+  <rect x="680" y="300" width="120" height="40" class="process-box" rx="5"/>
+  <text x="740" y="320" text-anchor="middle" class="process-text">Article Preview</text>
+  <text x="740" y="330" text-anchor="middle" class="process-text">Generation</text>
+  
+  <rect x="820" y="300" width="120" height="40" class="process-box" rx="5"/>
+  <text x="880" y="320" text-anchor="middle" class="process-text">AI Content</text>
+  <text x="880" y="330" text-anchor="middle" class="process-text">Generator</text>
+  
+  <rect x="960" y="300" width="120" height="40" class="database-box" rx="5"/>
+  <text x="1020" y="320" text-anchor="middle" class="database-text">article_previews</text>
+  <text x="1020" y="330" text-anchor="middle" class="database-text">Table</text>
+  
+  <!-- Historical Processing -->
+  <rect x="50" y="400" width="120" height="40" class="user-box" rx="5"/>
+  <text x="110" y="420" text-anchor="middle" class="user-text">User Clicks</text>
+  <text x="110" y="430" text-anchor="middle" class="user-text">"Start Processing"</text>
+  
+  <rect x="190" y="400" width="120" height="40" class="process-box" rx="5"/>
+  <text x="250" y="420" text-anchor="middle" class="process-text">Historical</text>
+  <text x="250" y="430" text-anchor="middle" class="process-text">Processing</text>
+  
+  <!-- Transcript Center -->
+  <rect x="330" y="400" width="120" height="40" class="process-box" rx="5"/>
+  <text x="390" y="420" text-anchor="middle" class="process-text">Transcript Center</text>
+  <text x="390" y="430" text-anchor="middle" class="process-text">Admin Interface</text>
+  
+  <!-- Fix Process -->
+  <rect x="470" y="400" width="120" height="40" class="user-box" rx="5"/>
+  <text x="530" y="420" text-anchor="middle" class="user-text">Fix Transcripts</text>
+  <text x="530" y="430" text-anchor="middle" class="user-text">Button</text>
+  
+  <rect x="610" y="400" width="120" height="40" class="process-box" rx="5"/>
+  <text x="670" y="420" text-anchor="middle" class="process-text">fix-transcript-</text>
+  <text x="670" y="430" text-anchor="middle" class="process-text">extraction</text>
+  
+  <!-- Error Handling -->
+  <rect x="750" y="400" width="120" height="40" class="error-box" rx="5"/>
+  <text x="810" y="420" text-anchor="middle" class="error-text">Error Handling</text>
+  <text x="810" y="430" text-anchor="middle" class="error-text">&amp; Fallbacks</text>
+  
+  <!-- Analytics -->
+  <rect x="890" y="400" width="120" height="40" class="process-box" rx="5"/>
+  <text x="950" y="420" text-anchor="middle" class="process-text">Analytics</text>
+  <text x="950" y="430" text-anchor="middle" class="process-text">Dashboard</text>
+  
+  <!-- Arrows -->
+  <!-- YouTube to Cron -->
+  <line x1="170" y1="80" x2="250" y2="80" class="arrow"/>
+  <text x="210" y="75" class="arrow-label">triggers</text>
+  
+  <!-- Cron to Check -->
+  <line x1="290" y1="80" x2="320" y2="80" class="arrow"/>
+  
+  <!-- Check to Decision -->
+  <line x1="440" y1="80" x2="470" y2="80" class="arrow"/>
+  
+  <!-- Decision to Monitor -->
+  <line x1="510" y1="80" x2="540" y2="80" class="arrow"/>
+  <text x="525" y="75" class="arrow-label">Yes</text>
+  
+  <!-- Manual to Monitor -->
+  <line x1="170" y1="220" x2="540" y2="100" class="arrow"/>
+  <text x="355" y="160" class="arrow-label">manual trigger</text>
+  
+  <!-- Monitor to Fetch -->
+  <line x1="660" y1="80" x2="680" y2="80" class="arrow"/>
+  
+  <!-- Fetch to Info -->
+  <line x1="800" y1="80" x2="820" y2="80" class="arrow"/>
+  
+  <!-- Info to Decision -->
+  <line x1="940" y1="80" x2="970" y2="80" class="arrow"/>
+  
+  <!-- Decision to Extractor -->
+  <line x1="1010" y1="80" x2="1040" y2="80" class="arrow"/>
+  <text x="1025" y="75" class="arrow-label">Qualifies</text>
+  
+  <!-- Extractor to Methods -->
+  <line x1="1100" y1="100" x2="100" y2="300" class="arrow"/>
+  <text x="600" y="200" class="arrow-label">extraction methods</text>
+  
+  <!-- Methods to Database -->
+  <line x1="460" y1="315" x2="540" y2="315" class="arrow"/>
+  
+  <!-- Database to Article -->
+  <line x1="660" y1="320" x2="680" y2="320" class="arrow"/>
+  
+  <!-- Article to AI -->
+  <line x1="800" y1="320" x2="820" y2="320" class="arrow"/>
+  
+  <!-- AI to Preview DB -->
+  <line x1="940" y1="320" x2="960" y2="320" class="arrow"/>
+  
+  <!-- Historical to Center -->
+  <line x1="310" y1="420" x2="330" y2="420" class="arrow"/>
+  
+  <!-- Fix to Function -->
+  <line x1="590" y1="420" x2="610" y2="420" class="arrow"/>
+  
+  <!-- Function to Error -->
+  <line x1="730" y1="420" x2="750" y2="420" class="arrow"/>
+  
+  <!-- Center to Analytics -->
+  <line x1="450" y1="420" x2="890" y2="420" class="arrow"/>
+  <text x="670" y="415" class="arrow-label">monitoring</text>
+  
+  <!-- Loop back -->
+  <line x1="810" y1="440" x2="1100" y2="100" class="arrow" stroke-dasharray="5,5"/>
+  <text x="955" y="280" class="arrow-label">retry/fallback</text>
+  
+  <!-- Legend -->
+  <rect x="50" y="500" width="20" height="20" class="youtube-box"/>
+  <text x="80" y="515" class="label">YouTube/External</text>
+  
+  <rect x="50" y="530" width="20" height="20" class="process-box"/>
+  <text x="80" y="545" class="label">Process/Function</text>
+  
+  <rect x="50" y="560" width="20" height="20" class="database-box"/>
+  <text x="80" y="575" class="label">Database Table</text>
+  
+  <polygon points="50,580 60,570 70,580 60,590" class="decision-box"/>
+  <text x="80" y="585" class="label">Decision Point</text>
+  
+  <rect x="50" y="590" width="20" height="20" class="user-box"/>
+  <text x="80" y="605" class="label">User Action</text>
+  
+  <rect x="50" y="620" width="20" height="20" class="error-box"/>
+  <text x="80" y="635" class="label">Error Handling</text>
+  
+  <!-- Confidence Scores -->
+  <text x="50" y="670" class="subtitle">Extraction Method Confidence Scores:</text>
+  <text x="50" y="690" class="small-label">Method 1 (YouTube API): 0.7 - Method 2 (Captions): 0.8</text>
+  <text x="50" y="705" class="small-label">Method 3 (Metadata): 0.6 - Method 4 (AI Enhanced): 0.5</text>
+  
+  <!-- Key Features -->
+  <text x="50" y="730" class="subtitle">Key Features:</text>
+  <text x="50" y="750" class="small-label">• Automatic monitoring every few minutes</text>
+  <text x="50" y="765" class="small-label">• Filters for 8+ minute videos, excludes shorts</text>
+  <text x="50" y="780" class="small-label">• Multiple extraction methods with fallbacks</text>
+  <text x="50" y="795" class="small-label">• Permanent transcript storage with confidence scores</text>
+</svg>

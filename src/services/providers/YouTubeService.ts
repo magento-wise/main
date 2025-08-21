@@ -1,6 +1,7 @@
 import { UnifiedAPIService } from '../UnifiedAPIService';
 import { RotatingAPIService } from '../RotatingAPIService';
 import { AutomatedKeyRotationService } from '../AutomatedKeyRotationService';
+import { APICallLogger } from '../APICallLogger';
 
 export interface YouTubeVideoDetails {
   id: string;
@@ -42,6 +43,48 @@ export interface YouTubeChannelDetails {
 }
 
 export class YouTubeService {
+  private static logger = APICallLogger.getInstance();
+
+  private static getQuotaCost(endpoint: string): number {
+    // YouTube API v3 quota costs per endpoint
+    const quotaCosts: Record<string, number> = {
+      '/videos': 1,
+      '/channels': 1,
+      '/search': 100,
+      '/playlistItems': 1,
+      '/playlists': 1,
+      '/commentThreads': 1,
+      '/comments': 1,
+    };
+    return quotaCosts[endpoint] || 1;
+  }
+
+  private static async makeTrackedRequest<T>(
+    endpoint: string, 
+    params: Record<string, string>,
+    functionName: string
+  ): Promise<T> {
+    const startTime = Date.now();
+    const quotaCost = this.getQuotaCost(endpoint);
+    
+    try {
+      const result = await this.makeRequest<T>(endpoint, params);
+      const responseTime = Date.now() - startTime;
+      
+      // Log successful call
+      await this.logger.logCall(endpoint, quotaCost, functionName, true);
+      
+      return result;
+    } catch (error: any) {
+      const responseTime = Date.now() - startTime;
+      
+      // Log failed call
+      await this.logger.logCall(endpoint, quotaCost, functionName, false);
+      
+      throw error;
+    }
+  }
+
   private static async makeRequest<T>(endpoint: string, params: Record<string, string>): Promise<T> {
     const result = await UnifiedAPIService.call<T>('youtube', async (apiKey: string, keyId?: string) => {
       const url = new URL(`https://www.googleapis.com/youtube/v3${endpoint}`);
@@ -106,10 +149,10 @@ export class YouTubeService {
   }
 
   static async getVideoDetails(videoId: string): Promise<YouTubeVideoDetails> {
-    const response = await this.makeRequest<{ items: YouTubeVideoDetails[] }>('/videos', {
+    const response = await this.makeTrackedRequest<{ items: YouTubeVideoDetails[] }>('/videos', {
       part: 'snippet,statistics',
       id: videoId,
-    });
+    }, 'getVideoDetails');
 
     if (!response.items || response.items.length === 0) {
       throw new Error(`Video not found: ${videoId}`);
@@ -119,10 +162,10 @@ export class YouTubeService {
   }
 
   static async getChannelDetails(channelId: string): Promise<YouTubeChannelDetails> {
-    const response = await this.makeRequest<{ items: YouTubeChannelDetails[] }>('/channels', {
+    const response = await this.makeTrackedRequest<{ items: YouTubeChannelDetails[] }>('/channels', {
       part: 'snippet,statistics',
       id: channelId,
-    });
+    }, 'getChannelDetails');
 
     if (!response.items || response.items.length === 0) {
       throw new Error(`Channel not found: ${channelId}`);
@@ -132,22 +175,22 @@ export class YouTubeService {
   }
 
   static async searchVideos(query: string, maxResults: number = 10) {
-    return this.makeRequest('/search', {
+    return this.makeTrackedRequest('/search', {
       part: 'snippet',
       q: query,
       type: 'video',
       maxResults: maxResults.toString(),
-    });
+    }, 'searchVideos');
   }
 
   static async getChannelVideos(channelId: string, maxResults: number = 50) {
-    return this.makeRequest('/search', {
+    return this.makeTrackedRequest('/search', {
       part: 'snippet',
       channelId: channelId,
       type: 'video',
       order: 'date',
       maxResults: maxResults.toString(),
-    });
+    }, 'getChannelVideos');
   }
 
   static async testConnection(): Promise<{ valid: boolean; message: string }> {

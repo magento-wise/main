@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import OnboardingProvider from "./components/onboarding/OnboardingProvider";
+// import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { ProcessingNotificationProvider } from "./components/notifications/ProcessingNotifications";
 import { ProcessingProvider } from "./contexts/ProcessingContext";
@@ -14,13 +14,15 @@ import AppSidebar from "./components/AppSidebar";
 import { SystemHealthAlert } from "./components/alerts/SystemHealthAlert";
 import { useSystemHealth } from "./hooks/useSystemHealth";
 import GlobalScripts from "./components/GlobalScripts";
+import DeveloperModeToggle from "./components/dev-tools/DeveloperModeToggle";
 
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import AuthorityDashboard from "./pages/AuthorityDashboard";
 import OnBoarding from "./pages/OnBoarding";
-import Users from "./pages/Users";
+import Users from "./pages/admin/Users";
+import { EnhancedContentDashboard as EnhancedDashboard } from "./components/dashboard/enhanced/EnhancedContentDashboard";
 // Publishing queue functionality moved to dashboard
 import AutomationPage from "./pages/AutomationPage";
 
@@ -52,6 +54,7 @@ import SystemBackup from "./pages/developer/SystemBackup";
 import UniversalAPIKeyManager from "./pages/owner/UniversalAPIKeyManager";
 
 import ArticlePipeline from "./pages/ArticlePipeline";
+import Pipe from "./pages/Pipe";
 
 import SocialMedia from "./pages/SocialMedia";
 import DevTools from "./pages/DevTools";
@@ -72,12 +75,34 @@ import ChannelRecommendationsNew from "./pages/ChannelRecommendationsNew";
 
 import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
+import ApprovalSystemMonitor from "./pages/ApprovalSystemMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
+import ArticlePipelineDebug from "./pages/ArticlePipelineDebug";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
+import DatabaseDashboard from "./pages/DatabaseDashboard";
+import { CronNDashboard } from "./components/cron-n-dashboard";
 import YouTubeDiagnostics from "./pages/YouTubeDiagnostics";
 import YouTubeRotationFixTest from "./pages/YouTubeRotationFixTest";
 import ArticleCountInvestigation from "./pages/ArticleCountInvestigation";
 import UserArticlesOverview from "./pages/UserArticlesOverview";
+import FixAccess from "./pages/FixAccess";
+import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
+import { OwnerAccessTest } from "./components/debug/OwnerAccessTest";
+import DeveloperTools from "./pages/DeveloperTools";
+import User from "./pages/User";
+import YouTubeSettings from "./pages/admin/YouTubeSettings";
+import YouTubeApiKeys from "./pages/admin/YouTubeApiKeys";
+import YouTubeDurationSettingsPage from "./pages/admin/YouTubeDurationSettings";
+import YouTubeQuotaManagerPage from "./pages/admin/YouTubeQuotaManager";
+import YouTubeSystemStats from "./pages/admin/YouTubeSystemStats";
+import TranscriptLabPage from "./pages/TranscriptLab";
+import EmergencyDashboard from "./pages/EmergencyDashboard";
+import TranscriptCenter from "./pages/TranscriptCenter";
+
+
+import Articles from "./pages/Articles";
+import UsageWidgetDemo from "./pages/UsageWidgetDemo";
+import ARDashboard from "./pages/ARDashboard";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -129,6 +154,7 @@ const AppContent = () => {
               <Route path="/" element={<AuthorityDashboard />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<AuthorityDashboard />} />
+              <Route path="/enhanced-dashboard" element={<EnhancedDashboard />} />
               
               <Route path="/onboarding" element={<OnBoarding />} />
               
@@ -138,10 +164,11 @@ const AppContent = () => {
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/banner-settings" element={<BannerSettings />} />
               <Route path="/channels" element={<Channels />} />
-          <Route path="/billing" element={<Billing />} />
-          <Route path="/billing-plans" element={<BillingPlans />} />
+              <Route path="/articles" element={<Articles />} />
+              <Route path="/billing" element={<Billing />} />
           <Route path="/youtube-scan-control" element={<YouTubeScanControl />} />
-          <Route path="/settings" element={<Settings />} />
+                        <Route path="/settings" element={<Settings />} />
+              <Route path="/user" element={<User />} />
               <Route path="/integrations" element={<Integrations />} />
               <Route path="/integrations/ai-tools" element={<AIToolAPIs />} />
               <Route path="/support" element={<Support />} />
@@ -156,6 +183,11 @@ const AppContent = () => {
               <Route path="/admin/users/:userId/workflow" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <UserWorkflowMonitor />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/approval-system-monitor" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <ApprovalSystemMonitor />
                 </SecurityGuard>
               } />
                <Route path="/dashboard/owner/billing-plans" element={
@@ -188,6 +220,7 @@ const AppContent = () => {
                   <ArticlePipeline />
                 </SecurityGuard>
               } />
+              <Route path="/pipe" element={<Pipe />} />
               <Route path="/admin/tokens-usage" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <TokensUsage />
@@ -199,6 +232,7 @@ const AppContent = () => {
                 </SecurityGuard>
               } />
               <Route path="/backup" element={<Backup />} />
+              <Route path="/ar-dashboard" element={<ARDashboard />} />
               <Route path="/developer/backup" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <SystemBackup />
@@ -207,15 +241,72 @@ const AppContent = () => {
               <Route path="/strategy-backup" element={<StrategyBackup />} />
               
               <Route path="/social-media" element={<SocialMedia />} />
-              <Route path="/dev-tools" element={<DevTools />} />
-              <Route path="/dev-debug-dashboard" element={<DevDebugDashboard />} />
-              <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
-              <Route path="/dev-tools/youtube-diagnostics" element={<YouTubeDiagnostics />} />
-              <Route path="/dev-tools/youtube-rotation-fix-test" element={<YouTubeRotationFixTest />} />
-              <Route path="/dev-tools/article-count-investigation" element={<ArticleCountInvestigation />} />
-              <Route path="/dev-tools/user-articles-overview" element={<UserArticlesOverview />} />
-              <Route path="/dev-tools/website-analysis" element={<WebsiteAnalysis />} />
-              <Route path="/dev-tools/analysis-progress-flow" element={<WebsiteAnalysisProgressFlow />} />
+              <Route path="/dev-tools" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <DevTools />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/*" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <DeveloperTools />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-debug-dashboard" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <DevDebugDashboard />
+                </SecurityGuard>
+              } />
+              <Route path="/article-pipeline-debug" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <ArticlePipelineDebug />
+                </SecurityGuard>
+              } />
+              <Route path="/test-owner-access" element={<OwnerAccessTest />} />
+              <Route path="/dev-tools/onboarding" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <OnBoarding />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/youtube-diagnostics" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <YouTubeDiagnostics />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/youtube-rotation-fix-test" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <YouTubeRotationFixTest />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/article-count-investigation" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <ArticleCountInvestigation />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/user-articles-overview" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <UserArticlesOverview />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/website-analysis" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <WebsiteAnalysis />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/analysis-progress-flow" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <WebsiteAnalysisProgressFlow />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/cron-dashboard" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <CronNDashboard />
+                </SecurityGuard>
+              } />
+              <Route path="/dev-tools/database" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <DatabaseDashboard />
+                </SecurityGuard>
+              } />
               <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />
               <Route path="/prompt-center" element={<PromptCenter />} />
               <Route path="/prompt-hierarchy" element={<PromptHierarchy />} />
@@ -236,10 +327,43 @@ const AppContent = () => {
                <Route path="/new-subscription" element={<NewSubscription />} />
                <Route path="/publishing-plan" element={<PublishingPlan />} />
                <Route path="/user-panel-demo" element={<UserPanelDemo />} />
+               <Route path="/usage-widget-demo" element={<UsageWidgetDemo />} />
                
                <Route path="/abuse-protection" element={<AbuseProtection />} />
-               <Route path="/docs/database" element={<DatabaseDocumentation />} />
-               <Route path="*" element={<NotFound />} />
+              <Route path="/docs/database" element={<DatabaseDocumentation />} />
+              
+              {/* YouTube Admin Routes */}
+              <Route path="/admin/youtube-settings" element={
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
+                  <YouTubeSettings />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/youtube-api-keys" element={
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
+                  <YouTubeApiKeys />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/youtube-duration-settings" element={
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
+                  <YouTubeDurationSettingsPage />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/youtube-quota-manager" element={
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
+                  <YouTubeQuotaManagerPage />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/youtube-system-stats" element={
+                <SecurityGuard requireCustomer={true} redirectTo="/dashboard">
+                  <YouTubeSystemStats />
+                </SecurityGuard>
+              } />
+              <Route path="/transcript-lab" element={<TranscriptLabPage />} />
+              <Route path="/transcript-center" element={<TranscriptCenter />} />
+              <Route path="/emergency-dashboard" element={<EmergencyDashboard />} />
+              <Route path="/fix-access" element={<FixAccess />} />
+              <Route path="/manual-article-generator" element={<ManualArticleGenerator />} />
+              <Route path="*" element={<NotFound />} />
              </Routes>
           </div>
         </SidebarInset>
@@ -258,9 +382,8 @@ const App = () => (
             <Sonner />
             <DebugInfo />
             <BrowserRouter>
-              <OnboardingProvider>
-                <AppContent />
-              </OnboardingProvider>
+              <AppContent />
+              <DeveloperModeToggle />
             </BrowserRouter>
             {/* Global Scripts - Body End */}
             <GlobalScripts position="body_end" />

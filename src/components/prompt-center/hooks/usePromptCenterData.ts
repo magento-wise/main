@@ -49,14 +49,14 @@ export const usePromptCenterData = () => {
         const { data: allYoutubeChannels } = await supabase
           .from('youtube_channels')
           .select('*')
-          .in('customer_id', customerIds);
+          .in('user_id', customerIds);
 
         for (const customer of customers) {
           // Find corresponding profile
           const profile = profiles?.find(p => p.id === customer.user_id);
           
           // Get YouTube channels for this customer
-          const youtubeChannels = allYoutubeChannels?.filter(channel => channel.customer_id === customer.id) || [];
+          const youtubeChannels = allYoutubeChannels?.filter(channel => channel.user_id === customer.id) || [];
 
           combinedUsers.push({
             id: customer.user_id,
@@ -79,7 +79,7 @@ export const usePromptCenterData = () => {
             hasCustomerData: true,
             hasProfileData: !!profile,
             // Include customer ID for reference
-            customer_id: customer.id
+            user_id: customer.id
           });
         }
       }
@@ -111,7 +111,7 @@ export const usePromptCenterData = () => {
               // Indicate the source of data
               hasCustomerData: false,
               hasProfileData: true,
-              customer_id: null
+              user_id: null
             });
           }
         }

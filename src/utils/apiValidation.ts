@@ -1,3 +1,6 @@
+/**
+ * API Key Validation Utilities
+ */
 
 export const validateOpenAIApiKey = async (apiKey: string): Promise<boolean> => {
   try {

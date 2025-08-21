@@ -17,19 +17,19 @@ BEGIN
     NEW.workflow_stage := 'awaiting_banner_approval';
     
     -- Get the user_id for this customer
-    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.customer_id;
+    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.user_id;
     
     -- Create a notification for banner generation (removed automatic HTTP call)
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'banner_generation',
       'Ready for Banner Generation',
       'Your approved article "' || NEW.title || '" is ready for banner generation.',

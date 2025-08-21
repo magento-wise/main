@@ -121,7 +121,7 @@ ON CONFLICT (prompt_type, prompt_name) DO UPDATE SET
 -- Insert banner_prompt_template if it doesn't exist
 INSERT INTO public.banner_generation_prompts (
   user_id,
-  customer_id,
+  user_id,
   prompt_name,
   base_prompt_template,
   custom_instructions,
@@ -162,7 +162,7 @@ CROSS JOIN public.customers c
 WHERE NOT EXISTS (
   SELECT 1 FROM public.banner_generation_prompts bgp 
   WHERE bgp.user_id = oc.owner_user_id 
-  AND bgp.customer_id = c.id
+  AND bgp.user_id = c.id
   AND bgp.is_active = true
 )
 LIMIT 1;

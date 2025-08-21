@@ -8,7 +8,7 @@ CREATE TYPE job_priority AS ENUM ('low', 'normal', 'high', 'critical');
 CREATE TABLE public.scheduled_jobs (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL,
-  customer_id UUID,
+  user_id UUID,
   job_type TEXT NOT NULL, -- 'youtube_monitor', 'process_content', 'publish_article', etc.
   job_data JSONB NOT NULL DEFAULT '{}',
   status job_status NOT NULL DEFAULT 'pending',
@@ -27,7 +27,7 @@ CREATE TABLE public.scheduled_jobs (
 CREATE TABLE public.recurring_jobs (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL,
-  customer_id UUID,
+  user_id UUID,
   job_type TEXT NOT NULL,
   job_data JSONB NOT NULL DEFAULT '{}',
   cron_schedule TEXT NOT NULL, -- '0 */2 * * *' for every 2 hours
@@ -44,7 +44,7 @@ CREATE TABLE public.job_history (
   job_id UUID, -- References scheduled_jobs or recurring_jobs
   job_type TEXT NOT NULL,
   user_id UUID NOT NULL,
-  customer_id UUID,
+  user_id UUID,
   status job_status NOT NULL,
   started_at TIMESTAMP WITH TIME ZONE NOT NULL,
   completed_at TIMESTAMP WITH TIME ZONE,
@@ -58,7 +58,7 @@ CREATE TABLE public.job_history (
 CREATE TABLE public.agent_hooks (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL,
-  customer_id UUID,
+  user_id UUID,
   hook_name TEXT NOT NULL, -- 'monitor_youtube', 'process_queue', 'publish_articles'
   display_name TEXT NOT NULL,
   description TEXT,

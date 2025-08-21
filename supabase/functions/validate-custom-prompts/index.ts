@@ -62,7 +62,7 @@ serve(async (req) => {
         .from('banner_generation_prompts')
         .select('base_prompt_template, prompt_name, updated_at')
         .eq('user_id', userId)
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .eq('is_active', true)
         .maybeSingle()
 
@@ -129,7 +129,7 @@ serve(async (req) => {
         ...validationResults,
         summary,
         user_id: userId,
-        customer_id: customerId,
+        user_id: customerId,
         timestamp: new Date().toISOString()
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

@@ -23,6 +23,7 @@ const AddClientForm = ({ onClose, onSuccess }: AddClientFormProps) => {
     wordpress_api_key: '',
     wordpress_username: '',
     plan_tier: 'Starter',
+    scan_frequency: 'Every 6 hours',
     tone: 'professional',
     content_length: 'medium',
     language_level: 'intermediate',
@@ -56,10 +57,19 @@ const AddClientForm = ({ onClose, onSuccess }: AddClientFormProps) => {
         'Scale': 60
       };
 
+      // Set scan frequency based on plan
+      const scanFrequencies = {
+        'Starter': 'Daily',
+        'Basic': 'Daily',
+        'Pro': 'Every 6 hours',
+        'Scale': 'Real-time'
+      };
+
       // Create strategy settings object with all the client-specific data
       const strategySettings = {
         plan_tier: formData.plan_tier,
         monthly_article_limit: planLimits[formData.plan_tier as keyof typeof planLimits],
+        scan_frequency: scanFrequencies[formData.plan_tier as keyof typeof scanFrequencies],
         tone: formData.tone,
         language_level: formData.language_level,
         content_length: formData.content_length,
@@ -196,19 +206,38 @@ const AddClientForm = ({ onClose, onSuccess }: AddClientFormProps) => {
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-white">Subscription Plan</h3>
               
-              <div>
-                <Label htmlFor="plan_tier" className="text-white">Plan Tier</Label>
-                <Select onValueChange={(value) => handleInputChange('plan_tier', value)} defaultValue="Starter">
-                  <SelectTrigger className="bg-white/10 border-white/20 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Starter">Starter - $49/mo (4 articles)</SelectItem>
-                    <SelectItem value="Basic">Basic - $59/mo (10 articles)</SelectItem>
-                    <SelectItem value="Pro">Pro - $69/mo (30 articles)</SelectItem>
-                    <SelectItem value="Scale">Scale - $99/mo (60 articles)</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="plan_tier" className="text-white">Plan Tier</Label>
+                  <Select onValueChange={(value) => handleInputChange('plan_tier', value)} defaultValue="Starter">
+                    <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Starter">Starter - $49/mo (4 articles, Daily scan)</SelectItem>
+                      <SelectItem value="Basic">Basic - $59/mo (10 articles, Daily scan)</SelectItem>
+                      <SelectItem value="Pro">Pro - $69/mo (30 articles, Every 6 hours)</SelectItem>
+                      <SelectItem value="Scale">Scale - $99/mo (60 articles, Real-time scan)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label htmlFor="scan_frequency" className="text-white">Scan Frequency</Label>
+                  <Select onValueChange={(value) => handleInputChange('scan_frequency', value)} defaultValue="Every 6 hours">
+                    <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Real-time">Real-time</SelectItem>
+                      <SelectItem value="Every 30 minutes">Every 30 minutes</SelectItem>
+                      <SelectItem value="Every hour">Every hour</SelectItem>
+                      <SelectItem value="Every 6 hours">Every 6 hours</SelectItem>
+                      <SelectItem value="Every 12 hours">Every 12 hours</SelectItem>
+                      <SelectItem value="Daily">Daily</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
 

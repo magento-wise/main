@@ -2,7 +2,7 @@
 -- Create article_previews table to store strategic summaries before full article generation
 CREATE TABLE public.article_previews (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
-  customer_id UUID NOT NULL,
+  user_id UUID NOT NULL,
   video_id TEXT NOT NULL,
   channel_name TEXT,
   video_title TEXT,
@@ -26,28 +26,28 @@ ALTER TABLE public.article_previews ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can view their own article previews" 
   ON public.article_previews 
   FOR SELECT 
-  USING (customer_id IN (
+  USING (user_id IN (
     SELECT id FROM customers WHERE user_id = auth.uid()
   ));
 
 CREATE POLICY "Users can create their own article previews" 
   ON public.article_previews 
   FOR INSERT 
-  WITH CHECK (customer_id IN (
+  WITH CHECK (user_id IN (
     SELECT id FROM customers WHERE user_id = auth.uid()
   ));
 
 CREATE POLICY "Users can update their own article previews" 
   ON public.article_previews 
   FOR UPDATE 
-  USING (customer_id IN (
+  USING (user_id IN (
     SELECT id FROM customers WHERE user_id = auth.uid()
   ));
 
 CREATE POLICY "Users can delete their own article previews" 
   ON public.article_previews 
   FOR DELETE 
-  USING (customer_id IN (
+  USING (user_id IN (
     SELECT id FROM customers WHERE user_id = auth.uid()
   ));
 

@@ -201,7 +201,7 @@ const SmartYouTubeRecommendations = () => {
     { 
       id: 0, 
       icon: Globe, 
-      userMessage: `✅ Valid website detected: ${websiteUrl.replace('https://', '').replace('http://', '')}`,
+              userMessage: `Valid website detected: ${websiteUrl.replace('https://', '').replace('http://', '')}`,
       techMessage: 'Validating URL structure and accessibility',
       duration: 5000,
       progress: 15
@@ -225,7 +225,7 @@ const SmartYouTubeRecommendations = () => {
     { 
       id: 3, 
       icon: Youtube, 
-      userMessage: '🔍 Searching 500,000+ YouTube channels...',
+              userMessage: 'Searching 500,000+ YouTube channels...',
       techMessage: 'Querying channel database and running relevance algorithms',
       duration: 25000,
       progress: 95
@@ -233,7 +233,7 @@ const SmartYouTubeRecommendations = () => {
     { 
       id: 4, 
       icon: CheckCircle, 
-      userMessage: '🎉 Analysis complete! Found perfect matches',
+              userMessage: 'Analysis complete! Found perfect matches',
       techMessage: 'Ranking results by relevance and preparing recommendations',
       duration: 5000,
       progress: 100
@@ -284,7 +284,7 @@ const SmartYouTubeRecommendations = () => {
       
       if (i === 3) {
         setTimeout(() => {
-          setCurrentStepMessage('🎯 Found 47 potential channels, ranking by relevance...');
+          setCurrentStepMessage('Found 47 potential channels, ranking by relevance...');
         }, 10000);
       }
     }
@@ -1066,7 +1066,7 @@ const SmartYouTubeRecommendations = () => {
                             const { error } = await supabase
                               .from('youtube_channels')
                               .insert({
-                                customer_id: customer.id,
+                                user_id: customer.user_id,
                                 channel_name: channel.name,
                                 channel_id: channel.channelId || '',
                                 channel_url: channel.channel_url || `https://www.youtube.com/channel/${channel.channelId}`,
@@ -1187,7 +1187,7 @@ const SmartYouTubeRecommendations = () => {
 
                           // Insert all selected channels
                           const channelsToInsert = selectedChannelsList.map(channel => ({
-                            customer_id: customer.id,
+                            user_id: customer.user_id,
                             channel_name: channel.name,
                             channel_id: channel.channelId || '',
                             channel_url: channel.channel_url || `https://www.youtube.com/channel/${channel.channelId}`,

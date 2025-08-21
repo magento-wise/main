@@ -4,7 +4,6 @@ import { supabase } from '@/integrations/supabase/client';
 export interface ArticlePreview {
   id?: string;
   user_id: string;
-  customer_id: string;
   video_id: string;
   video_uuid?: string;
   video_duration?: string;
@@ -64,26 +63,59 @@ export class ArticlePreviewService {
     status: 'approved' | 'rejected',
     feedback?: string
   ): Promise<void> {
-    console.log('🔄 [ArticlePreviewService] Updating preview status:', { previewId, status, feedback });
+    console.log('Updating preview status:', { previewId, status, feedback });
     
-    if (status === 'approved') {
-      // Use the unified approval service for all approvals
-      const { UnifiedApprovalService } = await import('./UnifiedApprovalService');
-      
-      const result = await UnifiedApprovalService.approvePreview(previewId, {
-        feedback,
-        source: 'ArticlePreviewService'
-      });
+    // First check if the preview still exists
+    const { data: existingPreview, error: checkError } = await supabase
+      .from('article_previews')
+      .select('id, status')
+      .eq('id', previewId)
+      .single();
 
-      if (!result.success) {
-        throw new Error(result.message || 'Approval failed');
-      }
-      
-      console.log('✅ [ArticlePreviewService] Preview approved via unified service:', result.message);
+    if (checkError || !existingPreview) {
+      console.warn('Preview not found or already processed:', previewId);
+      // Return silently instead of throwing error for better UX
       return;
     }
 
-    // For rejected status, use direct update (no race condition risk)
+    // If preview is already in the target status, no need to update
+    if (existingPreview.status === status) {
+      console.log('Preview already in target status:', status);
+      return;
+    }
+    
+    if (status === 'approved') {
+      // Use unified approval service
+      try {
+        const { ApprovalService } = await import('@/services/ApprovalService');
+        
+        // Get current user
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          throw new Error('User not authenticated');
+        }
+        
+        // Approve preview using user_id only
+        const result = await ApprovalService.approvePreview({
+          previewId,
+          userId: user.id,
+          autoGenerate: true
+        });
+        
+        if (!result.success) {
+          throw new Error(result.message);
+        }
+        
+        console.log('✅ Preview approved using unified service:', result.message);
+        return;
+        
+      } catch (error: any) {
+        console.error('❌ Unified approval failed:', error.message);
+        throw error;
+      }
+    }
+
+    // For rejected status, use direct update
     const updateData: any = { 
       status,
       updated_at: new Date().toISOString(),
@@ -96,11 +128,11 @@ export class ArticlePreviewService {
       .eq('id', previewId);
 
     if (error) {
-      console.error('❌ [ArticlePreviewService] Error updating preview status:', error);
+      console.error('Error updating preview status:', error);
       throw error;
     }
 
-    console.log('✅ [ArticlePreviewService] Preview status updated successfully');
+    console.log('Preview status updated successfully');
   }
 
   static async createPreview(previewData: Omit<ArticlePreview, 'id' | 'created_at' | 'updated_at'>): Promise<ArticlePreview> {
@@ -116,7 +148,6 @@ export class ArticlePreviewService {
         strategic_fit: previewData.strategic_fit,
         status: previewData.status,
         user_id: previewData.user_id,
-        customer_id: previewData.customer_id,
         video_uuid: previewData.video_uuid || null,
         video_duration: previewData.video_duration || null,
         client_feedback: previewData.client_feedback || null,

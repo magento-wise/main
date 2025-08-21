@@ -4,7 +4,7 @@ DELETE FROM processing_events
 WHERE article_id IN (
   SELECT id FROM articles 
   WHERE title = 'Generated Article' 
-  AND customer_id = '93785ad9-e914-42ec-953e-e355fd4f2bf2'
+  AND user_id = '93785ad9-e914-42ec-953e-e355fd4f2bf2'
   AND video_id IS NOT NULL
 );
 
@@ -22,7 +22,7 @@ WITH duplicate_articles AS (
          ROW_NUMBER() OVER (PARTITION BY video_id ORDER BY created_at ASC) as rn
   FROM articles 
   WHERE title = 'Generated Article' 
-  AND customer_id = '93785ad9-e914-42ec-953e-e355fd4f2bf2'
+  AND user_id = '93785ad9-e914-42ec-953e-e355fd4f2bf2'
   AND video_id IS NOT NULL
 )
 DELETE FROM articles 

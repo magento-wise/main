@@ -96,25 +96,14 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
       console.log('Authenticated user:', user.email);
 
-      // Get the customer record first to get the customer_id
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError || !customer) {
-        throw new Error(`Customer not found: ${customerError?.message || 'No customer record'}`);
-      }
-
-      console.log('Customer ID:', customer.id);
-
-      // Get user's YouTube channels using customer_id (matching the working Channels page)
-      const { data: channels, error: channelsError } = await supabase
+      // Get user's YouTube channels directly using user_id
+      const channelsResult = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id) // Use customer.id like the ChannelManager does
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
+      
+      const { data: channels, error: channelsError } = channelsResult;
 
       if (channelsError) {
         throw new Error(`Error fetching channels: ${channelsError.message}`);
@@ -427,16 +416,16 @@ Make the content valuable, engaging, and actionable for readers.`;
         // Create the full article in the articles table
         const { data: articleData, error: articleError } = await supabase
           .from('articles')
-          .insert({
-            customer_id: customer.id,
-            title: title,
-            excerpt: excerpt,
-            content: articleContent,
-            status: 'pending',
-            // channel_name not supported in current schema
-            video_id: preview.video_id,
-            source_channel_id: null // We don't have this info from previews
-          })
+        .insert({
+          user_id: userId,
+          title: title,
+          excerpt: excerpt,
+          content: articleContent,
+          status: 'pending',
+          // channel_name not supported in current schema
+          video_id: preview.video_id,
+          source_channel_id: null // We don't have this info from previews
+        })
           .select()
           .single();
 
@@ -796,7 +785,7 @@ Make the content valuable, engaging, and actionable for readers.`;
                        ))}
                      </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-4">
                       {processingPreviews.map((preview) => (
                         <ArticlePreviewCard
                           key={preview.id}
@@ -872,7 +861,7 @@ Make the content valuable, engaging, and actionable for readers.`;
                        ))}
                      </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-4">
                       {pendingPreviews.map((preview) => (
                         <ArticlePreviewCard
                           key={preview.id}

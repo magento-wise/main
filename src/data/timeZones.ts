@@ -397,6 +397,9 @@ export const timeZones = [
   { value: 'Europe/Zaporozhye', label: 'Europe/Zaporozhye (GMT+2)' },
   { value: 'Europe/Zurich', label: 'Europe/Zurich (GMT+1)' },
 
+  // Israel
+  { value: 'Israel', label: 'Israel (GMT+2)' },
+
   // Indian
   { value: 'Indian/Antananarivo', label: 'Indian/Antananarivo (GMT+3)' },
   { value: 'Indian/Chagos', label: 'Indian/Chagos (GMT+6)' },

@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { FileText, DollarSign, Timer, TrendingUp, CheckCircle, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X, Plus, Download, Palette, Lightbulb } from 'lucide-react';
+import { FileText, DollarSign, Timer, TrendingUp, CheckCircle, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X, Plus, Download, Palette, Lightbulb } from 'lucide-react';
 import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { format } from 'date-fns';
@@ -28,12 +28,23 @@ import CustomInstructionsCard from '@/components/content-dashboard/CustomInstruc
 import CustomInstructionsIndicator from '@/components/content-dashboard/CustomInstructionsIndicator';
 import { PublishingModal } from '@/components/publishing/PublishingModal';
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
-import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
 import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 import PublishingQueueTab from '@/components/dashboard/PublishingQueueTab';
 import { BannerGenerationDebug } from '@/components/debug/BannerGenerationDebug';
 import { YouTubeKeyAccessDebugger } from '@/components/debug/YouTubeKeyAccessDebugger';
+import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
+import { ArticlePipelineDiagnostic } from '@/components/debug/ArticlePipelineDiagnostic';
+import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix';
+import CustomerArticleSummary from '@/components/debug/CustomerArticleSummary';
+import { PipelineDebug } from '@/components/debug/PipelineDebug';
+import { FixStuckArticles } from '@/components/debug/FixStuckArticles';
+import { BackgroundJobIndicator } from '@/components/debug/BackgroundJobIndicator';
+import { LiveProcessingIndicator } from '@/components/debug/ProcessingIndicator';
+import { PipelineStageIndicator } from '@/components/debug/PipelineStageIndicator';
+import { ArticleStatusDebugger } from '@/components/debug/ArticleStatusDebugger';
+// ArticlePipelineDebugTable moved to dedicated page
+// YouTubeChannelMonitoringTable moved to ArticlePipelineDebug page
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -156,7 +167,7 @@ const stageColors = {
     mainBg: 'bg-gradient-to-br from-teal-900 via-teal-800 to-cyan-900'
   }
 };
-// Clean 3-Stage Content Production Pipeline  
+// Clean 4-Stage Content Production Pipeline  
 const stages: Stage[] = [{
   id: 'new_suggestions',
   title: 'New Suggestions',
@@ -165,6 +176,14 @@ const stages: Stage[] = [{
   bgColor: 'bg-yellow-50',
   borderColor: 'border-yellow-400',
   textColor: 'text-yellow-600'
+}, {
+  id: 'processing',
+  title: 'Processing',
+  description: 'Generating full articles from approved suggestions',
+  icon: RefreshCw,
+  bgColor: 'bg-purple-50',
+  borderColor: 'border-purple-400',
+  textColor: 'text-purple-600'
 }, {
   id: 'awaiting_final_approval',
   title: 'Awaiting Final Approval',
@@ -416,11 +435,20 @@ const AuthorityDashboard = () => {
 
   // Helper function to get articles by stage
   const getArticlesByStage = (stage: StageType) => {
-    console.log(`Getting articles for stage: ${stage}`);
-    console.log('Available data:', {
+    console.log(`🔍 Getting articles for stage: ${stage}`);
+    console.log('🔍 Available data:', {
       articlePreviews: articlePreviews?.length || 0,
       articles: articles?.length || 0
     });
+    
+    // Debug: Log all preview statuses
+    if (articlePreviews && articlePreviews.length > 0) {
+      const statusCounts = articlePreviews.reduce((acc, preview) => {
+        acc[preview.status] = (acc[preview.status] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+      console.log('🔍 Preview status counts:', statusCounts);
+    }
 
     // Pipeline stages show stage-specific data only (search functionality removed)
 
@@ -429,7 +457,10 @@ const AuthorityDashboard = () => {
     switch (stage) {
       case 'new_suggestions':
         // New Suggestions - pending article previews
-        stageItems = articlePreviews?.filter(item => item.status === 'pending') || [];
+        const pendingPreviews = articlePreviews?.filter(item => item.status === 'pending') || [];
+        console.log('🔍 New Suggestions - pending previews found:', pendingPreviews.length);
+        console.log('🔍 Pending previews:', pendingPreviews.map(p => ({ id: p.id, title: p.video_title, status: p.status })));
+        stageItems = pendingPreviews;
         break;
       case 'processing':
         // Stage 1: Processing & Generation - includes previews awaiting approval only
@@ -530,7 +561,7 @@ const AuthorityDashboard = () => {
     }
   };
 
-  // Enhanced channel removal with selective article cleanup
+  // Enhanced channel removal with secure deletion
   const handleRemoveChannel = async (channelName: string) => {
     if (!channelName) {
       toast({
@@ -542,51 +573,58 @@ const AuthorityDashboard = () => {
     }
     setRemovingChannel(channelName);
     try {
-      // Step 1: Find the channel by name and customer_id
-      const {
+      // Step 1: Find the channel by name and user_id
+      let {
         data: channels,
         error: findError
-      } = await supabase.from('youtube_channels').select('id, channel_name').eq('channel_name', channelName).eq('customer_id', customerId);
+      } = await supabase.from('youtube_channels').select('id, channel_id, title, channel_url').eq('title', channelName).eq('user_id', customerId);
       if (findError) throw findError;
       if (!channels || channels.length === 0) {
-        throw new Error(`Channel "${channelName}" not found in your account`);
-      }
-      const channelId = channels[0].id;
-
-      // Step 2: Count and remove ONLY "Awaiting Review" articles from this channel
-      const {
-        data: awaitingReviewArticles,
-        error: countError
-      } = await supabase.from('article_previews').select('id').eq('status', 'pending').eq('user_id', user?.id);
-      if (countError) throw countError;
-      const awaitingReviewCount = awaitingReviewArticles?.length || 0;
-
-      // Step 3: Remove only "Awaiting Review" articles from this channel
-      if (awaitingReviewCount > 0) {
+        // Try finding by channel_id if title doesn't match
         const {
-          error: deleteArticlesError
-        } = await supabase.from('article_previews').delete().eq('status', 'pending').eq('user_id', user?.id);
-        if (deleteArticlesError) throw deleteArticlesError;
+          data: channelsById,
+          error: findByIdError
+        } = await supabase.from('youtube_channels').select('id, channel_id, title, channel_url').eq('channel_id', channelName).eq('user_id', customerId);
+        if (findByIdError) throw findByIdError;
+        if (!channelsById || channelsById.length === 0) {
+          throw new Error(`Channel "${channelName}" not found in your account`);
+        }
+        channels = channelsById;
+      }
+      const channel = channels[0];
+
+      // Step 2: Use the simple deletion function
+      const { data: deletionResult, error: deletionError } = await supabase.rpc('simple_delete_channel', {
+        p_channel_id: channel.id,
+        p_user_id: user?.id
+      });
+
+      if (deletionError) throw deletionError;
+
+      if (!deletionResult?.success) {
+        throw new Error(deletionResult?.error || 'Failed to delete channel');
       }
 
-      // Step 4: Remove the channel from monitoring
-      const {
-        error: deleteChannelError
-      } = await supabase.from('youtube_channels').delete().eq('id', channelId);
-      if (deleteChannelError) throw deleteChannelError;
-
-      // Step 5: Show success message with details
+      // Step 3: Show success message
       toast({
         title: "Channel removed successfully",
-        description: `${channelName} removed. ${awaitingReviewCount} pending articles cleared. Approved articles will continue processing.`
+        description: `"${deletionResult.channel_title || channelName}" has been removed from your account.`
       });
 
       // Real-time subscriptions will handle data updates automatically
     } catch (error: any) {
       console.error('Error removing channel:', error);
+      
+      // User-friendly error messages
+      const errorMessage = error.message.includes('access denied') 
+        ? 'You do not have permission to delete this channel'
+        : error.message.includes('not found')
+        ? 'Channel not found or already deleted'
+        : `Failed to remove channel: ${error.message}`;
+      
       toast({
         title: "Error removing channel",
-        description: error.message || "Failed to remove channel. Please try again.",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
@@ -644,13 +682,35 @@ const AuthorityDashboard = () => {
 
       // Handle different approval types based on current stage
       if (activeStage === 'processing') {
-        // Use manual approve function to avoid trigger issues
-        const {
-          error: approvalError
-        } = await supabase.rpc('approve_preview_standalone', {
-          p_preview_id: articleId
+        // Use unified approval service
+        const { ApprovalService } = await import('@/services/ApprovalService');
+        
+        // Get current user
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          throw new Error('User not authenticated');
+        }
+        
+        // Get user_id from article
+        const { data: articleData } = await supabase
+          .from('articles')
+          .select('user_id')
+          .eq('id', articleId)
+          .single();
+        
+        if (!articleData) {
+          throw new Error('Article not found');
+        }
+        
+        const result = await ApprovalService.approvePreview({
+          previewId: articleId,
+          userId: user.id,
+          autoGenerate: true
         });
-        if (approvalError) throw approvalError;
+        
+        if (!result.success) {
+          throw new Error(result.message);
+        }
         console.log('🎯 Article preview approved successfully via RPC function');
         toast({
           title: "Preview Approved! 🎉",
@@ -992,7 +1052,7 @@ const AuthorityDashboard = () => {
       // Get customer's WordPress credentials
       const {
         data: customer
-      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('id', article.customer_id).single();
+      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('user_id', article.user_id).single();
       if (!customer?.wordpress_url) {
         toast({
           title: "WordPress not configured",
@@ -1134,30 +1194,34 @@ const AuthorityDashboard = () => {
       // Step 3: Card Transition (0.5 seconds)
       setAnimationStep('complete');
 
-      // Use manual approve function to avoid trigger issues
-      const {
-        error
-      } = await supabase.rpc('approve_preview_standalone', {
-        p_preview_id: itemId
+      // Use unified approval service
+      const { ApprovalService } = await import('@/services/ApprovalService');
+      
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+      
+      // Get user_id from item
+      const { data: previewData } = await supabase
+        .from('article_previews')
+        .select('user_id')
+        .eq('id', itemId)
+        .single();
+      
+      if (!previewData) {
+        throw new Error('Preview not found');
+      }
+      
+      const result = await ApprovalService.approvePreview({
+        previewId: itemId,
+        userId: user.id,
+        autoGenerate: true
       });
-      if (error) {
-        console.error('Error updating preview status:', error);
-
-        // Handle the case where preview no longer exists (already processed)
-        if (error.message?.includes('Preview not found')) {
-          toast({
-            title: "Preview Already Processed",
-            description: "This article preview has already been approved and moved to the next stage.",
-            variant: "default"
-          });
-
-          // Force refresh the data to sync UI state
-          if (refetch) {
-            refetch();
-          }
-          return; // Exit early, don't throw error
-        }
-        throw new Error(`Failed to approve article: ${error.message}`);
+      
+      if (!result.success) {
+        throw new Error(result.message);
       }
 
       // Immediately trigger a data refetch to ensure UI updates
@@ -1278,9 +1342,10 @@ const AuthorityDashboard = () => {
         </div>
       </div>;
   }
-  return <TooltipProvider>
+  return (
+    <TooltipProvider>
       <div className="min-h-screen transition-all duration-300 p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
-      <div className="max-w-[1440px] mx-auto space-y-6">
+      <div className="w-full space-y-6">
         
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -1290,7 +1355,6 @@ const AuthorityDashboard = () => {
           </div>
           <div className="flex items-center gap-4">
             <SystemHealthIndicator />
-            <HeaderRegenerateBanner onRegenerate={() => window.location.reload()} />
             
             <Button onClick={() => navigate('/channels')} variant="outline" className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20">
               <Zap className="w-5 h-5 mr-2" />
@@ -1310,7 +1374,7 @@ const AuthorityDashboard = () => {
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
           <h2 className="text-xl font-semibold text-white mb-4">Content Pipeline</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
             {stages.map((stage, index) => {
               const Icon = stage.icon;
               const count = getArticleCountByStage(stage.id);
@@ -1337,7 +1401,13 @@ const AuthorityDashboard = () => {
                   </button>
                   
                   {/* Processing Indicator */}
-                  <ProcessingIndicator isProcessing={processingStatus[stage.id]} size="sm" className="absolute top-2 right-2" />
+                  <ProcessingIndicator 
+                    isProcessing={stage.id === 'processing' ? processingStatus.generating_full_article : processingStatus[stage.id as keyof typeof processingStatus]} 
+                    size="sm" 
+                    className="absolute top-2 right-2" 
+                  />
+                  {/* Pipeline Stage Indicator - Only for owner */}
+                  <PipelineStageIndicator stage={stage.id} />
                 </div>;
             })}
           </div>
@@ -1350,9 +1420,6 @@ const AuthorityDashboard = () => {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-white flex items-center gap-2">
               <span>{stages.find(s => s.id === activeStage)?.title}</span>
-              <span className="transition-all duration-300 ease-in-out transform" key={`${activeStage}-${articles?.length}-${articlePreviews?.length}`}>
-                ({getArticleCountByStage(activeStage)})
-              </span>
             </h2>
             <div className="flex gap-2">
               <Button onClick={async () => {
@@ -1371,25 +1438,58 @@ const AuthorityDashboard = () => {
                 // Find items with video_id but missing or broken thumbnails
                 const itemsWithMissingThumbnails = allItems.filter(item => item.video_id && (!item.featured_image_url || item.featured_image_url === null));
 
-                // Force refresh images by updating src attributes to try different YouTube thumbnail qualities
-                setTimeout(() => {
-                  const images = document.querySelectorAll('img[src*="youtube.com"]');
-                  images.forEach((img: any) => {
-                    const videoId = img.src.match(/\/vi\/([^\/]+)\//)?.[1];
-                    if (videoId) {
-                      // Try different YouTube thumbnail qualities: maxresdefault, hqdefault, mqdefault, sddefault
-                      const qualities = ['maxresdefault', 'hqdefault', 'mqdefault', 'sddefault'];
-                      const currentQuality = img.src.match(/\/([^.]+)\.jpg/)?.[1];
-                      const currentIndex = qualities.indexOf(currentQuality);
-                      const nextQuality = qualities[currentIndex + 1] || qualities[0];
-                      img.src = `https://img.youtube.com/vi/${videoId}/${nextQuality}.jpg`;
-                    }
+                // Enhanced thumbnail refresh with better feedback
+                if (itemsWithMissingThumbnails.length > 0) {
+                  toast({
+                    title: "Refreshing Data",
+                    description: `Content dashboard refreshed. Found ${itemsWithMissingThumbnails.length} items with missing thumbnails. Attempting to fix...`,
                   });
-                }, 500);
-                toast({
-                  title: "Refreshing Data",
-                  description: `Content dashboard refreshed. ${itemsWithMissingThumbnails.length > 0 ? `Attempting to fix ${itemsWithMissingThumbnails.length} missing thumbnails...` : 'All thumbnails look good!'}`
-                });
+
+                  // Improved thumbnail refresh logic
+                  setTimeout(() => {
+                    const images = document.querySelectorAll('img[src*="youtube.com"]');
+                    let fixedCount = 0;
+                    
+                    images.forEach((img: any) => {
+                      const videoId = img.src.match(/\/vi\/([^\/]+)\//)?.[1];
+                      if (videoId) {
+                        // Try different YouTube thumbnail qualities: maxresdefault, hqdefault, mqdefault, sddefault
+                        const qualities = ['maxresdefault', 'hqdefault', 'mqdefault', 'sddefault'];
+                        const currentQuality = img.src.match(/\/([^.]+)\.jpg/)?.[1];
+                        const currentIndex = qualities.indexOf(currentQuality);
+                        const nextQuality = qualities[currentIndex + 1] || qualities[0];
+                        
+                        // Test if the new quality works before updating
+                        const newUrl = `https://img.youtube.com/vi/${videoId}/${nextQuality}.jpg`;
+                        const testImg = document.createElement('img');
+                        testImg.onload = () => {
+                          img.src = newUrl;
+                          fixedCount++;
+                        };
+                        testImg.onerror = () => {
+                          // Try next quality if this one fails
+                          const nextIndex = (currentIndex + 2) % qualities.length;
+                          const fallbackUrl = `https://img.youtube.com/vi/${videoId}/${qualities[nextIndex]}.jpg`;
+                          img.src = fallbackUrl;
+                        };
+                        testImg.src = newUrl;
+                      }
+                    });
+
+                    // Show final results after a delay
+                    setTimeout(() => {
+                      toast({
+                        title: "Thumbnail Refresh Complete",
+                        description: `Attempted to fix ${itemsWithMissingThumbnails.length} missing thumbnails. Check the Thumbnail Manager in DevTools for detailed results.`,
+                      });
+                    }, 2000);
+                  }, 500);
+                } else {
+                  toast({
+                    title: "Refreshing Data",
+                    description: "Content dashboard refreshed. All thumbnails look good!"
+                  });
+                }
               }} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
                 <RefreshCw className="w-4 h-4" />
               </Button>
@@ -1414,7 +1514,7 @@ const AuthorityDashboard = () => {
           
           {/* Articles Block Area - Only this section changes color */}
           <div className={`backdrop-blur-md border-white/20 rounded-lg p-4 mt-4 ${activeStage === 'new_suggestions' ? 'bg-white/10' : stageColors[activeStage]?.mainBg || 'bg-white/10'} transition-all duration-300`}>
-          {activeStage === 'new_suggestions' ? <NewSuggestionsTab viewMode={viewMode} /> : activeStage === 'publishing' ? <PublishingQueueTab viewMode={viewMode} /> : <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
+          {activeStage === 'new_suggestions' ? <NewSuggestionsTab viewMode={viewMode} /> : activeStage === 'publishing' ? <PublishingQueueTab viewMode={viewMode} /> : <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 p-6' : 'space-y-4'}`}>
               {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
                 <div className="text-center py-12">
                   <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
@@ -1477,6 +1577,8 @@ const AuthorityDashboard = () => {
                               target.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
                             }
                           }} />
+                                {/* Gray-black gradient overlay on 50% of height for YouTube thumbnails */}
+                                {!item.featured_image_url && <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-900/40 to-black/80"></div>}
                                 {/* Banner indicator for stages with banner */}
                                  {activeStage === 'awaiting_final_approval' && item.featured_image_url && <div className="absolute top-2 right-2">
                                     <Button
@@ -1630,47 +1732,91 @@ const AuthorityDashboard = () => {
                          
                           {/* New 2x3 Button Grid Layout */}
                            <div className="w-full">
-                             {activeStage === 'processing' && item.status !== 'generating_full_article' ? <div className="grid grid-cols-3 gap-2 mb-2">
-                                {/* Icon buttons: Approve, Review, Reject */}
-                                <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-200 text-green-800 border-green-300 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-100 hover:bg-green-200 text-green-800 hover:scale-102'}`} size="sm" style={{
-                              backgroundColor: '#dcfce7',
-                              color: '#166534',
-                              borderRadius: '6px',
-                              padding: '8px 16px',
-                              transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
-                              transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
-                            }}>
-                                  <CheckCircle2 className="w-4 h-4" />
-                                </Button>
-                                
-                                
-                                
-                                <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
-                              backgroundColor: '#fecaca !important',
-                              color: '#991b1b',
-                              borderRadius: '6px',
-                              padding: '8px 16px',
-                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                              transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                            }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
-                                      <X className="w-4 h-4" />
-                                    </Button>
+                              {activeStage === 'processing' && item.status !== 'generating_full_article' ? <div className="grid grid-cols-3 gap-2 mb-2">
+                                 {/* Icon buttons: Preview, Approve, Reject */}
+                                 <Button onClick={() => {
+                                   // For previews (article previews), show summary content
+                                   if (item.summary) {
+                                     setReviewArticle({
+                                       ...item,
+                                       title: item.video_title || item.title,
+                                       content: item.summary
+                                     });
+                                   } else if (item.content) {
+                                     // For articles in generation, show existing content
+                                     setReviewArticle(item);
+                                   } else {
+                                     toast({
+                                       title: "No Preview Available",
+                                       description: "This item doesn't have content ready for preview yet.",
+                                       variant: "destructive"
+                                     });
+                                   }
+                                 }} size="sm" variant="outline" className="border-blue-400/50 text-blue-400 hover:bg-blue-500/10">
+                                   <Eye className="w-4 h-4 mr-1" />
+                                   Preview
+                                 </Button>
+                                 
+                                 <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-200 text-green-800 border-green-300 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-100 hover:bg-green-200 text-green-800 hover:scale-102'}`} size="sm" style={{
+                               backgroundColor: '#dcfce7',
+                               color: '#166534',
+                               borderRadius: '6px',
+                               padding: '8px 16px',
+                               transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+                               transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
+                             }}>
+                                   <CheckCircle2 className="w-4 h-4" />
+                                 </Button>
+                                 
+                                 <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
+                               backgroundColor: '#fecaca !important',
+                               color: '#991b1b',
+                               borderRadius: '6px',
+                               padding: '8px 16px',
+                               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                               transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                             }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
+                                       <X className="w-4 h-4" />
+                                     </Button>
               </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
                                  {/* Approve and Reject buttons for processing stage */}
-                                  {activeStage === 'processing' ? <div className="contents">
-                                      <Button onClick={() => {
-                                toast({
-                                  title: "Preview Approved",
-                                  description: "Article preview has been approved"
-                                });
-                              }} size="sm" variant="ghost" style={{
-                                backgroundColor: '#dcfce7 !important',
-                                color: '#166534',
-                                borderRadius: '6px',
-                                padding: '8px 16px'
-                              }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
-                                      <CheckCircle2 className="w-4 h-4" />
-                                    </Button>
+                                  {activeStage === 'processing' ? <div className="grid grid-cols-3 gap-2 col-span-2">
+                                       <Button onClick={() => {
+                                         // For previews (article previews), show summary content
+                                         if (item.summary) {
+                                           setReviewArticle({
+                                             ...item,
+                                             title: item.video_title || item.title,
+                                             content: item.summary
+                                           });
+                                         } else if (item.content) {
+                                           // For articles in generation, show existing content
+                                           setReviewArticle(item);
+                                         } else {
+                                           toast({
+                                             title: "No Preview Available",
+                                             description: "This item doesn't have content ready for preview yet.",
+                                             variant: "destructive"
+                                           });
+                                         }
+                                       }} size="sm" variant="outline" className="border-blue-400/50 text-blue-400 hover:bg-blue-500/10">
+                                         <Eye className="w-4 h-4 mr-1" />
+                                         Preview
+                                       </Button>
+                                       
+                                       <Button onClick={() => {
+                                 toast({
+                                   title: "Preview Approved",
+                                   description: "Article preview has been approved"
+                                 });
+                               }} size="sm" variant="ghost" style={{
+                                 backgroundColor: '#dcfce7 !important',
+                                 color: '#166534',
+                                 borderRadius: '6px',
+                                 padding: '8px 16px'
+                               }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
+                                       <CheckCircle2 className="w-4 h-4" />
+                                     </Button>
                                     
                                      <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
                                 backgroundColor: '#fecaca !important',
@@ -1787,6 +1933,22 @@ const AuthorityDashboard = () => {
       </div>
       </div>
 
+      {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
+      {user?.email === 'yacov@ygl.co.il' && (
+        <div className="mt-8 space-y-4">
+          <ArticleStatusDebugger />
+          <LiveProcessingIndicator />
+          <FixStuckArticles />
+          <PipelineDebug />
+          <CustomerArticleSummary />
+          <BannerGenerationDebug />
+          <YouTubeKeyAccessDebugger />
+          <NewSuggestionsDiagnostic />
+          <ArticlePipelineDiagnostic />
+          <ManualStuckArticleFix />
+        </div>
+      )}
+
       {/* Article Review Modal */}
       <Dialog open={!!reviewArticle} onOpenChange={() => setReviewArticle(null)}>
         <DialogContent className="max-w-4xl max-h-[80vh] bg-slate-800 border-slate-700">
@@ -1806,7 +1968,7 @@ const AuthorityDashboard = () => {
           
           <ScrollArea className="h-[60vh] mt-4">
             <div className="prose prose-slate prose-invert max-w-none">
-              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={createSafeHTML(reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || '')} /> : <div className="text-center py-12 text-slate-400">
+              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={{ __html: createSafeHTML(reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || '') }} /> : <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>
@@ -1834,11 +1996,15 @@ const AuthorityDashboard = () => {
 
           <ScrollArea className="max-h-[70vh]">
             <div className="prose prose-slate prose-invert max-w-none">
-              {viewingArticle?.content ? <div className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={createSafeHTML(viewingArticle.content)} /> : <div className="text-center py-12 text-slate-400">
+              {viewingArticle?.content ? (
+                <div className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={{ __html: createSafeHTML(viewingArticle.content) }} />
+              ) : (
+                <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>
-                </div>}
+                </div>
+              )}
             </div>
           </ScrollArea>
 
@@ -1920,14 +2086,8 @@ const AuthorityDashboard = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
-      {user?.email === 'yacov@ygl.co.il' && (
-        <div className="mt-8 space-y-4">
-          <BannerGenerationDebug />
-          <YouTubeKeyAccessDebugger />
-        </div>
-      )}
-    </TooltipProvider>;
+    </TooltipProvider>
+  );
 };
+
 export default AuthorityDashboard;

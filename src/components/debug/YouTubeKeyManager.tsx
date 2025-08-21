@@ -47,6 +47,7 @@ export const YouTubeKeyManager = () => {
       const { data, error } = await supabase
         .from('platform_api_keys')
         .select('*')
+        .eq('user_id', customer.user_id)
         .eq('provider', 'youtube')
         .order('created_at', { ascending: false });
 

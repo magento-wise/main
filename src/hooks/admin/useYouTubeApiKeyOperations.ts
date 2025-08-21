@@ -136,16 +136,15 @@ export const useYouTubeApiKeyOperations = () => {
       }
 
       const { error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .insert({
-          provider: 'youtube',
           api_key: apiKey.trim(),
+          provider: 'youtube',
           daily_quota_limit: isSystemBackup ? 999999 : 10000, // Unlimited for system backup
           daily_quota_used: 0,
           error_count: 0,
           status: 'active',
-          is_fallback: isSystemBackup,
-          source_module: isSystemBackup ? 'admin_backup' : 'admin_manual',
+          priority: isSystemBackup ? 0 : 1, // System backup gets highest priority (0)
           notes: isSystemBackup ? 'System backup API key with unlimited quota' : 'Manually added YouTube API key'
         });
 
@@ -176,10 +175,9 @@ export const useYouTubeApiKeyOperations = () => {
     setDeletingKeyId(keyId);
     try {
       const { error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .update({ status: 'disabled' })
-        .eq('id', keyId)
-        .eq('provider', 'youtube');
+        .eq('id', keyId);
 
       if (error) throw error;
 

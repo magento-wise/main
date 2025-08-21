@@ -6,7 +6,7 @@ RETURNS JSON AS $$
 DECLARE
   result JSON;
   article_id_var UUID;
-  customer_id_var UUID;
+  user_id_var UUID;
   preview_record RECORD;
   existing_article_id UUID;
 BEGIN
@@ -18,9 +18,9 @@ BEGIN
   END IF;
   
   -- Get customer ID
-  SELECT id INTO customer_id_var FROM customers WHERE user_id = preview_record.user_id;
+  SELECT id INTO user_id_var FROM customers WHERE user_id = preview_record.user_id;
   
-  IF customer_id_var IS NULL THEN
+  IF user_id_var IS NULL THEN
     RAISE EXCEPTION 'Customer not found for user: %', preview_record.user_id;
   END IF;
   
@@ -28,7 +28,7 @@ BEGIN
   SELECT id INTO existing_article_id 
   FROM articles 
   WHERE video_id = preview_record.video_id 
-    AND customer_id = customer_id_var 
+    AND user_id = user_id_var 
   LIMIT 1;
   
   IF existing_article_id IS NOT NULL THEN
@@ -47,7 +47,7 @@ BEGIN
   ELSE
     -- Create new article with preview_id properly linked
     INSERT INTO articles (
-      customer_id,
+      user_id,
       title,
       video_id,
       channel_name,
@@ -56,7 +56,7 @@ BEGIN
       status,
       preview_id  -- CRITICAL: Link the preview to the article
     ) VALUES (
-      customer_id_var,
+      user_id_var,
       preview_record.suggested_title,
       preview_record.video_id,
       preview_record.channel_name,
@@ -110,8 +110,8 @@ WHERE articles.workflow_stage = 'queued_for_generation'
   AND articles.video_id IS NOT NULL
   AND ap.video_id = articles.video_id
   AND ap.status = 'approved'
-  AND ap.customer_id IN (SELECT id FROM customers WHERE user_id = (
-    SELECT user_id FROM customers WHERE id = articles.customer_id
+  AND ap.user_id IN (SELECT id FROM customers WHERE user_id = (
+    SELECT user_id FROM customers WHERE id = articles.user_id
   ));
 
 -- Update the article_previews table to point to their corresponding articles

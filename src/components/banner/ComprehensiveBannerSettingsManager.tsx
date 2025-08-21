@@ -15,7 +15,8 @@ import {
   Clock, CheckCircle, AlertCircle, TrendingUp, Zap,
   Image as ImageIcon, Target, Shield, Globe
 } from 'lucide-react';
-import { useBannerSettings, UserBannerSettings } from '@/hooks/useBannerSettings';
+import { useBannerSettings } from '@/hooks/useBannerSettings';
+import type { UserBannerSettings } from '@/hooks/useBannerSettings';
 import { useBannerPreviewLimits } from '@/hooks/useBannerPreviewLimits';
 import { useBannerAnalytics } from '@/hooks/useBannerAnalytics';
 import { useBannerApiKeys } from '@/hooks/useBannerApiKeys';
@@ -52,9 +53,9 @@ interface AdvancedControls {
 
 const ComprehensiveBannerSettingsManager: React.FC = () => {
   const { user } = useAuth();
-  const { bannerSettings, loading: settingsLoading, saveBannerSettings } = useBannerSettings();
+  const { settings: bannerSettings, isLoading: settingsLoading, updateSettings: saveBannerSettings } = useBannerSettings(user?.id || '');
   const { limits, loading: limitsLoading, incrementUsage, getTimeUntilReset } = useBannerPreviewLimits();
-  const { analytics, loading: analyticsLoading, recordBannerGeneration } = useBannerAnalytics();
+  const { analytics, loading: analyticsLoading, recordBannerGeneration } = useBannerAnalytics(user?.id || '');
   const { apiKeys, loading: apiKeysLoading, saveApiKey, testExistingApiKey, deleteApiKey, hasValidApiKey } = useBannerApiKeys();
   
   const [localSettings, setLocalSettings] = useState<Partial<ExtendedBannerSettings>>(bannerSettings || {});

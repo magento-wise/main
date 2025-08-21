@@ -9,7 +9,7 @@ BEGIN
   -- Only trigger when article moves to awaiting_banner_approval
   IF NEW.workflow_stage = 'awaiting_banner_approval' AND OLD.workflow_stage != 'awaiting_banner_approval' THEN
     -- Get the user_id for this customer
-    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.customer_id;
+    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.user_id;
     
     -- Set workflow stage to generating_banner
     NEW.workflow_stage := 'generating_banner';
@@ -18,7 +18,7 @@ BEGIN
     request_payload := jsonb_build_object(
       'articleId', NEW.id::text,
       'userId', user_id_var::text,
-      'customerId', NEW.customer_id::text
+      'customerId', NEW.user_id::text
     );
     
     -- Build the function URL

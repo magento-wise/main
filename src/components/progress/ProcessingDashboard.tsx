@@ -14,13 +14,14 @@ import { toast } from '@/hooks/use-toast';
 import LoadingIndicator from '@/components/ui/loading-indicator';
 import ProcessingOverlay from '@/components/ui/processing-overlay';
 import ActionButton from '@/components/ui/action-button';
+import ProcessingErrorHandler from '@/components/admin/youtube/ProcessingErrorHandler';
 
 interface Article {
   id: string;
   title: string;
   status: string;
   created_at: string;
-  customer_id: string;
+  user_id: string;
   workflow_stage?: string;
   content?: string;
   summary?: string;
@@ -56,8 +57,8 @@ const ProcessingDashboard: React.FC = () => {
   
   const { addProcessingArticle } = useProcessingContext();
   
-  const handleProcessingStart = (id: string, title: string, previewId: string, customerId: string) => {
-    addProcessingArticle(id, title, previewId, customerId);
+  const handleProcessingStart = (id: string, title: string, previewId: string, userId: string) => {
+    addProcessingArticle(id, title, previewId, userId);
   };
   
   const pipeline = useArticlePipeline(() => fetchArticles(), handleProcessingStart);
@@ -95,7 +96,7 @@ const ProcessingDashboard: React.FC = () => {
       const { data: existingArticles, error } = await supabase
         .from('articles')
         .select('id, status, source_video_id')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .eq('source_video_id', sourceVideoId)
         .in('status', ['approved', 'rejected']);
 
@@ -142,12 +143,12 @@ const ProcessingDashboard: React.FC = () => {
             status,
             workflow_stage,
             created_at,
-            customer_id,
+            user_id,
             content,
             video_id,
             preview_id
           `)
-          .eq('customer_id', customer.id)
+          .eq('user_id', customer.id)
           .order('created_at', { ascending: false }),
         
         // Get only pending previews for processing
@@ -197,7 +198,7 @@ const ProcessingDashboard: React.FC = () => {
             status: preview.status,
             workflow_stage: 'processing', // Always show as processing for pending previews
             created_at: preview.created_at,
-            customer_id: customer.id,
+            user_id: customer.id,
             summary: preview.summary,
             strategic_value: preview.strategic_value,
             video_id: preview.video_id,
@@ -218,7 +219,7 @@ const ProcessingDashboard: React.FC = () => {
           status: article.status,
           workflow_stage: article.workflow_stage,
           created_at: article.created_at,
-          customer_id: article.customer_id,
+          user_id: article.user_id,
           content: article.content,
           summary: '', // Will need to fetch from preview if needed
           strategic_value: '', // Will need to fetch from preview if needed
@@ -578,11 +579,12 @@ const ProcessingDashboard: React.FC = () => {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="processing">Processing & Generation ({stats.pending})</TabsTrigger>
               <TabsTrigger value="approved">Approved Articles ({stats.processing})</TabsTrigger>
               <TabsTrigger value="rejected">Rejected Articles ({stats.rejected})</TabsTrigger>
               <TabsTrigger value="completed">Completed ({stats.completed})</TabsTrigger>
+              <TabsTrigger value="errors">Error Handling</TabsTrigger>
             </TabsList>
 
             <TabsContent value="processing" className="mt-6">
@@ -860,6 +862,30 @@ const ProcessingDashboard: React.FC = () => {
                   ))
                 )}
               </div>
+            </TabsContent>
+
+            <TabsContent value="errors" className="mt-6">
+              <ProcessingErrorHandler 
+                onRetry={(errorId) => {
+                  toast({
+                    title: "Retry Initiated",
+                    description: `Retrying job ${errorId}...`,
+                  });
+                }}
+                onRefresh={() => {
+                  fetchArticles();
+                  toast({
+                    title: "Refreshed",
+                    description: "Error data refreshed successfully.",
+                  });
+                }}
+                onFixIssues={() => {
+                  toast({
+                    title: "Fix Issues",
+                    description: "Opening system configuration...",
+                  });
+                }}
+              />
             </TabsContent>
           </Tabs>
         </CardContent>

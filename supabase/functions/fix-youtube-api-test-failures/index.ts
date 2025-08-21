@@ -20,9 +20,8 @@ serve(async (req) => {
 
     // Get all failed YouTube API keys
     const { data: failedKeys, error: keysError } = await supabase
-      .from('platform_api_keys')
+      .from('youtube_api_keys')
       .select('*')
-      .eq('provider', 'youtube')
       .eq('status', 'failed')
 
     if (keysError) {
@@ -48,11 +47,10 @@ serve(async (req) => {
           if (testResult.isValid) {
             // Recover the key
             const { error: updateError } = await supabase
-              .from('platform_api_keys')
+              .from('youtube_api_keys')
               .update({ 
                 status: 'active',
                 error_count: 0,
-                last_checked_at: new Date().toISOString(),
                 updated_at: new Date().toISOString()
               })
               .eq('id', key.id)

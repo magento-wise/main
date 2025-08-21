@@ -5,6 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
 };
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -12,7 +13,10 @@ const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { 
+      status: 200,
+      headers: corsHeaders 
+    });
   }
 
   try {
@@ -29,11 +33,11 @@ serve(async (req) => {
         workflow_stage,
         status,
         created_at,
-        customer_id,
+        user_id,
         video_id
       `)
       .eq('workflow_stage', 'queued_for_generation')
-      .eq('status', 'queued')
+      .eq('status', 'pending')
       .order('created_at', { ascending: true })
       .limit(10); // Process 10 articles at a time
 
@@ -99,8 +103,8 @@ serve(async (req) => {
           await supabase
             .from('articles')
             .update({
-              status: 'generation_failed',
-              workflow_stage: 'generation_failed'
+              status: 'failed',
+              workflow_stage: 'queued_for_generation'
             })
             .eq('id', article.id);
 
@@ -113,6 +117,52 @@ serve(async (req) => {
           errorCount++;
         } else {
           console.log(`✅ Successfully generated article ${article.id}`);
+          
+          // Get the generated article content for Claude enhancement
+          const { data: generatedArticle, error: articleError } = await supabase
+            .from('articles')
+            .select('title, content, user_id')
+            .eq('id', article.id)
+            .single();
+
+          if (articleError || !generatedArticle) {
+            console.error(`❌ Error fetching generated article ${article.id}:`, articleError);
+          } else if (generatedArticle.content) {
+            console.log(`🎨 Starting Claude enhancement for article ${article.id}`);
+            
+            // Get customer data for enhancement
+            const { data: customer, error: customerError } = await supabase
+              .from('customers')
+              .select('*')
+              .eq('id', generatedArticle.user_id)
+              .single();
+
+            if (customerError || !customer) {
+              console.error(`❌ Error fetching customer data for article ${article.id}:`, customerError);
+            } else {
+              try {
+                // Import and call Claude enhancement
+                const { enhanceArticleWithClaude } = await import('./claude-enhancer.ts');
+                
+                const enhancedResult = await enhanceArticleWithClaude(
+                  article.id,
+                  generatedArticle.title,
+                  generatedArticle.content,
+                  customer,
+                  supabase
+                );
+
+                if (enhancedResult) {
+                  console.log(`✅ Claude enhancement completed for article ${article.id}`);
+                } else {
+                  console.log(`⚠️ Claude enhancement failed for article ${article.id}, using original content`);
+                }
+              } catch (enhancementError) {
+                console.error(`❌ Error during Claude enhancement for article ${article.id}:`, enhancementError);
+              }
+            }
+          }
+
           results.push({
             article_id: article.id,
             title: article.title,
@@ -134,8 +184,8 @@ serve(async (req) => {
         await supabase
           .from('articles')
           .update({
-            status: 'generation_failed',
-            workflow_stage: 'generation_failed'
+            status: 'failed',
+            workflow_stage: 'queued_for_generation'
           })
           .eq('id', article.id);
 

@@ -3,7 +3,7 @@
 CREATE VIEW articles_with_video_info AS
 SELECT 
     a.id,
-    a.customer_id,
+    a.user_id,
     a.title,
     a.content,
     a.excerpt,
@@ -52,12 +52,12 @@ BEGIN
         ALTER TABLE youtube_api_keys DROP CONSTRAINT IF EXISTS unique_user_active_youtube_key;
         ALTER TABLE youtube_api_keys DROP COLUMN IF EXISTS user_id;
         
-        -- Ensure customer_id exists and has proper constraint
+        -- Ensure user_id exists and has proper constraint
         IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
                        WHERE table_name = 'youtube_api_keys' 
-                       AND column_name = 'customer_id' 
+                       AND column_name = 'user_id' 
                        AND table_schema = 'public') THEN
-            ALTER TABLE youtube_api_keys ADD COLUMN customer_id UUID REFERENCES customers(id);
+            ALTER TABLE youtube_api_keys ADD COLUMN user_id UUID REFERENCES customers(id);
         END IF;
     END IF;
 END

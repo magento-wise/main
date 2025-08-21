@@ -263,7 +263,7 @@ export default function PreviewLimitsAdmin() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['preview-limits-dashboard'] });
-      toast.success('🚨 Emergency stop activated - All generation halted');
+      toast.success('Emergency stop activated - All generation halted');
     }
   });
 
@@ -277,7 +277,7 @@ export default function PreviewLimitsAdmin() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['preview-limits-dashboard'] });
-      toast.success('✅ System resumed - Generation enabled');
+      toast.success('System resumed - Generation enabled');
     }
   });
 
@@ -443,7 +443,7 @@ export default function PreviewLimitsAdmin() {
                           onClick={() => emergencyStopMutation.mutate()}
                           className="bg-red-600 hover:bg-red-700"
                         >
-                          🚨 Emergency Stop
+                          Emergency Stop
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
@@ -459,7 +459,7 @@ export default function PreviewLimitsAdmin() {
                   <div className="flex items-center">
                     <AlertTriangle className="w-6 h-6 text-red-400 mr-3" />
                     <div>
-                      <h3 className="text-red-400 font-semibold">🚨 EMERGENCY MODE ACTIVE</h3>
+                      <h3 className="text-red-400 font-semibold">EMERGENCY MODE ACTIVE</h3>
                       <p className="text-red-300 text-sm">All content generation is currently halted system-wide</p>
                     </div>
                   </div>
@@ -518,8 +518,8 @@ export default function PreviewLimitsAdmin() {
                 </CardHeader>
                 <CardContent>
                   <div className="text-lg font-bold text-white">
-                    {systemControls.emergency_mode ? '🚨 Emergency' : 
-                     systemControls.global_generation_enabled ? '✅ Online' : '⏸️ Paused'}
+                                        {systemControls.emergency_mode ? 'Emergency' :
+                     systemControls.global_generation_enabled ? 'Online' : 'Paused'}
                   </div>
                   <p className="text-xs text-gray-300">
                     {templates.filter((t: LimitTemplate) => t.is_active).length} active templates

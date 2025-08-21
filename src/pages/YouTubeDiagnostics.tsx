@@ -20,13 +20,16 @@ import {
   Pause,
   Play,
   Ban,
-  RotateCcw
+  RotateCcw,
+  Database
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { DeepYouTubeAPIDiagnostic } from '@/components/deep-diagnostics/DeepYouTubeAPIDiagnostic';
 import { resetFailedYouTubeKeys } from '@/utils/resetFailedYouTubeKeys';
 import { fixYouTubeApiTestFailures } from '@/utils/fixYouTubeApiTestFailures';
+import { UnifiedYouTubeKeyDetector } from '@/services/UnifiedYouTubeKeyDetector';
+import { AutomatedKeyRotationService } from '@/services/AutomatedKeyRotationService';
 
 interface APIKeyDiagnostic {
   id: string;
@@ -220,7 +223,7 @@ export default function YouTubeDiagnostics() {
         return {
           ...keyData,
           status: 'active',
-          test_result: `✅ Success - API key is valid and working (${data.items?.length || 0} items)`,
+          test_result: `Success - API key is valid and working (${data.items?.length || 0} items)`,
           response_time_ms: responseTime,
           last_error: undefined,
           last_tested_at: timestamp,
@@ -293,7 +296,7 @@ export default function YouTubeDiagnostics() {
         return {
           ...keyData,
           status,
-          test_result: `❌ ${errorMessage}`,
+          test_result: `${errorMessage}`,
           response_time_ms: responseTime,
           last_error: errorMessage,
           error_details: errorData,
@@ -324,7 +327,7 @@ export default function YouTubeDiagnostics() {
       return {
         ...keyData,
         status: 'failed',
-        test_result: `❌ ${errorMessage}`,
+        test_result: `${errorMessage}`,
         response_time_ms: responseTime,
         last_error: errorMessage,
         error_details: error,
@@ -752,6 +755,37 @@ export default function YouTubeDiagnostics() {
 
       {/* API Keys Table */}
       <div className="space-y-4">
+        {/* Table Source Information */}
+        <Card className="bg-blue-50 border-blue-200">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Database className="h-4 w-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-800">Data Source</span>
+            </div>
+            <div className="text-sm text-blue-700">
+              <p><strong>Table:</strong> <code className="bg-blue-100 px-1 rounded">platform_api_keys</code></p>
+              <p><strong>Schema:</strong> <code className="bg-blue-100 px-1 rounded">public</code></p>
+              <p><strong>Filter:</strong> <code className="bg-blue-100 px-1 rounded">provider = 'youtube'</code></p>
+              <p><strong>Order:</strong> <code className="bg-blue-100 px-1 rounded">created_at DESC</code></p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-blue-50 border-blue-200">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Database className="h-4 w-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-800">Data Source</span>
+            </div>
+            <div className="text-sm text-blue-700">
+              <p><strong>Table:</strong> <code className="bg-blue-100 px-1 rounded">platform_api_keys</code></p>
+              <p><strong>Schema:</strong> <code className="bg-blue-100 px-1 rounded">public</code></p>
+              <p><strong>Filter:</strong> <code className="bg-blue-100 px-1 rounded">provider = 'youtube'</code></p>
+              <p><strong>Order:</strong> <code className="bg-blue-100 px-1 rounded">created_at DESC</code></p>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="flex items-center gap-2">
           <Settings className="h-5 w-5" />
           <h2 className="text-xl font-semibold">API Key Details</h2>
@@ -898,20 +932,18 @@ export default function YouTubeDiagnostics() {
                   console.log('🧪 Testing YouTube Rotation Fix...');
                   
                   // Test UnifiedYouTubeKeyDetector
-                  const { UnifiedYouTubeKeyDetector } = await import('../services/UnifiedYouTubeKeyDetector');
                   const detectionResult = await UnifiedYouTubeKeyDetector.getAllWorkingKeys();
                   
                   console.log('📊 UnifiedYouTubeKeyDetector Results:', {
                     totalKeys: detectionResult.totalKeys.length,
                     activeKeys: detectionResult.activeCount,
                     sources: {
-                      platform_api_keys: detectionResult.totalKeys.filter(k => k.source === 'platform_api_keys').length,
+                      youtube_api_keys: detectionResult.totalKeys.filter(k => k.source === 'youtube_api_keys').length,
                       customers: detectionResult.totalKeys.filter(k => k.source === 'customers').length
                     }
                   });
                   
                   // Test AutomatedKeyRotationService
-                  const { AutomatedKeyRotationService } = await import('../services/AutomatedKeyRotationService');
                   const rotationStatus = await AutomatedKeyRotationService.getRotationStatus();
                   
                   console.log('🔄 AutomatedKeyRotationService Results:', {

@@ -59,7 +59,7 @@ const TestArticleGeneration = () => {
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .eq('active_status', true);
 
       if (channelsError) {
@@ -108,10 +108,18 @@ const TestArticleGeneration = () => {
       setCurrentStep('Verifying previews...');
       logStep('Preview Verification', 'running');
 
+      // Debug: Check what user_id we're using
+      const currentUser = (await supabase.auth.getUser()).data.user;
+      console.log('🔍 TestArticleGeneration Debug:', {
+        customerUserId: customer.user_id,
+        currentUserId: currentUser?.id,
+        customerId: customer.id
+      });
+
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
         .select('*')
-        .eq('user_id', customer.user_id)
+        .eq('user_id', currentUser?.id) // Use current user ID instead of customer.user_id
         .order('created_at', { ascending: false })
         .limit(5);
 
@@ -154,7 +162,7 @@ const TestArticleGeneration = () => {
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .order('created_at', { ascending: false })
         .limit(5);
 

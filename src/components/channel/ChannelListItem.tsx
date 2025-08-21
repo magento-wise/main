@@ -20,7 +20,7 @@ interface YouTubeChannel {
   avatar_extracted_at?: string;
   processed_videos_count?: number;
   last_processed_at?: string;
-  customer_id: string;
+  user_id: string;
   // New retry policy fields
   monitoring_status?: 'active' | 'error' | 'disabled';
   last_monitoring_error?: string;
@@ -64,24 +64,78 @@ const ChannelListItem = ({
   };
   const handleRemove = async () => {
     try {
-      const {
-        supabase
-      } = await import('@/integrations/supabase/client');
-      const {
-        error
-      } = await supabase.from('youtube_channels').delete().eq('id', channel.id);
-      if (error) throw error;
+      const { supabase } = await import('@/integrations/supabase/client');
+      
+      // Get current user from auth context
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      
+      if (authError || !user) {
+        throw new Error('User not authenticated');
+      }
+
+      // Enhanced confirmation dialog
+      const channelName = channel.channel_name || channel.channel_id || 'Unknown Channel';
+      const confirmed = window.confirm(
+        `Are you sure you want to remove "${channelName}"?\n\n` +
+        `This will stop monitoring this channel for new videos. ` +
+        `This action cannot be undone.`
+      );
+
+      if (!confirmed) {
+        return;
+      }
+
+      // Simple direct deletion approach (like main branch)
+      console.log('🔍 Debug - Attempting direct deletion for channel:', channel.id);
+      
+      const { error: deleteError } = await supabase
+        .from('youtube_channels')
+        .delete()
+        .eq('id', channel.id);
+      
+      if (deleteError) {
+        console.log('🔍 Debug - Deletion failed:', deleteError);
+        throw new Error(`Failed to delete channel: ${deleteError.message}`);
+      }
+      
+      console.log('🔍 Debug - Deletion succeeded');
+
+      // Success - no need for RPC function since direct deletion worked
+
+      // Success feedback
       onRemove(channel.id);
       toast({
-        title: "Channel removed",
-        description: "Channel has been removed from your content sources"
+        title: "Channel removed successfully",
+        description: `"${channelName}" has been removed from your account.`,
+        duration: 4000
       });
+
+      // Trigger a reload of channels to ensure consistency
+      setTimeout(() => {
+        if (onRemove) onRemove(channel.id);
+      }, 500);
+
+      // Optional: Track analytics
+      console.log('Channel deleted successfully:', {
+        channel_id: channel.channel_id,
+        title: channel.channel_name
+      });
+
     } catch (error: any) {
       console.error('Error removing channel:', error);
+      
+      // User-friendly error messages
+      const errorMessage = error.message.includes('access denied') 
+        ? 'You do not have permission to delete this channel'
+        : error.message.includes('not found')
+        ? 'Channel not found or already deleted'
+        : `Failed to remove channel: ${error.message}`;
+      
       toast({
         title: "Error removing channel",
-        description: error.message,
-        variant: "destructive"
+        description: errorMessage,
+        variant: "destructive",
+        duration: 6000
       });
     }
   };
@@ -217,9 +271,8 @@ const ChannelListItem = ({
             <ExternalLink className="w-3 h-3 mr-1" />
             Visit
           </Button>
-          <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20">
-            <Trash2 className="w-3 h-3 mr-1" />
-            Remove Channel
+          <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 w-8 h-8 p-0" title="Remove Channel">
+            <Trash2 className="w-4 h-4" />
           </Button>
         </div>
       </div>

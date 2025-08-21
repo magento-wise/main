@@ -50,14 +50,14 @@ BEGIN
   BEGIN
     SELECT * INTO customer_record
     FROM customers 
-    WHERE id = preview_record.customer_id;
+    WHERE id = preview_record.user_id;
   EXCEPTION WHEN OTHERS THEN
     RAISE EXCEPTION 'Error selecting from customers: %', SQLERRM;
   END;
 
   -- Check if customer exists
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Customer with id % not found', preview_record.customer_id;
+    RAISE EXCEPTION 'Customer with id % not found', preview_record.user_id;
   END IF;
   
   -- Verify customer ownership
@@ -79,7 +79,7 @@ BEGIN
   -- Try to create article record
   BEGIN
     INSERT INTO articles (
-      customer_id,
+      user_id,
       preview_id,
       title,
       video_id,
@@ -87,7 +87,7 @@ BEGIN
       status,
       queued_for_generation_at
     ) VALUES (
-      preview_record.customer_id,
+      preview_record.user_id,
       preview_id,
       preview_record.suggested_title,
       preview_record.video_id,

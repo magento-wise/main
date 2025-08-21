@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS public.historical_processing_log (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL,
-  customer_id UUID NOT NULL,
+  user_id UUID NOT NULL,
   channel_id TEXT NOT NULL,
   channel_name TEXT NOT NULL,
   time_range TEXT NOT NULL, -- '1week', '1month', '3months', etc.

@@ -61,59 +61,50 @@ serve(async (req) => {
     console.log('🔧 Initializing Supabase client');
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Get user's personal API keys from /integrations/ai-tools
-    console.log('🔑 Fetching user API keys from user_api_keys table for user:', userId);
-    const { data: userApiKeys, error: apiKeysError } = await supabase
-      .from('user_api_keys')
-      .select('api_provider, api_key, is_active')
-      .eq('user_id', userId)
-      .eq('is_active', true);
+    // Get user's personal API keys from new separate tables
+    console.log('🔑 Fetching user API keys from new separate tables for user:', userId);
+    
+    const [openaiResult, googleResult] = await Promise.all([
+      supabase
+        .from('openai_api_keys')
+        .select('api_key, status')
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .limit(1),
+      supabase
+        .from('google_api_keys')
+        .select('api_key, status')
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .limit(1)
+    ]);
 
-    if (apiKeysError) {
-      console.error('❌ Failed to fetch user API keys:', apiKeysError);
-      return new Response(
-        JSON.stringify({ 
-          error: 'Failed to fetch API keys configuration',
-          success: false 
-        }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    if (openaiResult.error) {
+      console.error('❌ Failed to fetch OpenAI API keys:', openaiResult.error);
+    }
+    if (googleResult.error) {
+      console.error('❌ Failed to fetch Google API keys:', googleResult.error);
     }
 
-    console.log('🔑 Raw API keys from database:', userApiKeys);
-    console.log('🔑 Found user API keys:', userApiKeys?.map(k => k.api_provider));
-
-    // Extract OpenAI and Anthropic keys
-    const openaiApiKey = userApiKeys?.find(key => 
-      key.api_provider.toLowerCase().includes('openai')
-    )?.api_key;
-    
-    const anthropicApiKey = userApiKeys?.find(key => 
-      key.api_provider.toLowerCase().includes('anthropic') || 
-      key.api_provider.toLowerCase().includes('claude')
-    )?.api_key;
+    // Extract API keys
+    const openaiApiKey = openaiResult.data?.[0]?.api_key;
+    const googleApiKey = googleResult.data?.[0]?.api_key;
     
     console.log('🔑 OpenAI key found:', !!openaiApiKey);
-    console.log('🔑 Anthropic key found:', !!anthropicApiKey);
-    console.log('🔑 Anthropic key length:', anthropicApiKey?.length);
-    console.log('🔑 API key providers in detail:', userApiKeys?.map(k => ({ 
-      provider: k.api_provider, 
-      hasKey: !!k.api_key,
-      keyLength: k.api_key?.length,
-      isActive: k.is_active
-    })));
+    console.log('🔑 Google key found:', !!googleApiKey);
+    console.log('🔑 OpenAI key length:', openaiApiKey?.length);
+    console.log('🔑 Google key length:', googleApiKey?.length);
     
-    if (!openaiApiKey && !anthropicApiKey) {
+    if (!openaiApiKey && !googleApiKey) {
       console.error('❌ No AI API keys found in user configuration');
-      console.error('❌ Available providers:', userApiKeys?.map(k => k.api_provider));
       return new Response(
         JSON.stringify({ 
-          error: 'No AI API keys configured. Please add your OpenAI or Anthropic API key in Settings > AI Tools.',
+          error: 'No AI API keys configured. Please add your OpenAI or Google API key in Settings > AI Tools.',
           success: false,
           debug: {
             userId: userId,
-            apiKeysCount: userApiKeys?.length || 0,
-            providers: userApiKeys?.map(k => k.api_provider) || []
+            openaiKey: !!openaiApiKey,
+            googleKey: !!googleApiKey
           }
         }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

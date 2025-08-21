@@ -524,7 +524,7 @@ const DatabaseDocumentation = () => {
 
       <Card className="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950">
         <CardHeader>
-          <CardTitle className="text-red-800 dark:text-red-200">⚠️ Missing Pieces Identified</CardTitle>
+          <CardTitle className="text-red-800 dark:text-red-200">Missing Pieces Identified</CardTitle>
         </CardHeader>
         <CardContent className="text-red-700 dark:text-red-300">
           <div className="space-y-2 text-sm">

@@ -119,7 +119,23 @@ serve(async (req) => {
       throw new Error('YouTube API key not configured');
     }
 
-    const { channelUrl, batchMode = false } = await req.json();
+    // Parse request body with better error handling
+    let requestBody;
+    try {
+      requestBody = await req.json();
+      console.log('📝 Request body received:', requestBody);
+    } catch (parseError) {
+      console.error('❌ Error parsing request body:', parseError);
+      return new Response(JSON.stringify({
+        success: false,
+        error: 'Invalid request body - must be valid JSON'
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
+    const { channelUrl, batchMode = false } = requestBody;
 
     if (batchMode) {
       // Batch processing mode - process all channels without avatars
@@ -186,7 +202,14 @@ serve(async (req) => {
 
     // Single channel processing mode
     if (!channelUrl) {
-      throw new Error('Channel URL is required');
+      console.error('❌ No channelUrl provided in request');
+      return new Response(JSON.stringify({
+        success: false,
+        error: 'Channel URL is required'
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
     }
 
     console.log('🔍 Extracting channel data for:', channelUrl);
@@ -194,7 +217,14 @@ serve(async (req) => {
     let channelId = extractChannelId(channelUrl);
     
     if (!channelId) {
-      throw new Error('Could not extract channel ID from URL');
+      console.error('❌ Could not extract channel ID from URL:', channelUrl);
+      return new Response(JSON.stringify({
+        success: false,
+        error: 'Could not extract channel ID from URL'
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
     }
 
     // Get channel data from YouTube API
@@ -230,14 +260,15 @@ serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
 
-  } catch (error) {
-    console.error('❌ Error extracting channel data:', error);
+  } catch (error: any) {
+    console.error('❌ Extract YouTube channel error:', error);
     
     return new Response(JSON.stringify({
       success: false,
-      error: error.message
+      error: error.message || 'Failed to extract channel data',
+      details: error.stack
     }), {
-      status: 400,
+      status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
   }

@@ -1,6 +1,6 @@
 -- Fix more database functions with search path vulnerabilities
 
-CREATE OR REPLACE FUNCTION public.increment_preview_usage(p_user_id uuid, p_customer_id uuid)
+CREATE OR REPLACE FUNCTION public.increment_preview_usage(p_user_id uuid, p_user_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -17,8 +17,8 @@ BEGIN
   
   -- If no record exists, create one
   IF current_usage IS NULL THEN
-    INSERT INTO public.daily_banner_previews (user_id, customer_id, date, previews_used)
-    VALUES (p_user_id, p_customer_id, CURRENT_DATE, 0);
+    INSERT INTO public.daily_banner_previews (user_id, user_id, date, previews_used)
+    VALUES (p_user_id, p_user_id, CURRENT_DATE, 0);
     current_usage := 0;
   END IF;
   

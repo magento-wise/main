@@ -18,12 +18,12 @@ interface ChannelAvatarExtractionResult {
 export const useChannelAvatarExtraction = () => {
   const [isExtracting, setIsExtracting] = useState(false);
 
-  const extractChannelAvatar = async (channelId: string, customerId: string): Promise<ChannelAvatarExtractionResult> => {
+  const extractChannelAvatar = async (channelId: string, userId: string): Promise<ChannelAvatarExtractionResult> => {
     setIsExtracting(true);
     
     try {
       const { data, error } = await supabase.functions.invoke('extract-channel-avatar', {
-        body: { channelId, customerId }
+        body: { channelId, userId }
       });
 
       if (error) {
@@ -40,14 +40,14 @@ export const useChannelAvatarExtraction = () => {
     }
   };
 
-  const batchExtractAvatars = async (channels: Array<{ id: string; channel_id: string; customer_id: string }>) => {
+  const batchExtractAvatars = async (channels: Array<{ id: string; channel_id: string; user_id: string }>) => {
     setIsExtracting(true);
     let successCount = 0;
     let errorCount = 0;
 
     for (const channel of channels) {
       try {
-        const result = await extractChannelAvatar(channel.channel_id, channel.customer_id);
+        const result = await extractChannelAvatar(channel.channel_id, channel.user_id);
         if (result.success) {
           successCount++;
         } else {

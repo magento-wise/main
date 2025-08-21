@@ -7,13 +7,15 @@ import { Label } from '@/components/ui/label';
 import { Youtube, Plus, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 interface QuickChannelSetupProps {
-  customerId: string;
+  userId: string;
   onChannelAdded?: () => void;
 }
 
-const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onChannelAdded }) => {
+const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ userId, onChannelAdded }) => {
+  const { user } = useAuth();
   const [channelUrl, setChannelUrl] = useState('');
   const [isAdding, setIsAdding] = useState(false);
 
@@ -57,10 +59,21 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onCha
         ? channelUrl.split('@')[1].split('/')[0] 
         : `Channel-${channelId.substring(0, 8)}`;
 
+      // Get customer_id for this user first
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', userId)
+        .single();
+
+      if (customerError) {
+        throw new Error('Failed to find customer record');
+      }
+
       const { data, error } = await supabase
         .from('youtube_channels')
         .insert({
-          customer_id: customerId,
+          customer_id: customer.id,
           channel_url: channelUrl.trim(),
           channel_id: channelId,
           channel_name: channelName,
@@ -68,6 +81,8 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ customerId, onCha
           subscriber_count: 0,
           articles_generated: 0,
           monitoring_enabled: true,
+          // Ensure first run fetches recent videos by not filtering by time
+          last_checked_at: null,
           min_views_threshold: 1000,
           processing_priority: 3
         })

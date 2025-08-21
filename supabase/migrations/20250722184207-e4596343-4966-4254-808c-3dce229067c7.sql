@@ -6,8 +6,8 @@ DROP POLICY IF EXISTS "Users can manage their own articles" ON public.articles;
 DROP POLICY IF EXISTS "Users can update their own articles" ON public.articles;
 DROP POLICY IF EXISTS "Users can view their own articles" ON public.articles;
 
--- Create simplified policies that use customer_id directly
--- Note: We'll keep the customer_id field as a linking key but remove the need for the customers table
+-- Create simplified policies that use user_id directly
+-- Note: We'll keep the user_id field as a linking key but remove the need for the customers table
 
 -- For insert
 CREATE POLICY "Users can insert articles" ON public.articles

@@ -23,7 +23,7 @@ export const FixOwnerAccess: React.FC = () => {
     try {
       console.log('🔧 Fixing owner access for user:', user.id, user.email);
 
-      const { data, error } = await supabase.functions.invoke('fix-owner-access');
+      const { data, error } = await supabase.functions.invoke('fix-owner-access-simple');
 
       if (error) {
         console.error('❌ Error fixing owner access:', error);

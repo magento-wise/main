@@ -127,7 +127,7 @@ async function fixBannerGeneration(supabase: any, data: any) {
   // Get article details
   const { data: article } = await supabase
     .from('articles')
-    .select('id, title, content, customer_id')
+    .select('id, title, content, user_id')
     .eq('id', articleId)
     .single();
 
@@ -172,8 +172,8 @@ async function fixBannerGeneration(supabase: any, data: any) {
     .from('article_banners')
     .insert({
       article_id: articleId,
-      customer_id: article.customer_id,
-      user_id: article.customer_id, // Using customer_id as fallback
+      user_id: article.user_id,
+      user_id: article.user_id, // Using user_id as fallback
       banner_url: bannerUrl,
       banner_prompt: bannerPrompt,
       ai_service_used: 'openai_dall_e',

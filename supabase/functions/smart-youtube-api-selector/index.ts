@@ -32,31 +32,30 @@ Deno.serve(async (req) => {
 
     console.log(`🎯 Smart API selection for operation: ${operation}, quota needed: ${requiredQuota}`)
 
-    // First try the new platform_api_keys table
-    const { data: platformKeys, error: platformKeysError } = await supabase
-      .from('platform_api_keys')
+    // Use youtube_api_keys table for YouTube API keys
+    const { data: youtubeKeys, error: youtubeKeysError } = await supabase
+      .from('youtube_api_keys')
       .select('*')
-      .eq('provider', 'youtube')
-      .eq('status', 'active')
+      .eq('is_active', true)
       .order('daily_quota_used', { ascending: true })
       .limit(fallbackCount)
 
-    if (platformKeysError) {
-      console.error('❌ Error fetching platform API keys:', platformKeysError)
+    if (youtubeKeysError) {
+      console.error('❌ Error fetching YouTube API keys:', youtubeKeysError)
     }
 
-    // If we have platform keys, use them
-    if (platformKeys && platformKeys.length > 0) {
-      console.log(`✅ Found ${platformKeys.length} active platform YouTube API keys`)
+    // If we have YouTube keys, use them
+    if (youtubeKeys && youtubeKeys.length > 0) {
+      console.log(`✅ Found ${youtubeKeys.length} active YouTube API keys`)
       
       // Find keys with sufficient quota
-      const availableKeys = platformKeys.filter(key => 
+      const availableKeys = youtubeKeys.filter(key => 
         (key.daily_quota_limit - key.daily_quota_used) >= requiredQuota
       )
 
       if (availableKeys.length > 0) {
         const selectedKey = availableKeys[0]
-        console.log(`✅ Selected platform API key: ${selectedKey.id} (quota used: ${selectedKey.daily_quota_used}/${selectedKey.daily_quota_limit})`)
+        console.log(`✅ Selected YouTube API key: ${selectedKey.id} (quota used: ${selectedKey.daily_quota_used}/${selectedKey.daily_quota_limit})`)
 
         return new Response(
           JSON.stringify({
@@ -65,12 +64,12 @@ Deno.serve(async (req) => {
             fallbackKeys: availableKeys.slice(1).map(key => key.api_key),
             selectedKeyId: selectedKey.id,
             quotaRemaining: selectedKey.daily_quota_limit - selectedKey.daily_quota_used,
-            keySource: 'platform'
+            keySource: 'youtube'
           }),
           { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         )
       } else {
-        console.warn('⚠️ No platform API keys with sufficient quota available')
+        console.warn('⚠️ No YouTube API keys with sufficient quota available')
       }
     }
 
@@ -117,7 +116,7 @@ Deno.serve(async (req) => {
     }
 
     // No keys available from either source
-    console.warn('⚠️ No active YouTube API keys found in either platform_api_keys or external_api_keys')
+    console.warn('⚠️ No active YouTube API keys found in either youtube_api_keys or external_api_keys')
     return new Response(
       JSON.stringify({ error: 'No active API keys available', success: false }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

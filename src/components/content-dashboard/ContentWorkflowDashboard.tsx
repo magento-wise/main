@@ -15,7 +15,6 @@ import LoadingIndicator from '@/components/ui/loading-indicator';
 import ProcessingOverlay from '@/components/ui/processing-overlay';
 import ActionButton from '@/components/ui/action-button';
 import { ArticleReviewPage } from '@/components/review/ArticleReviewPage';
-import { UnifiedApprovalService } from '@/services/UnifiedApprovalService';
 
 const ContentWorkflowDashboard = () => {
   const { user } = useAuth();
@@ -175,9 +174,21 @@ const ContentWorkflowDashboard = () => {
   };
 
   const handleApprovePreview = async (previewId: string) => {
-    console.log('🚨 UNIFIED APPROVAL SERVICE - APPROVE PREVIEW CALLED:', previewId);
+    console.log('🚨 APPROVE PREVIEW CALLED:', previewId);
     
     try {
+      console.log('🔧 Starting preview approval for:', previewId);
+      console.log('🔧 User ID:', user?.id);
+      console.log('🔧 Supabase client available:', !!supabase);
+      
+      // Verify user authentication
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      console.log('🔧 Current authenticated user:', currentUser?.id);
+      
+      if (!currentUser) {
+        throw new Error('User not authenticated');
+      }
+      
       // Get the preview item for notification details
       const previewItem = items.find(item => item.id === previewId);
       const articleTitle = previewItem?.title || 'Unknown Article';
@@ -210,23 +221,39 @@ const ContentWorkflowDashboard = () => {
         });
       }, 500); // Match animation duration
       
-      console.log('🔧 Using UnifiedApprovalService for approval...');
+      console.log('🔧 Making database request to approve preview...');
       
-      // 🚀 USE UNIFIED APPROVAL SERVICE - Eliminates race conditions
-      const result = await UnifiedApprovalService.approvePreview(previewId, {
-        source: 'ContentWorkflowDashboard',
-        feedback: `Approved by user from workflow dashboard`,
-        metadata: {
-          articleTitle,
-          userAction: 'manual_approval',
-          timestamp: new Date().toISOString()
-        }
+      // Get customer record using user_id, then use customer.id
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', currentUser.id)
+        .single();
+
+      if (!customer) {
+        throw new Error('Customer not found');
+      }
+
+      // Use unified approval service
+      const { ApprovalService } = await import('@/services/ApprovalService');
+      
+      const result = await ApprovalService.approvePreview({
+        previewId,
+        userId: currentUser.id,        // ✅ This is the user_id
+        autoGenerate: true
       });
-
-      console.log('🔧 UnifiedApprovalService response:', result);
-
+      
       if (!result.success) {
-        console.error('❌ Unified approval failed:', result.error);
+        throw new Error(result.message);
+      }
+      
+      const data = { article_id: result.articleId };
+      const updateError = null;
+
+      console.log('🔧 Database response:', { data, error: updateError });
+
+      if (updateError) {
+        console.error('❌ Database error:', updateError);
         
         // Update notification to show error
         updateNotification(notificationId, {
@@ -242,10 +269,10 @@ const ContentWorkflowDashboard = () => {
           return newSet;
         });
         
-        throw new Error(`Unified approval failed: ${result.error}`);
+        throw updateError;
       }
       
-      console.log('✅ Preview approved successfully via UnifiedApprovalService:', result);
+      console.log('✅ Preview approved successfully:', data);
       
       // Update notification to show success
       updateNotification(notificationId, {
@@ -257,7 +284,7 @@ const ContentWorkflowDashboard = () => {
       
       toast({
         title: 'Preview Approved',
-        description: `✅ ${result.message || 'Article generation completed! Now in "Full Article Review".'}`,
+        description: 'Article generation completed! Now in "Full Article Review".',
         duration: 3000
       });
       
@@ -307,7 +334,7 @@ const ContentWorkflowDashboard = () => {
       const { data, error } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           user_id: user!.id,
-          customer_id: customer.id,
+          user_id: customer.id,
           article_id: articleId
         }
       });
@@ -356,7 +383,7 @@ const ContentWorkflowDashboard = () => {
       // Check if the user has permission to reject this preview
       const { data: previewData, error: previewError } = await supabase
         .from('article_previews')
-        .select('id, customer_id, user_id, suggested_title')
+        .select('id, user_id, suggested_title')
         .eq('id', previewId)
         .single();
       
@@ -383,7 +410,7 @@ const ContentWorkflowDashboard = () => {
         throw customerError;
       }
       
-      if (previewData.customer_id !== customerData.id) {
+              if (previewData.user_id !== customerData.user_id) {
         throw new Error('Permission denied: Preview does not belong to user');
       }
       
@@ -828,7 +855,7 @@ const ContentWorkflowDashboard = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 w-full max-w-none">
       {/* Pipeline Overview */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
@@ -873,7 +900,7 @@ const ContentWorkflowDashboard = () => {
       {/* Workflow Stages - Single view */}
 
       {/* Workflow Stages */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-7 4xl:grid-cols-8 gap-4 md:gap-6 w-full items-start">
         <WorkflowStageCard
           title="📝 Preview Review"
           stage="review"

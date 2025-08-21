@@ -19,7 +19,7 @@ END $$;
 
 -- Create function to calculate next publish date
 CREATE OR REPLACE FUNCTION calculate_next_publish_date(
-  customer_id UUID,
+  user_id UUID,
   reference_date TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 ) RETURNS TIMESTAMP WITH TIME ZONE AS $$
 DECLARE
@@ -30,7 +30,7 @@ BEGIN
   SELECT publishing_interval_days, publishing_time, next_publish_date
   INTO customer_settings
   FROM customers
-  WHERE id = customer_id;
+  WHERE id = user_id;
   
   -- If no next publish date is set, use reference date + interval
   IF customer_settings.next_publish_date IS NULL THEN
@@ -56,13 +56,13 @@ BEGIN
     SELECT publishing_interval_days, publishing_time, publishing_mode
     INTO customer_settings
     FROM customers
-    WHERE id = NEW.customer_id;
+    WHERE id = NEW.user_id;
     
     -- If auto publishing is enabled, update next publish date
     IF customer_settings.publishing_mode = 'auto' THEN
       UPDATE customers
       SET next_publish_date = (NEW.published_at::DATE + customer_settings.publishing_interval_days * INTERVAL '1 day')::DATE + customer_settings.publishing_time
-      WHERE id = NEW.customer_id;
+      WHERE id = NEW.user_id;
     END IF;
   END IF;
   

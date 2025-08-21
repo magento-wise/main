@@ -100,8 +100,25 @@ verify_jwt = true
 [functions.youtube-monitor]
 verify_jwt = true
 
+[functions.generate-full-article]
+verify_jwt = true
+
+# Disable CORS for all functions
+[functions]
+[functions.cors]
+enabled = false
+
 [functions.process-queued-banners]
 verify_jwt = true
 
 [functions.recover-failed-api-keys]
 verify_jwt = true
+
+[functions.grant-owner-access]
+verify_jwt = false
+
+[functions.test-owner-access]
+verify_jwt = false
+
+[functions.create-customer-if-missing]
+verify_jwt = false

@@ -23,7 +23,6 @@ export interface BannerGenerationResult {
 export interface UserBannerSettings {
   id: string;
   user_id: string;
-  customer_id: string;
   primary_brand_color?: string;
   secondary_brand_color?: string;
   design_style?: string;
@@ -184,7 +183,6 @@ export class CorrectedBannerGenerationService {
         .insert({
           article_id: articleId,
           user_id: userId,
-          customer_id: customerId,
           banner_url: bannerUrl,
           banner_prompt: prompt,
           generation_status: 'completed',
@@ -220,7 +218,6 @@ export class CorrectedBannerGenerationService {
         .insert({
           article_id: articleId,
           user_id: userId,
-          customer_id: customerId,
           generation_status: 'failed',
           error_message: error.message,
           generation_started_at: new Date(startTime).toISOString(),

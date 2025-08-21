@@ -145,7 +145,7 @@ const MonitoringStrip: React.FC = () => {
       // Get customer ID
       const { data: customer } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, created_at')
         .eq('user_id', user?.id)
         .single();
 
@@ -163,7 +163,7 @@ const MonitoringStrip: React.FC = () => {
       const { data: articles } = await supabase
         .from('articles')
         .select('workflow_stage, status, created_at')
-        .eq('customer_id', customer.id);
+        .eq('user_id', user?.id);
 
       // Fetch article previews
       const { data: previews } = await supabase
@@ -175,11 +175,23 @@ const MonitoringStrip: React.FC = () => {
       const { data: youtubeChannels } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id);
+        .eq('user_id', user?.id);
 
-      // Process system status
+      // Process system status - Use user-specific timestamp for new users
       const currentDate = new Date();
-      const lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : currentDate;
+      
+      // For new users, use their account creation time or current time
+      // For existing users with data, use the global system check time
+      let lastCheck: Date;
+      
+      if (!articles || articles.length === 0) {
+        // New user - use account creation time or current time
+        lastCheck = customer.created_at ? new Date(customer.created_at) : currentDate;
+      } else {
+        // Existing user - use global system check time
+        lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : currentDate;
+      }
+      
       const timeSinceLastCheck = currentDate.getTime() - lastCheck.getTime();
       const isStale = timeSinceLastCheck > 10 * 60 * 1000; // 10 minutes
 
@@ -306,10 +318,10 @@ const MonitoringStrip: React.FC = () => {
   }
 
   return (
-    <Card className={`backdrop-blur-md border-2 mb-6 transition-all duration-300 ${getStatusColor(systemStatus.overall)}`}>
-      <CardContent className="p-4">
+    <Card className={`backdrop-blur-md border-2 mb-6 transition-all duration-300 ${getStatusColor(systemStatus.overall)}`} data-dev-id="monitoring-strip-card">
+      <CardContent className="p-4" data-dev-id="monitoring-strip-content">
         {/* Compact Status Bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between" data-dev-id="monitoring-strip-status-bar">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               {getStatusIcon(systemStatus.overall)}
@@ -424,9 +436,9 @@ const MonitoringStrip: React.FC = () => {
             {channels.length > 0 && (
               <div className="space-y-2">
                 <h4 className="text-sm font-medium text-white">YouTube Channels</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
                   {channels.map((channel) => (
-                    <div key={channel.id} className="flex items-center justify-between p-2 bg-gray-700/50 rounded">
+                    <div key={channel.id} className="flex items-center justify-between p-2 bg-gray-700/50 rounded h-12">
                       <div className="flex items-center gap-2">
                         <div className={`w-2 h-2 rounded-full ${
                           channel.status === 'active' ? 'bg-green-400' : 'bg-red-400'

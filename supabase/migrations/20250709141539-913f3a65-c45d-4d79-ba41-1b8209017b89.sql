@@ -20,7 +20,7 @@ ADD COLUMN IF NOT EXISTS generation_article_id UUID REFERENCES articles(id);
 CREATE TABLE IF NOT EXISTS publishing_queue (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   article_id UUID NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
-  customer_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
   user_id UUID NOT NULL,
   scheduled_date TIMESTAMP WITH TIME ZONE NOT NULL,
   publish_method TEXT NOT NULL DEFAULT 'manual', -- 'manual', 'auto_wordpress', 'auto_schedule'
@@ -43,14 +43,14 @@ ON publishing_queue
 FOR ALL 
 USING (EXISTS (
   SELECT 1 FROM customers 
-  WHERE customers.id = publishing_queue.customer_id 
+  WHERE customers.id = publishing_queue.user_id 
   AND customers.user_id = auth.uid()
 ));
 
 -- Create indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_publishing_queue_scheduled_date ON publishing_queue(scheduled_date);
 CREATE INDEX IF NOT EXISTS idx_publishing_queue_status ON publishing_queue(status);
-CREATE INDEX IF NOT EXISTS idx_publishing_queue_customer_id ON publishing_queue(customer_id);
+CREATE INDEX IF NOT EXISTS idx_publishing_queue_user_id ON publishing_queue(user_id);
 CREATE INDEX IF NOT EXISTS idx_articles_workflow_stage ON articles(workflow_stage);
 
 -- Function to automatically move approved previews to full article generation
@@ -61,7 +61,7 @@ BEGIN
   IF NEW.status = 'approved' AND OLD.status != 'approved' THEN
     -- Create a full article record
     INSERT INTO articles (
-      customer_id,
+      user_id,
       title,
       video_id,
       channel_name,
@@ -70,7 +70,7 @@ BEGIN
       queued_for_generation_at,
       status
     ) VALUES (
-      (SELECT customer_id FROM customers WHERE user_id = NEW.user_id LIMIT 1),
+      (SELECT user_id FROM customers WHERE user_id = NEW.user_id LIMIT 1),
       NEW.suggested_title,
       NEW.video_id,
       NEW.channel_name,
@@ -86,7 +86,7 @@ BEGIN
     -- Create notification for article generation
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
@@ -133,15 +133,15 @@ BEGIN
     -- Add to publishing queue
     INSERT INTO publishing_queue (
       article_id,
-      customer_id,
+      user_id,
       user_id,
       scheduled_date,
       publish_method,
       status
     ) VALUES (
       NEW.id,
-      NEW.customer_id,
-      (SELECT user_id FROM customers WHERE id = NEW.customer_id),
+      NEW.user_id,
+      (SELECT user_id FROM customers WHERE id = NEW.user_id),
       CASE 
         WHEN NEW.auto_publish_enabled AND NEW.scheduled_publish_date IS NOT NULL 
         THEN NEW.scheduled_publish_date

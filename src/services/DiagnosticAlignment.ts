@@ -285,7 +285,7 @@ export class DiagnosticAlignment {
     console.log('🔍 DiagnosticAlignment: Starting comparison between rotation and diagnostic systems...');
     
     try {
-      // Import UnifiedYouTubeKeyDetector dynamically to avoid circular imports
+      // Import UnifiedYouTubeKeyDetector statically
       const { UnifiedYouTubeKeyDetector } = await import('./UnifiedYouTubeKeyDetector');
       
       // Get results from rotation system

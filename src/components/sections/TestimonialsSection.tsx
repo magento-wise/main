@@ -17,25 +17,25 @@ const TestimonialsSection = () => {
   ];
 
   return (
-    <section className="py-20 bg-black/20">
+    <section className="py-24 bg-black/20">
       <div className="container mx-auto px-6">
-        <h2 className="text-4xl md:text-5xl font-bold text-center text-white mb-16">
+        <h2 className="text-4xl md:text-6xl font-bold text-center text-white mb-20">
           What Our <span className="bg-gradient-to-r from-yellow-400 to-orange-400 bg-clip-text text-transparent">Clients Say</span>
         </h2>
         
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+        <div className="grid md:grid-cols-2 gap-12 max-w-6xl mx-auto">
           {testimonials.map((testimonial, index) => (
-            <Card key={index} className="bg-white/5 backdrop-blur-md border-white/10">
-              <CardHeader>
-                <div className="flex items-center space-x-1 mb-2">
+            <Card key={index} className="glass-card glass-card-hover p-8 rounded-2xl">
+              <CardHeader className="pb-6">
+                <div className="flex items-center space-x-1 mb-4">
                   {[...Array(testimonial.stars)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 text-yellow-400 fill-current" />
+                    <Star key={i} className="w-6 h-6 text-yellow-400 fill-current" />
                   ))}
                 </div>
-                <CardTitle className="text-white text-lg">{testimonial.name}</CardTitle>
+                <CardTitle className="text-white text-2xl font-bold">{testimonial.name}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-300 italic">"{testimonial.text}"</p>
+                <p className="text-gray-300 text-lg leading-relaxed italic">"{testimonial.text}"</p>
               </CardContent>
             </Card>
           ))}

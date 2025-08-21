@@ -32,17 +32,17 @@ serve(async (req) => {
     const { data: articleCount } = await supabase
       .from('articles')
       .select('id', { count: 'exact', head: true })
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
 
     const { data: previewCount } = await supabase
       .from('article_previews') 
       .select('id', { count: 'exact', head: true })
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
 
     const { data: bannerCount } = await supabase
       .from('article_banners')
       .select('id', { count: 'exact', head: true })
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
 
     console.log(`📊 Found: ${articleCount?.length || 0} articles, ${previewCount?.length || 0} previews, ${bannerCount?.length || 0} banners`)
 
@@ -50,7 +50,7 @@ serve(async (req) => {
     const { error: bannersError } = await supabase
       .from('article_banners')
       .delete()
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
 
     if (bannersError) {
       throw new Error(`Failed to delete banners: ${bannersError.message}`)
@@ -62,7 +62,7 @@ serve(async (req) => {
     const { error: articlesError } = await supabase
       .from('articles')
       .delete()
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
 
     if (articlesError) {
       throw new Error(`Failed to delete articles: ${articlesError.message}`)
@@ -74,7 +74,7 @@ serve(async (req) => {
     const { error: previewsError } = await supabase
       .from('article_previews')
       .delete()
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
 
     if (previewsError) {
       throw new Error(`Failed to delete previews: ${previewsError.message}`)
@@ -89,7 +89,7 @@ serve(async (req) => {
         articles_generated: 0,
         last_video_processed: null
       })
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
 
     if (channelsError) {
       throw new Error(`Failed to reset channels: ${channelsError.message}`)
@@ -113,7 +113,7 @@ serve(async (req) => {
     const { error: notificationsError } = await supabase
       .from('notifications')
       .delete()
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .in('type', ['article_preview', 'banner_generation', 'publishing_queue', 'final_approval'])
 
     if (notificationsError) {

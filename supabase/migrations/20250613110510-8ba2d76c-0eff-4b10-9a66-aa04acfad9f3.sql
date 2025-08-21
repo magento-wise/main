@@ -17,7 +17,7 @@ WHERE status IN ('error', 'processing', 'completed');
 -- 3. Verify SEO keywords are linked to the test client
 SELECT k.keyword_text, k.keyword_type, k.is_primary 
 FROM seo_keywords k
-JOIN clients c ON k.customer_id = c.id 
+JOIN clients c ON k.user_id = c.id 
 WHERE c.email = 'yacov@ygl.co.il'
 ORDER BY k.priority_order;
 

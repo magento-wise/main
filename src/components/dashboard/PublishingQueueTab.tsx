@@ -5,7 +5,7 @@ interface PublishingQueueArticle {
   id: string;
   title: string;
   content: string;
-  customer_id: string;
+  user_id: string;
   status: string;
   workflow_stage: string;
   created_at: string;
@@ -19,7 +19,7 @@ interface PublishingQueueArticle {
 interface PublishingQueueItem {
   id: string;
   article_id: string;
-  customer_id: string;
+  user_id: string;
   user_id: string;
   scheduled_date: string;
   publish_method: string;

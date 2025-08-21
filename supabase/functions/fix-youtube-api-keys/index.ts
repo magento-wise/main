@@ -14,9 +14,7 @@ interface YouTubeKeyFix {
   daily_quota_limit: number;
   error_count: number;
   last_error_at?: string;
-  last_error?: string;
-  rotation_status?: string;
-  quota_exceeded?: boolean;
+  updated_at?: string;
 }
 
 serve(async (req) => {
@@ -33,9 +31,8 @@ serve(async (req) => {
 
     // Step 1: Get all YouTube API keys
     const { data: allKeys, error: fetchError } = await supabase
-      .from('platform_api_keys')
+      .from('youtube_api_keys')
       .select('*')
-      .eq('provider', 'youtube')
       .order('created_at', { ascending: false });
 
     if (fetchError) {
@@ -112,22 +109,14 @@ serve(async (req) => {
             fixData.status = 'active';
             fixData.error_count = 0;
             fixData.last_error_at = null;
-            fixData.last_error = null;
-            fixData.rotation_status = 'in_use';
-            fixData.quota_exceeded = false;
           } else if (response.status === 403 && fixReason.includes('quota')) {
             // Quota exceeded - mark properly
             fixData.status = 'quota_exceeded';
             fixData.daily_quota_used = key.daily_quota_limit;
-            fixData.rotation_status = 'excluded';
-            fixData.quota_exceeded = true;
-            fixData.last_error = 'Daily quota exceeded';
             fixData.last_error_at = new Date().toISOString();
           } else {
             // Failed key
             fixData.status = 'failed';
-            fixData.rotation_status = 'excluded';
-            fixData.last_error = fixReason;
             fixData.last_error_at = new Date().toISOString();
           }
 
@@ -148,7 +137,7 @@ serve(async (req) => {
     console.log(`🔧 Applying ${fixes.length} fixes...`);
     for (const fix of fixes) {
       const { error: updateError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .update(fix)
         .eq('id', fix.id);
 
@@ -161,21 +150,19 @@ serve(async (req) => {
 
     // Step 4: Check if we need to activate new keys
     const { data: activeKeys } = await supabase
-      .from('platform_api_keys')
+      .from('youtube_api_keys')
       .select('*')
-      .eq('provider', 'youtube')
-      .eq('status', 'active');
+      .eq('is_active', true);
 
     if (!activeKeys || activeKeys.length === 0) {
       console.log('⚠️ No active YouTube API keys found - checking for new keys to activate');
       
-      // Look for keys that might be disabled but could be activated
-      const { data: potentialKeys } = await supabase
-        .from('platform_api_keys')
-        .select('*')
-        .eq('provider', 'youtube')
-        .in('status', ['disabled', 'error'])
-        .order('created_at', { ascending: false });
+              // Look for keys that might be disabled but could be activated
+        const { data: potentialKeys } = await supabase
+          .from('youtube_api_keys')
+          .select('*')
+          .eq('is_active', false)
+          .order('created_at', { ascending: false });
 
       for (const key of potentialKeys || []) {
         console.log(`🔄 Attempting to reactivate key: ${key.id.substring(0, 8)}`);
@@ -190,14 +177,10 @@ serve(async (req) => {
           if (response.ok) {
             // Key is working - activate it
             const { error: activateError } = await supabase
-              .from('platform_api_keys')
+              .from('youtube_api_keys')
               .update({
-                status: 'active',
+                is_active: true,
                 error_count: 0,
-                last_error_at: null,
-                last_error: null,
-                rotation_status: 'in_use',
-                quota_exceeded: false,
                 updated_at: new Date().toISOString()
               })
               .eq('id', key.id);

@@ -6,12 +6,18 @@ import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import ChannelManager from '@/components/ChannelManager';
+import UsageSummary from '@/components/customer/UsageSummary';
+import UpgradeBanner from '@/components/customer/UpgradeBanner';
+import ScanCountdown from '@/components/customer/ScanCountdown';
+import UnifiedDataBanner from '@/components/UnifiedDataBanner';
+import NewVideosBanner from '@/components/channels/NewVideosBanner';
 
 const Channels = () => {
   const { user, loading } = useAuth();
   const { data: customer, isLoading, error } = useCustomerData(user, loading);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [showUpgradeBanner, setShowUpgradeBanner] = useState(true);
   const location = useLocation();
 
   const handleUpdate = () => {
@@ -30,35 +36,18 @@ const Channels = () => {
     
     try {
       toast({
-        title: "Syncing Channels",
-        description: "Scanning YouTube channels for new content...",
+        title: "Redirecting to Emergency Dashboard",
+        description: "Taking you to the emergency processing dashboard...",
       });
 
-      // Trigger YouTube monitor
-      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
-        body: { 
-          action: 'full_sync',
-          customerId: customer.id,
-          userId: user?.id
-        }
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      toast({
-        title: "Sync Complete",
-        description: "Successfully synced all YouTube channels.",
-      });
-
-      // Refresh the page data
-      handleUpdate();
+      // Redirect to emergency dashboard
+      window.location.href = '/emergency-dashboard';
+      
     } catch (error: any) {
-      console.error('Error syncing channels:', error);
+      console.error('Error redirecting:', error);
       toast({
-        title: "Sync Failed",
-        description: error.message || "Failed to sync channels. Please try again.",
+        title: "Redirect Failed",
+        description: "Please manually navigate to /emergency-dashboard",
         variant: "destructive"
       });
     } finally {
@@ -66,7 +55,7 @@ const Channels = () => {
     }
   };
 
-  console.log('🔍 Channels Page Debug:', {
+          console.log('Channels Page Debug:', {
     user: user?.id,
     userEmail: user?.email,
     authLoading: loading,
@@ -116,7 +105,15 @@ const Channels = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 px-4 py-6 lg:px-6 xl:px-8">
-      <div className="max-w-[1440px] mx-auto w-full">
+      {/* Upgrade Banner */}
+      {showUpgradeBanner && (
+        <UpgradeBanner 
+          userId={user?.id || ''} 
+          onClose={() => setShowUpgradeBanner(false)}
+        />
+      )}
+      
+      <div className="w-full">
         <div className="mb-8 lg:mb-10">
           <div className="flex items-center gap-4 mb-3">
             <h1 className="text-2xl lg:text-3xl font-bold text-white">Channel Manager</h1>
@@ -130,8 +127,18 @@ const Channels = () => {
           <p className="text-base lg:text-lg text-gray-300">Manage your YouTube channels and publishing settings</p>
         </div>
         
+        {/* New Videos Banner */}
+        <div className="mb-6">
+          <NewVideosBanner />
+        </div>
+        
+        {/* Unified Data Banner */}
+        <div className="mb-6">
+          <UnifiedDataBanner userId={user?.id || ''} showScanCountdown={true} />
+        </div>
+        
         <ChannelManager 
-          customerId={customer.id} 
+          customerId={customer.user_id} 
           onStatsUpdate={handleUpdate}
           isExternalSync={isSyncing}
         />

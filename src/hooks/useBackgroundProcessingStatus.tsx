@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 export interface ProcessingStatus {
   new_suggestions: boolean;
+  generating_full_article: boolean;
   awaiting_final_approval: boolean; 
   publishing: boolean;
   published: boolean;
@@ -11,6 +12,7 @@ export interface ProcessingStatus {
 export const useBackgroundProcessingStatus = () => {
   const [processingStatus, setProcessingStatus] = useState<ProcessingStatus>({
     new_suggestions: false,
+    generating_full_article: false,
     awaiting_final_approval: false,
     publishing: false,
     published: false
@@ -30,12 +32,19 @@ export const useBackgroundProcessingStatus = () => {
         .eq('status', 'pending')
         .gte('created_at', fiveMinutesAgo);
 
-      // Check for articles in generation stage
-      const { data: generatingArticles } = await supabase
+      // Check for articles actively generating full content
+      const { data: generatingFullArticles } = await supabase
         .from('articles')
         .select('workflow_stage, status')
-        .in('workflow_stage', ['queued_for_generation', 'generating_banner'])
-        .eq('status', 'pending');
+        .eq('workflow_stage', 'generating_full_article')
+        .in('status', ['pending', 'generating']);
+
+      // Check for articles in other processing stages  
+      const { data: otherProcessingArticles } = await supabase
+        .from('articles')
+        .select('workflow_stage, status')
+        .in('workflow_stage', ['queued_for_generation', 'generating_banner', 'awaiting_final_approval'])
+        .in('status', ['pending', 'generating']);
 
       // Check for articles in publishing queue
       const { data: publishingArticles } = await supabase
@@ -51,7 +60,8 @@ export const useBackgroundProcessingStatus = () => {
 
       setProcessingStatus({
         new_suggestions: (recentPreviews?.length || 0) > 0,
-        awaiting_final_approval: (generatingArticles?.length || 0) > 0 || (generatingBanners?.length || 0) > 0,
+        generating_full_article: (generatingFullArticles?.length || 0) > 0,
+        awaiting_final_approval: (otherProcessingArticles?.length || 0) > 0 || (generatingBanners?.length || 0) > 0,
         publishing: (publishingArticles?.length || 0) > 0,
         published: false // Published items don't need processing indicator
       });
@@ -61,7 +71,8 @@ export const useBackgroundProcessingStatus = () => {
       const newLastActivity = { ...lastActivity };
       
       if ((recentPreviews?.length || 0) > 0) newLastActivity.new_suggestions = now;
-      if ((generatingArticles?.length || 0) > 0 || (generatingBanners?.length || 0) > 0) newLastActivity.awaiting_final_approval = now;
+      if ((generatingFullArticles?.length || 0) > 0) newLastActivity.generating_full_article = now;
+      if ((otherProcessingArticles?.length || 0) > 0 || (generatingBanners?.length || 0) > 0) newLastActivity.awaiting_final_approval = now;
       if ((publishingArticles?.length || 0) > 0) newLastActivity.publishing = now;
       
       setLastActivity(newLastActivity);

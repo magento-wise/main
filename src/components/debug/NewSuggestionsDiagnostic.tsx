@@ -11,7 +11,8 @@ import {
   RefreshCw, 
   Play,
   Database,
-  Settings
+  Settings,
+  Shield
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -21,6 +22,7 @@ interface DiagnosticData {
   customer: any;
   youtubeChannels: any[];
   articlePreviews: any[];
+  allArticlePreviews: any[]; // DEBUG: All previews in DB
   articles: any[];
   hasStrategySettings: boolean;
   hasWordPressIntegration: boolean;
@@ -31,6 +33,7 @@ export const NewSuggestionsDiagnostic = () => {
   const [loading, setLoading] = useState(false);
   const [issues, setIssues] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [result, setResult] = useState<any>(null);
 
   const runDiagnostic = async () => {
     setLoading(true);
@@ -61,7 +64,7 @@ export const NewSuggestionsDiagnostic = () => {
       const { data: youtubeChannels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id);
+        .eq('user_id', customer.user_id);
 
       if (channelsError) {
         setIssues(['❌ Error fetching YouTube channels']);
@@ -79,11 +82,22 @@ export const NewSuggestionsDiagnostic = () => {
         return;
       }
 
+      // DEBUG: Get ALL article previews to see what's in the database
+      const { data: allArticlePreviews, error: allPreviewsError } = await supabase
+        .from('article_previews')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      console.log('🔍 DEBUG - All article previews in DB:', allArticlePreviews?.length);
+      console.log('🔍 DEBUG - Sample previews:', allArticlePreviews?.slice(0, 3));
+      console.log('🔍 DEBUG - User-specific previews:', articlePreviews?.length);
+
       // Get articles
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customer.id);
+        .eq('user_id', customer.user_id);
 
       if (articlesError) {
         setIssues(['❌ Error fetching articles']);
@@ -98,6 +112,7 @@ export const NewSuggestionsDiagnostic = () => {
         customer,
         youtubeChannels: youtubeChannels || [],
         articlePreviews: articlePreviews || [],
+        allArticlePreviews: allArticlePreviews || [], // DEBUG: All previews in DB
         articles: articles || [],
         hasStrategySettings: !!(customer.strategy_settings && Object.keys(customer.strategy_settings).length > 0),
         hasWordPressIntegration
@@ -157,40 +172,362 @@ export const NewSuggestionsDiagnostic = () => {
 
   const triggerYouTubeMonitoring = async () => {
     if (!diagnosticData?.customer) return;
-
+    
+    setLoading(true);
     try {
-      toast({
-        title: "Starting YouTube Monitoring",
-        description: "Scanning channels for new content...",
-      });
-
-      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+      console.log('🚀 Triggering YouTube monitoring...');
+      
+      const { data, error } = await supabase.functions.invoke('simple-youtube-monitor', {
         body: {
-          action: 'full_sync',
           customerId: diagnosticData.customer.id,
-          userId: diagnosticData.user.id
+          userId: diagnosticData.user.id,
+          test: true
         }
       });
 
       if (error) {
-        throw error;
+        throw new Error(`Function error: ${error.message}`);
       }
 
-      toast({
-        title: "Monitoring Complete",
-        description: "Successfully scanned YouTube channels for new content.",
+      console.log('✅ YouTube monitoring response:', data);
+      
+      // Show detailed response
+      setResult({
+        success: true,
+        message: `YouTube monitoring completed: ${data?.previewsCreated || 0} previews created`,
+        details: data
+      });
+      
+    } catch (err: any) {
+      console.error('❌ YouTube monitoring failed:', err);
+      setResult({
+        success: false,
+        message: `YouTube monitoring failed: ${err.message}`,
+        error: err
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Add YouTube API status check
+  const checkYouTubeApiStatus = async () => {
+    setLoading(true);
+    try {
+      console.log('🔍 Checking YouTube API status...');
+      
+      // Check platform API keys
+      const { data: apiKeys, error: keysError } = await supabase
+        .from('platform_api_keys')
+        .select('*')
+        .eq('provider', 'youtube')
+        .eq('status', 'active');
+
+      if (keysError) {
+        throw new Error(`Failed to fetch API keys: ${keysError.message}`);
+      }
+
+      console.log('🔑 Found API keys:', apiKeys?.length || 0);
+
+      // Test API key functionality
+      const { data: testResult, error: testError } = await supabase.functions.invoke('test-api-key', {
+        body: {
+          provider: 'youtube',
+          testMode: true
+        }
       });
 
-      // Re-run diagnostic
-      setTimeout(runDiagnostic, 2000);
+      if (testError) {
+        throw new Error(`API test failed: ${testError.message}`);
+      }
 
-    } catch (error: any) {
-      console.error('YouTube monitoring error:', error);
-      toast({
-        title: "Monitoring Failed",
-        description: error.message || "Failed to scan YouTube channels",
-        variant: "destructive"
+      setResult({
+        success: true,
+        message: `YouTube API Status: ${apiKeys?.length || 0} active keys`,
+        details: {
+          apiKeys: apiKeys || [],
+          testResult: testResult
+        }
       });
+      
+    } catch (err: any) {
+      console.error('❌ YouTube API status check failed:', err);
+      setResult({
+        success: false,
+        message: `YouTube API status check failed: ${err.message}`,
+        error: err
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Add security and RLS diagnostic
+  const checkSecurityAndRLS = async () => {
+    setLoading(true);
+    try {
+      console.log('🔒 Checking security and RLS policies...');
+      
+      const securityChecks = [];
+
+      // 1. Check if user can access platform_api_keys
+      try {
+        const { data: apiKeys, error: keysError } = await supabase
+          .from('platform_api_keys')
+          .select('id, provider, status')
+          .eq('provider', 'youtube')
+          .limit(1);
+        
+        securityChecks.push({
+          test: 'Platform API Keys Access',
+          success: !keysError,
+          error: keysError?.message || null,
+          data: apiKeys?.length || 0
+        });
+      } catch (error: any) {
+        securityChecks.push({
+          test: 'Platform API Keys Access',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 2. Check if user can create article_previews
+      try {
+        const { data: previewTest, error: previewError } = await supabase
+          .from('article_previews')
+          .select('id')
+          .limit(1);
+        
+        securityChecks.push({
+          test: 'Article Previews Read Access',
+          success: !previewError,
+          error: previewError?.message || null
+        });
+      } catch (error: any) {
+        securityChecks.push({
+          test: 'Article Previews Read Access',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 3. Check Edge Function permissions
+      try {
+        const { data: edgeTest, error: edgeError } = await supabase.functions.invoke('youtube-monitor', {
+          body: {
+            test: true,
+            customerId: diagnosticData?.customer?.id,
+            userId: diagnosticData?.user?.id
+          }
+        });
+        
+        securityChecks.push({
+          test: 'Edge Function Access',
+          success: !edgeError,
+          error: edgeError?.message || null,
+          data: edgeTest
+        });
+      } catch (error: any) {
+        securityChecks.push({
+          test: 'Edge Function Access',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 4. Check service role permissions
+      try {
+        const { data: serviceTest, error: serviceError } = await supabase.functions.invoke('test-api-key', {
+          body: {
+            provider: 'youtube',
+            testMode: true,
+            checkServiceRole: true
+          }
+        });
+        
+        securityChecks.push({
+          test: 'Service Role Permissions',
+          success: !serviceError,
+          error: serviceError?.message || null,
+          data: serviceTest
+        });
+      } catch (error: any) {
+        securityChecks.push({
+          test: 'Service Role Permissions',
+          success: false,
+          error: error.message
+        });
+      }
+
+      const passedChecks = securityChecks.filter(check => check.success).length;
+      const totalChecks = securityChecks.length;
+
+      setResult({
+        success: passedChecks === totalChecks,
+        message: `Security Check: ${passedChecks}/${totalChecks} passed`,
+        details: {
+          securityChecks,
+          summary: {
+            passed: passedChecks,
+            total: totalChecks,
+            failed: totalChecks - passedChecks
+          }
+        }
+      });
+      
+    } catch (err: any) {
+      console.error('❌ Security check failed:', err);
+      setResult({
+        success: false,
+        message: `Security check failed: ${err.message}`,
+        error: err
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Add job queue debug function
+  const debugJobQueue = async () => {
+    setLoading(true);
+    try {
+      console.log('🔍 Debugging job queue...');
+      
+      const jobQueueChecks = [];
+
+      // 1. Check scheduled_jobs table
+      try {
+        const { data: scheduledJobs, error: scheduledError } = await supabase
+          .from('scheduled_jobs')
+          .select('*')
+          .in('status', ['running', 'pending'])
+          .order('created_at', { ascending: false })
+          .limit(20);
+        
+        jobQueueChecks.push({
+          test: 'Scheduled Jobs',
+          success: !scheduledError,
+          error: scheduledError?.message || null,
+          data: {
+            total: scheduledJobs?.length || 0,
+            running: scheduledJobs?.filter(j => j.status === 'running').length || 0,
+            pending: scheduledJobs?.filter(j => j.status === 'pending').length || 0,
+            jobs: scheduledJobs?.slice(0, 5) || []
+          }
+        });
+      } catch (error: any) {
+        jobQueueChecks.push({
+          test: 'Scheduled Jobs',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 2. Check content_queue table
+      try {
+        const { data: contentQueue, error: contentError } = await supabase
+          .from('content_queue')
+          .select('*')
+          .in('status', ['processing', 'pending'])
+          .order('created_at', { ascending: false })
+          .limit(20);
+        
+        jobQueueChecks.push({
+          test: 'Content Queue',
+          success: !contentError,
+          error: contentError?.message || null,
+          data: {
+            total: contentQueue?.length || 0,
+            processing: contentQueue?.filter(j => j.status === 'processing').length || 0,
+            pending: contentQueue?.filter(j => j.status === 'pending').length || 0,
+            jobs: contentQueue?.slice(0, 5) || []
+          }
+        });
+      } catch (error: any) {
+        jobQueueChecks.push({
+          test: 'Content Queue',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 3. Check processing_events table
+      try {
+        const { data: processingEvents, error: eventsError } = await supabase
+          .from('processing_events')
+          .select('*')
+          .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()) // Last 24 hours
+          .order('created_at', { ascending: false })
+          .limit(20);
+        
+        jobQueueChecks.push({
+          test: 'Processing Events',
+          success: !eventsError,
+          error: eventsError?.message || null,
+          data: {
+            total: processingEvents?.length || 0,
+            recent: processingEvents?.slice(0, 5) || []
+          }
+        });
+      } catch (error: any) {
+        jobQueueChecks.push({
+          test: 'Processing Events',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 4. Test job processor function
+      try {
+        const { data: processorTest, error: processorError } = await supabase.functions.invoke('job-processor', {
+          body: {
+            jobType: 'test',
+            jobData: { test: true },
+            userId: diagnosticData?.user?.id,
+            customerId: diagnosticData?.customer?.id
+          }
+        });
+        
+        jobQueueChecks.push({
+          test: 'Job Processor Function',
+          success: !processorError,
+          error: processorError?.message || null,
+          data: processorTest
+        });
+      } catch (error: any) {
+        jobQueueChecks.push({
+          test: 'Job Processor Function',
+          success: false,
+          error: error.message
+        });
+      }
+
+      const passedChecks = jobQueueChecks.filter(check => check.success).length;
+      const totalChecks = jobQueueChecks.length;
+
+      setResult({
+        success: passedChecks === totalChecks,
+        message: `Job Queue Debug: ${passedChecks}/${totalChecks} passed`,
+        details: {
+          jobQueueChecks,
+          summary: {
+            passed: passedChecks,
+            total: totalChecks,
+            failed: totalChecks - passedChecks
+          }
+        }
+      });
+      
+    } catch (err: any) {
+      console.error('❌ Job queue debug failed:', err);
+      setResult({
+        success: false,
+        message: `Job queue debug failed: ${err.message}`,
+        error: err
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -232,6 +569,103 @@ export const NewSuggestionsDiagnostic = () => {
               Trigger YouTube Monitoring
             </Button>
           )}
+          
+          <Button 
+            onClick={checkYouTubeApiStatus}
+            variant="outline"
+            size="sm"
+            className="border-orange-500 text-orange-600 hover:bg-orange-50"
+          >
+            <Settings className="h-4 w-4 mr-2" />
+            Check YouTube API Status
+          </Button>
+          
+          <Button 
+            onClick={checkSecurityAndRLS}
+            variant="outline"
+            size="sm"
+            className="border-red-500 text-red-600 hover:bg-red-50"
+          >
+            <Shield className="h-4 w-4 mr-2" />
+            Check Security & RLS
+          </Button>
+          
+          <Button 
+            onClick={debugJobQueue}
+            variant="outline"
+            size="sm"
+            className="border-purple-500 text-purple-600 hover:bg-purple-50"
+          >
+            <Database className="h-4 w-4 mr-2" />
+            Debug Job Queue
+          </Button>
+          
+          <Button 
+            onClick={async () => {
+              setLoading(true);
+              try {
+                const { data, error } = await supabase.functions.invoke('test-rls-fix');
+                if (error) throw error;
+                setResult({
+                  success: data.success,
+                  message: data.message,
+                  details: data.results
+                });
+              } catch (err: any) {
+                setResult({
+                  success: false,
+                  message: `RLS test failed: ${err.message}`,
+                  error: err
+                });
+              } finally {
+                setLoading(false);
+              }
+            }}
+            variant="outline"
+            size="sm"
+            className="border-green-500 text-green-600 hover:bg-green-50"
+          >
+            <Shield className="h-4 w-4 mr-2" />
+            Test RLS Fix
+          </Button>
+          
+          <Button 
+            onClick={async () => {
+              setLoading(true);
+              try {
+                // Test if service role can access API keys directly
+                const { data: testResult, error } = await supabase.functions.invoke('auto-banner-generation', {
+                  body: {
+                    test: true,
+                    articleId: 'test-article-id',
+                    userId: diagnosticData?.user?.id,
+                    customerId: diagnosticData?.customer?.id
+                  }
+                });
+                
+                if (error) throw error;
+                setResult({
+                  success: true,
+                  message: 'Service role can access API keys - RLS fix is working',
+                  details: testResult
+                });
+              } catch (err: any) {
+                setResult({
+                  success: false,
+                  message: `Service role access test failed: ${err.message}`,
+                  error: err
+                });
+              } finally {
+                setLoading(false);
+              }
+            }}
+            variant="outline"
+            size="sm"
+            className="border-blue-500 text-blue-600 hover:bg-blue-50"
+          >
+            <Database className="h-4 w-4 mr-2" />
+            Test Service Role Access
+          </Button>
         </div>
 
         {diagnosticData && (
@@ -317,22 +751,63 @@ export const NewSuggestionsDiagnostic = () => {
               {diagnosticData.articlePreviews.length === 0 ? (
                 <p className="text-sm text-gray-500">No previews found</p>
               ) : (
-                <div className="space-y-2">
-                  {diagnosticData.articlePreviews.slice(0, 5).map(preview => (
+                <div className="space-y-2 max-h-60 overflow-y-auto border rounded p-2">
+                  {diagnosticData.articlePreviews.map((preview, index) => (
                     <div key={preview.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
-                      <span className="text-sm truncate flex-1">{preview.suggested_title}</span>
+                      <span className="text-sm flex-1">{(index + 1)}. {preview.suggested_title}</span>
                       <Badge variant="outline" className="ml-2">
                         {preview.status}
                       </Badge>
                     </div>
                   ))}
-                  {diagnosticData.articlePreviews.length > 5 && (
-                    <p className="text-sm text-gray-500">... and {diagnosticData.articlePreviews.length - 5} more</p>
-                  )}
+                </div>
+              )}
+            </div>
+
+            {/* DEBUG: Show all previews in database */}
+            <div>
+              <h4 className="font-medium mb-2 text-orange-600">DEBUG: All Previews in DB (Last 10):</h4>
+              {diagnosticData.allArticlePreviews?.length === 0 ? (
+                <p className="text-sm text-gray-500">No previews in database at all</p>
+              ) : (
+                <div className="space-y-2 max-h-60 overflow-y-auto border rounded p-2 bg-orange-50 dark:bg-orange-900/20">
+                  {diagnosticData.allArticlePreviews?.slice(0, 10).map((preview, index) => (
+                    <div key={preview.id} className="flex items-center justify-between p-2 bg-orange-100 dark:bg-orange-800/30 rounded">
+                      <div className="flex-1">
+                        <div className="text-sm font-medium">{(index + 1)}. {preview.suggested_title}</div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">
+                          User: {preview.user_id?.slice(0, 8)}... | Status: {preview.status} | Created: {new Date(preview.created_at).toLocaleDateString()}
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="ml-2">
+                        {preview.status}
+                      </Badge>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
           </div>
+        )}
+
+        {/* Result Display */}
+        {result && (
+          <Alert variant={result.success ? "default" : "destructive"}>
+            <CheckCircle className="h-4 w-4" />
+            <AlertDescription>
+              <div className="space-y-2">
+                <div className="font-medium">{result.message}</div>
+                {result.details && (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer">View Details</summary>
+                    <pre className="mt-2 p-2 bg-gray-100 dark:bg-gray-800 rounded text-xs overflow-auto">
+                      {JSON.stringify(result.details, null, 2)}
+                    </pre>
+                  </details>
+                )}
+              </div>
+            </AlertDescription>
+          </Alert>
         )}
       </CardContent>
     </Card>

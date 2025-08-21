@@ -12,52 +12,79 @@ serve(async (req) => {
   }
 
   try {
+    console.log('Function started')
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    console.log('Supabase URL:', supabaseUrl)
+    console.log('Service key exists:', !!supabaseServiceKey)
+    
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const { scheduled = false, trigger = 'manual' } = await req.json()
+    const { scheduled = false, trigger = 'manual', user_id = null } = await req.json()
+    console.log('Request body parsed:', { scheduled, trigger, user_id })
 
-    console.log(`📅 YouTube Monitor Scheduler triggered`)
-    console.log(`⚡ Trigger: ${trigger}`)
-    console.log(`⏰ Scheduled: ${scheduled}`)
+    console.log(`YouTube Monitor Scheduler triggered`)
+    console.log(`Trigger: ${trigger}`)
+    console.log(`Scheduled: ${scheduled}`)
+    console.log(`User ID: ${user_id || 'All users'}`)
 
-    // Get all active channels that need monitoring
-    const { data: activeChannels, error: channelsError } = await supabase
+    // Build query based on whether this is user-specific or general monitoring
+    let channelsQuery = supabase
       .from('youtube_channels')
       .select(`
         id,
         channel_id,
         channel_name,
-        customer_id,
-        monitoring_status,
-        last_checked_at,
-        next_retry_at,
-        retry_attempts,
-        customers!inner(user_id, automation_status)
+        user_id,
+        active_status,
+        created_at,
+        updated_at,
+        next_retry_at
       `)
-      .eq('is_active', true)
-      .in('monitoring_status', ['active', 'error'])
-      .neq('customers.automation_status', 'paused')
+      .eq('active_status', true)
+
+    // If user_id is provided, only monitor that user's channels
+    if (user_id) {
+      console.log(`Monitoring channels for specific user: ${user_id}`)
+      channelsQuery = channelsQuery.eq('user_id', user_id)
+    } else {
+      console.log('Monitoring all active channels (general monitoring)')
+    }
+
+    const { data: activeChannels, error: channelsError } = await channelsQuery
+
+    console.log('Query completed. Data:', activeChannels)
+    console.log('Query error:', channelsError)
 
     if (channelsError) {
       throw new Error(`Failed to fetch channels: ${channelsError.message}`)
     }
 
     if (!activeChannels || activeChannels.length === 0) {
-      console.log('ℹ️ No active channels found for monitoring')
+      console.log('No active channels found for monitoring')
+      console.log('This could mean:')
+      console.log('1. No channels have been added to the system')
+      console.log('2. All channels are inactive')
+      console.log('3. No customers exist in the system')
+      
       return new Response(
         JSON.stringify({
           success: true,
           message: 'No active channels found for monitoring',
+          details: 'No channels have been added to the system yet. Users need to add YouTube channels via the /channels page.',
           channelsProcessed: 0,
-          results: []
+          results: [],
+          recommendations: [
+            'Add YouTube channels via the /channels page',
+            'Ensure channels have active_status = true',
+            'Check that customers exist in the system'
+          ]
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    console.log(`🔍 Found ${activeChannels.length} channels for monitoring`)
+    console.log(`Found ${activeChannels.length} channels for monitoring`)
 
     // Filter channels that are ready for monitoring (not in retry cooldown)
     const now = new Date()
@@ -69,109 +96,128 @@ serve(async (req) => {
       return true
     })
 
-    console.log(`✅ ${readyChannels.length} channels ready for monitoring`)
+    console.log(`${readyChannels.length} channels ready for monitoring`)
+
+    // Process only first 5 channels to avoid timeout
+    const channelsToProcess = readyChannels.slice(0, 5)
+    console.log(`Processing ${channelsToProcess.length} channels to avoid timeout`)
 
     const monitoringResults = []
 
-    // Process channels in batches to avoid overwhelming the system
-    const batchSize = 5
-    for (let i = 0; i < readyChannels.length; i += batchSize) {
-      const batch = readyChannels.slice(i, i + batchSize)
-      
-      console.log(`📦 Processing batch ${Math.floor(i / batchSize) + 1} (${batch.length} channels)`)
+    // Process channels one by one to avoid overwhelming the system
+    for (const channel of channelsToProcess) {
+      try {
+        console.log(`Processing channel: ${channel.channel_name}`)
+        
+        // Get customer data to get user_id
+        const { data: customer, error: customerError } = await supabase
+          .from('customers')
+          .select('user_id, automation_status')
+          .eq('id', channel.user_id)
+          .single()
 
-      // Process each channel in the current batch
-      const batchPromises = batch.map(async (channel) => {
-        try {
-          // Call the youtube-monitor function for this specific channel
-          const monitorResponse = await supabase.functions.invoke('youtube-monitor', {
-            body: {
-              channelId: channel.channel_id,
-              customerId: channel.customer_id,
-              userId: channel.customers.user_id,
-              scheduledRun: scheduled,
-              trigger: `${trigger}_batch`
-            }
+        if (customerError || !customer) {
+          console.error(`Failed to fetch customer data for channel ${channel.channel_name}:`, customerError)
+          monitoringResults.push({
+            channelId: channel.channel_id,
+            channelName: channel.channel_name,
+            success: false,
+            error: 'Failed to fetch customer data'
           })
+          continue
+        }
 
-          if (monitorResponse.error) {
-            console.error(`❌ Failed to monitor channel ${channel.channel_name}:`, monitorResponse.error)
-            return {
-              channelId: channel.channel_id,
-              channelName: channel.channel_name,
-              success: false,
-              error: monitorResponse.error.message || 'Unknown error'
-            }
+        // Skip if automation is paused
+        if (customer.automation_status === 'paused') {
+          console.log(`Skipping channel ${channel.channel_name} - automation paused`)
+          monitoringResults.push({
+            channelId: channel.channel_id,
+            channelName: channel.channel_name,
+            success: true,
+            skipped: true,
+            reason: 'Automation paused'
+          })
+          continue
+        }
+
+        // Call the youtube-monitor function for this specific channel
+        console.log(`Calling youtube-monitor for ${channel.channel_name}`)
+        
+        const monitorResponse = await supabase.functions.invoke('youtube-monitor', {
+          body: {
+            channelId: channel.channel_id,
+            customerId: channel.user_id,
+            userId: customer.user_id,
+            scheduledRun: scheduled,
+            trigger: `${trigger}_batch`
           }
+        })
 
-          console.log(`✅ Successfully monitored channel: ${channel.channel_name}`)
-          return {
+        if (monitorResponse.error) {
+          console.error(`Failed to monitor channel ${channel.channel_name}:`, monitorResponse.error)
+          monitoringResults.push({
+            channelId: channel.channel_id,
+            channelName: channel.channel_name,
+            success: false,
+            error: monitorResponse.error.message || 'Unknown error'
+          })
+        } else {
+          console.log(`Successfully monitored channel: ${channel.channel_name}`)
+          monitoringResults.push({
             channelId: channel.channel_id,
             channelName: channel.channel_name,
             success: true,
             data: monitorResponse.data
-          }
-
-        } catch (error) {
-          console.error(`❌ Error monitoring channel ${channel.channel_name}:`, error)
-          return {
-            channelId: channel.channel_id,
-            channelName: channel.channel_name,
-            success: false,
-            error: error.message
-          }
+          })
         }
-      })
 
-      // Wait for current batch to complete
-      const batchResults = await Promise.all(batchPromises)
-      monitoringResults.push(...batchResults)
-
-      // Add delay between batches to avoid rate limiting
-      if (i + batchSize < readyChannels.length) {
-        console.log('⏳ Waiting 2 seconds before next batch...')
-        await new Promise(resolve => setTimeout(resolve, 2000))
+      } catch (error) {
+        console.error(`Error monitoring channel ${channel.channel_name}:`, error)
+        monitoringResults.push({
+          channelId: channel.channel_id,
+          channelName: channel.channel_name,
+          success: false,
+          error: error.message
+        })
       }
     }
 
-    // Calculate summary statistics
-    const successCount = monitoringResults.filter(r => r.success).length
-    const errorCount = monitoringResults.filter(r => !r.success).length
+      // Calculate summary statistics
+      const successCount = monitoringResults.filter(r => r.success).length
+      const errorCount = monitoringResults.filter(r => !r.success).length
 
-    console.log(`📊 Monitoring completed: ${successCount} success, ${errorCount} errors`)
+      console.log(`Monitoring completed: ${successCount} success, ${errorCount} errors`)
 
-    // Update system health check
-    await supabase.rpc('update_system_health_check')
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: `Processed ${channelsToProcess.length} of ${readyChannels.length} ready channels`,
+          trigger,
+          scheduled,
+          totalChannels: activeChannels.length,
+          readyChannels: readyChannels.length,
+          channelsProcessed: channelsToProcess.length,
+          successCount,
+          errorCount,
+          results: monitoringResults,
+          note: `Processed only first ${channelsToProcess.length} channels to avoid timeout`,
+          completedAt: new Date().toISOString()
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        message: `Processed ${activeChannels.length} channels (${readyChannels.length} ready)`,
-        trigger,
-        scheduled,
-        totalChannels: activeChannels.length,
-        readyChannels: readyChannels.length,
-        channelsProcessed: monitoringResults.length,
-        successCount,
-        errorCount,
-        results: monitoringResults,
-        completedAt: new Date().toISOString()
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-
-  } catch (error) {
-    console.error('❌ YouTube monitor scheduler error:', error)
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message,
-        details: 'Failed to schedule YouTube monitoring'
-      }),
-      { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500 
-      }
-    )
-  }
-})
+    } catch (error) {
+      console.error('Function error:', error)
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: error.message,
+          details: 'Function failed'
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500 
+        }
+      )
+    }
+  })

@@ -25,7 +25,7 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
       const { data: articlesData, error: articlesError } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .order('created_at', { ascending: false });
 
       if (articlesError) throw articlesError;
@@ -34,7 +34,7 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
       const { data: previewsData, error: previewsError } = await supabase
         .from('article_previews')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .order('created_at', { ascending: false });
 
       if (previewsError) throw previewsError;
@@ -76,7 +76,7 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
           event: '*',
           schema: 'public',
           table: 'articles',
-          filter: `customer_id=eq.${customerId}`
+          filter: `user_id=eq.${customerId}`
         },
         (payload) => {
           console.log('Articles change:', payload);
@@ -110,7 +110,7 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
           event: '*',
           schema: 'public',
           table: 'article_previews',
-          filter: `customer_id=eq.${customerId}`
+          filter: `user_id=eq.${customerId}`
         },
         (payload) => {
           console.log('Previews change:', payload);

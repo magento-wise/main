@@ -66,20 +66,20 @@ CREATE TABLE IF NOT EXISTS public.user_wp_credentials (
 ALTER TABLE public.articles 
 ADD COLUMN IF NOT EXISTS featured_image_url TEXT;
 
--- Step 7: Update foreign key relationships - standardize on customer_id
--- Remove user_id from article_previews (use customer_id only)
+-- Step 7: Update foreign key relationships - standardize on user_id
+-- Remove user_id from article_previews (use user_id only)
 -- This requires data migration first
 
--- Migrate existing data: Ensure all article_previews have customer_id
+-- Migrate existing data: Ensure all article_previews have user_id
 UPDATE public.article_previews 
-SET customer_id = (
+SET user_id = (
   SELECT c.id 
   FROM public.customers c 
   WHERE c.user_id = article_previews.user_id
 )
-WHERE customer_id IS NULL AND user_id IS NOT NULL;
+WHERE user_id IS NULL AND user_id IS NOT NULL;
 
--- Step 8: Update youtube_channels to use user_id instead of customer_id
+-- Step 8: Update youtube_channels to use user_id instead of user_id
 ALTER TABLE public.youtube_channels 
 ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
 
@@ -88,7 +88,7 @@ UPDATE public.youtube_channels
 SET user_id = (
   SELECT c.user_id 
   FROM public.customers c 
-  WHERE c.id = youtube_channels.customer_id
+  WHERE c.id = youtube_channels.user_id
 )
 WHERE user_id IS NULL;
 

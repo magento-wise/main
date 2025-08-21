@@ -21,7 +21,7 @@ SECURITY DEFINER
 AS $$
 DECLARE
   new_user_id uuid;
-  customer_id uuid;
+  user_id uuid;
 BEGIN
   -- Validate owner access
   IF NOT EXISTS (SELECT 1 FROM public.owner_config WHERE owner_user_id = auth.uid()) THEN
@@ -43,7 +43,7 @@ BEGIN
   IF p_user_type = 'customer' THEN
     INSERT INTO public.customers (user_id, email, full_name)
     VALUES (new_user_id, p_email, p_full_name)
-    RETURNING id INTO customer_id;
+    RETURNING id INTO user_id;
   END IF;
   
   -- Log the action
@@ -59,7 +59,7 @@ BEGIN
     jsonb_build_object(
       'email', p_email,
       'user_type', p_user_type,
-      'customer_id', customer_id
+      'user_id', user_id
     )
   );
   
@@ -115,7 +115,7 @@ RETURNS TABLE (
   user_type text,
   created_at timestamp with time zone,
   last_login timestamp with time zone,
-  customer_id uuid,
+  user_id uuid,
   company text,
   automation_status text
 )
@@ -137,7 +137,7 @@ BEGIN
     CASE WHEN c.id IS NOT NULL THEN 'customer' ELSE 'profile_only' END as user_type,
     COALESCE(c.created_at, p.created_at) as created_at,
     p.last_login,
-    c.id as customer_id,
+    c.id as user_id,
     c.company,
     c.automation_status
   FROM public.profiles p

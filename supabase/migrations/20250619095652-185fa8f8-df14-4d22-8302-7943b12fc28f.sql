@@ -3,7 +3,7 @@
 CREATE TABLE public.user_banner_settings (
     id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-    customer_id uuid NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,
     
     -- Primary brand colors
     primary_brand_color text,
@@ -38,7 +38,7 @@ CREATE TABLE public.user_banner_settings (
 
 -- Create index for faster queries
 CREATE INDEX idx_user_banner_settings_user_id ON public.user_banner_settings(user_id);
-CREATE INDEX idx_user_banner_settings_customer_id ON public.user_banner_settings(customer_id);
+CREATE INDEX idx_user_banner_settings_user_id ON public.user_banner_settings(user_id);
 
 -- Enable Row Level Security
 ALTER TABLE public.user_banner_settings ENABLE ROW LEVEL SECURITY;
@@ -83,7 +83,7 @@ CREATE TABLE public.article_banners (
     id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
     article_id uuid NOT NULL REFERENCES public.articles(id) ON DELETE CASCADE,
     user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-    customer_id uuid NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,
     
     -- Banner generation details
     banner_url text,
@@ -111,7 +111,7 @@ CREATE TABLE public.article_banners (
 -- Create indexes
 CREATE INDEX idx_article_banners_article_id ON public.article_banners(article_id);
 CREATE INDEX idx_article_banners_user_id ON public.article_banners(user_id);
-CREATE INDEX idx_article_banners_customer_id ON public.article_banners(customer_id);
+CREATE INDEX idx_article_banners_user_id ON public.article_banners(user_id);
 CREATE INDEX idx_article_banners_status ON public.article_banners(generation_status);
 
 -- Enable Row Level Security

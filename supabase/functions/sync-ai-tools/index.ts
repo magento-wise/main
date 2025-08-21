@@ -129,27 +129,40 @@ serve(async (req) => {
 
     console.log(`🔧 Processed ${processedTools.length} AI tools for sync`);
 
-    // First, deactivate all existing keys for this user
-    const { error: deactivateError } = await supabaseClient
-      .from('user_api_keys')
-      .update({ is_active: false })
-      .eq('user_id', user_id);
-
-    if (deactivateError) {
-      console.error('⚠️ Error deactivating existing keys:', deactivateError);
-    }
-
-    // Sync each AI tool to the database
+    // Sync each AI tool to the appropriate service-specific table
     let syncedCount = 0;
     let updatedCount = 0;
 
     for (const tool of processedTools) {
+      let tableName = '';
+      let providerField = '';
+      
+      // Map provider to correct table
+      switch (tool.provider.toLowerCase()) {
+        case 'openai':
+          tableName = 'openai_api_keys';
+          break;
+        case 'youtube':
+          tableName = 'youtube_api_keys';
+          break;
+        case 'anthropic':
+        case 'claude':
+          tableName = 'anthropic_api_keys';
+          break;
+        case 'google':
+        case 'gemini':
+          tableName = 'google_api_keys';
+          break;
+        default:
+          console.warn(`⚠️ Unknown provider: ${tool.provider}, skipping`);
+          continue;
+      }
+
       // Check if this API key already exists
       const { data: existingKey, error: checkError } = await supabaseClient
-        .from('user_api_keys')
+        .from(tableName)
         .select('id')
         .eq('user_id', user_id)
-        .eq('api_provider', tool.provider)
         .maybeSingle();
 
       if (checkError && checkError.code !== 'PGRST116') {
@@ -160,10 +173,9 @@ serve(async (req) => {
       if (existingKey) {
         // Update existing key
         const { error: updateError } = await supabaseClient
-          .from('user_api_keys')
+          .from(tableName)
           .update({
             api_key: tool.api_key,
-            api_name: tool.name,
             is_active: tool.is_active,
             updated_at: new Date().toISOString(),
             last_used_at: null // Reset usage tracking
@@ -179,11 +191,9 @@ serve(async (req) => {
       } else {
         // Insert new key
         const { error: insertError } = await supabaseClient
-          .from('user_api_keys')
+          .from(tableName)
           .insert({
             user_id,
-            api_provider: tool.provider,
-            api_name: tool.name,
             api_key: tool.api_key,
             is_active: tool.is_active,
             created_at: new Date().toISOString(),

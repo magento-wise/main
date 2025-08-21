@@ -23,6 +23,7 @@ interface ArticleBannerThumbnailProps {
   articleTitle: string;
   articleContent: string;
   articleCategory?: string;
+  customerId: string;
   onBannerGenerated?: () => void;
 }
 
@@ -31,6 +32,7 @@ export const ArticleBannerThumbnail = ({
   articleTitle, 
   articleContent, 
   articleCategory = '',
+  customerId,
   onBannerGenerated 
 }: ArticleBannerThumbnailProps) => {
   const { user } = useAuth();
@@ -40,7 +42,7 @@ export const ArticleBannerThumbnail = ({
   const [latestBanner, setLatestBanner] = useState<ArticleBanner | null>(null);
   
   const { loading, getArticleBanner, createArticleBanner } = useArticleBanners();
-  const { bannerSettings } = useBannerSettings();
+  const bannerSettings = (useBannerSettings(customerId) as any)?.settings || {};
 
   // Fetch banner for this article
   useEffect(() => {
@@ -302,7 +304,7 @@ export const ArticleBannerThumbnail = ({
             
             <div className="flex items-center justify-between">
               <div className="text-sm text-gray-300">
-                <p>Generated: {new Date(latestBanner.created_at).toLocaleString()}</p>
+                <p>Generated: {new Date(latestBanner.created_at || '').toLocaleString()}</p>
                 <p>Service: {latestBanner.ai_service_used}</p>
                 <p>Size: {latestBanner.banner_width}x{latestBanner.banner_height}px</p>
               </div>

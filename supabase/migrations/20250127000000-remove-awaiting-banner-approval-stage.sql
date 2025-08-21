@@ -28,7 +28,7 @@ BEGIN
     -- The banner will be generated automatically in the background
     
     -- Get the user_id for this customer
-    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.customer_id;
+    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.user_id;
     
     -- Set workflow stage to generating_banner temporarily while banner generates
     NEW.workflow_stage := 'generating_banner';
@@ -37,7 +37,7 @@ BEGIN
     request_payload := jsonb_build_object(
       'articleId', NEW.id::text,
       'userId', user_id_var::text,
-      'customerId', NEW.customer_id::text
+      'customerId', NEW.user_id::text
     );
     
     -- Build the function URL
@@ -56,14 +56,14 @@ BEGIN
     -- Create a notification for banner generation
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'banner_generation',
       'Banner Generation Started',
       'Banner generation started for approved article "' || NEW.title || '".',
@@ -122,7 +122,7 @@ DECLARE
   user_id_var UUID;
 BEGIN
   -- Get the user_id for this customer
-  SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.customer_id;
+  SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.user_id;
   
   -- Stage 1: When article content is generated, move to awaiting final approval
   IF NEW.content IS NOT NULL AND (OLD.content IS NULL OR OLD.content = '') THEN
@@ -132,14 +132,14 @@ BEGIN
     -- Create notification for final approval needed
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'final_approval',
       'Article Ready for Final Review',
       'Your article "' || NEW.title || '" is ready for final approval.',
@@ -158,14 +158,14 @@ BEGIN
       -- Create notification for banner generation
       INSERT INTO notifications (
         user_id,
-        customer_id,
+        user_id,
         type,
         title,
         message,
         data
       ) VALUES (
         user_id_var,
-        NEW.customer_id,
+        NEW.user_id,
         'banner_generation',
         'Banner Generation Started',
         'Banner generation has started for your article "' || NEW.title || '".',
@@ -186,14 +186,14 @@ BEGIN
     -- Create notification for publishing
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       user_id_var,
-      NEW.customer_id,
+      NEW.user_id,
       'publishing',
       'Article Ready for Publishing',
       'Your approved article "' || NEW.title || '" is ready for publishing.',

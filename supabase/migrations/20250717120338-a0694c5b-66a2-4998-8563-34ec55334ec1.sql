@@ -8,7 +8,7 @@ BEGIN
   -- Only trigger when an article is created with queued_for_generation stage
   IF NEW.workflow_stage = 'queued_for_generation' AND OLD.id IS NULL THEN
     -- Get the user_id for this customer
-    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.customer_id;
+    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.user_id;
     
     -- Find the approved preview that created this article using video_id and title
     SELECT id INTO preview_id_var 
@@ -29,7 +29,7 @@ BEGIN
         ),
         body := jsonb_build_object(
           'user_id', user_id_var::text,
-          'customer_id', NEW.customer_id::text,
+          'user_id', NEW.user_id::text,
           'preview_ids', jsonb_build_array(preview_id_var::text)
         )
       );

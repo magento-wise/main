@@ -246,7 +246,7 @@ const AutomationDashboard = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-400 text-sm">Last Activity</p>
+                <p className="text-green-400 text-sm">Last Activity</p>
                 <p className="text-sm text-gray-300">
                   {dashboardStats.lastActivity 
                     ? new Date(dashboardStats.lastActivity).toLocaleTimeString()

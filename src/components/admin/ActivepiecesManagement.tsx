@@ -101,7 +101,7 @@ const ActivepiecesManagement = () => {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">🔧 Activepieces Management</h2>
+          <h2 className="text-2xl font-bold text-white mb-2">Activepieces Management</h2>
           <p className="text-gray-300">Flow templates, monitoring, and bulk operations</p>
         </div>
         <div className="flex space-x-2">
@@ -109,13 +109,13 @@ const ActivepiecesManagement = () => {
             onClick={() => handleFlowAction('Emergency Stop')}
             className="bg-red-600 hover:bg-red-700"
           >
-            ⏹️ Emergency Stop
+            Emergency Stop
           </Button>
           <Button
             onClick={() => handleFlowAction('Restart All')}
             className="bg-blue-600 hover:bg-blue-700"
           >
-            🔄 Restart All
+            Restart All
           </Button>
         </div>
       </div>

@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useEmailStats, useEmailTemplates, useEmailActivity, useEmailConfig } from '@/hooks/useEmailData';
 import EmailTemplateModal from '@/components/admin/EmailTemplateModal';
-import { formatDistanceToNow } from 'date-fns';
+import { safeDistanceToNow } from '@/utils/safeTime';
 
 const AdminEmail = () => {
   const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
@@ -186,7 +186,7 @@ const AdminEmail = () => {
                         <p className="text-white font-medium">{template.template_name}</p>
                         <p className="text-sm text-slate-400">
                           Last used: {template.last_used_at 
-                            ? formatDistanceToNow(new Date(template.last_used_at), { addSuffix: true })
+                            ? safeDistanceToNow(template.last_used_at)
                             : 'Never'
                           }
                         </p>
@@ -256,7 +256,7 @@ const AdminEmail = () => {
                           {item.status}
                         </Badge>
                         <p className="text-xs text-slate-400 mt-1">
-                          {formatDistanceToNow(new Date(item.created_at), { addSuffix: true })}
+                          {safeDistanceToNow(item.created_at)}
                         </p>
                       </div>
                     </div>

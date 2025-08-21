@@ -27,7 +27,7 @@ interface Article {
   content: string;
   excerpt: string;
   status: string;
-  customer_id: string;
+  user_id: string;
   created_at: string;
   published_at?: string;
   wordpress_post_id?: number;
@@ -58,12 +58,12 @@ interface PublishingItem {
 }
 
 interface EnhancedPublishingWorkflowProps {
-  customerId: string;
+  userId: string;
   onRefresh?: () => void;
 }
 
 const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({ 
-  customerId, 
+  userId, 
   onRefresh 
 }) => {
   const { user } = useAuth();
@@ -96,13 +96,13 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
             content,
             excerpt,
             status,
-            customer_id,
+            user_id,
             created_at,
             published_at,
             wordpress_post_id
           )
         `)
-        .eq('customer_id', customerId)
+        .eq('user_id', userId)
         .in('status', ['pending', 'processing', 'banner_generating'])
         .order('priority', { ascending: true })
         .order('created_at', { ascending: true });
@@ -307,13 +307,13 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
   };
 
   useEffect(() => {
-    if (customerId) {
+    if (userId) {
       loadPublishingItems();
     }
-  }, [customerId]);
+  }, [userId]);
 
   useEffect(() => {
-    if (!customerId) return;
+    if (!userId) return;
 
     const channel = supabase
       .channel('publishing-queue-updates')
@@ -330,7 +330,7 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [customerId]);
+  }, [userId]);
 
   if (loading) {
     return (

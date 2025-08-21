@@ -1,354 +1,265 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
-import { ApproveButton, RejectButton } from '@/components/ui/action-buttons';
-import { 
-  Eye, 
-  CheckCircle, 
-  X, 
-  ExternalLink, 
-  Edit, 
-  RefreshCw, 
-  Calendar,
-  Clock,
-  BarChart3
-} from 'lucide-react';
-import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
-import { toast } from '@/hooks/use-toast';
-import { getTextDirectionClass, getTextDirection } from '@/utils/textDirection';
-// ArticleBannerPreview removed - banner generation moved to publishing stage
+import React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { Play, ExternalLink, X, Check } from "lucide-react";
+import { CleanApprovalService } from "@/services/CleanApprovalService";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
-interface ArticlePreviewCardProps {
-  preview: ArticlePreview;
-  onPreviewUpdate: () => void;
-  onGenerateFullArticle: (preview: ArticlePreview) => void;
+export type PreviewStatus = "pending" | "processing" | "approved" | "rejected";
+
+export interface ArticlePreviewCardProps {
+  id: string;
+  channel_name?: string | null;
+  video_title?: string | null;
+  video_url?: string | null;
+  youtube_thumbnail_url?: string | null;
+  suggested_title: string;
+  summary: string;
+  strategic_value: string;
+  strategic_fit?: string | null;
+  created_at?: string | null;
+  status: PreviewStatus;
+  onOpen?: (id: string) => void;
 }
 
-export const ArticlePreviewCard = ({ 
-  preview, 
-  onPreviewUpdate, 
-  onGenerateFullArticle 
-}: ArticlePreviewCardProps) => {
-  const navigate = useNavigate();
-  const [feedbackText, setFeedbackText] = useState('');
-  const [processing, setProcessing] = useState(false);
-  const [generating, setGenerating] = useState(false);
+const statusColor: Record<PreviewStatus, string> = {
+  pending: "bg-yellow-500/20 text-yellow-300",
+  processing: "bg-orange-500/20 text-orange-300",
+  approved: "bg-emerald-500/20 text-emerald-300",
+  rejected: "bg-red-500/20 text-red-300",
+};
 
-  const handleGenerateArticle = async () => {
-    setGenerating(true);
+export function ArticlePreviewCard(props: ArticlePreviewCardProps) {
+  const {
+    id,
+    channel_name,
+    video_title,
+    video_url,
+    youtube_thumbnail_url,
+    suggested_title,
+    summary,
+    strategic_value,
+    strategic_fit,
+    created_at,
+    status,
+    onOpen,
+  } = props;
+
+  const { user } = useAuth();
+  const [isGenerating, setIsGenerating] = React.useState(false);
+  const [isRejecting, setIsRejecting] = React.useState(false);
+
+  const handleGenerateFullArticle = async () => {
+    if (!user) {
+      console.error('No user found');
+      toast.error('User not authenticated');
+      return;
+    }
+
+    console.log('🚀 Starting Generate Full Article for preview:', id);
+    setIsGenerating(true);
+    
     try {
-      await onGenerateFullArticle(preview);
-      toast({
-        title: "Article Generation Started",
-        description: "Your article is being generated in the background",
-        variant: "default"
-      });
-    } catch (error) {
-      console.error('Error generating article:', error);
-      toast({
-        title: "Generation Error", 
-        description: "Failed to start article generation",
-        variant: "destructive"
+      const result = await CleanApprovalService.approveAndGenerate(id, user.id);
+      console.log('✅ Generate Full Article result:', result);
+      
+      if (result.success) {
+        console.log('✅ Full article generation started:', result);
+        toast.success('Article generation started! 🎉', {
+          description: 'AI is now creating your full article...'
+        });
+        // Optionally trigger a refetch of the data
+        if (onOpen) {
+          onOpen(id);
+        }
+      } else {
+        console.error('❌ Generate Full Article failed:', result.message);
+        toast.error('Failed to generate article', {
+          description: result.message || 'Unknown error occurred'
+        });
+      }
+    } catch (error: any) {
+      console.error('❌ Error generating full article:', error);
+      toast.error('Generation failed', {
+        description: error.message || 'An unexpected error occurred'
       });
     } finally {
-      // Keep generating state for a few seconds to show the animation
-      setTimeout(() => setGenerating(false), 3000);
+      setIsGenerating(false);
     }
   };
 
-  const handleStatusUpdate = async (status: 'approved' | 'rejected', feedback?: string) => {
-    if (!preview.id) return;
-    
-    setProcessing(true);
+  const handleRejectArticle = async () => {
+    if (!user) {
+      console.error('No user found');
+      toast.error('User not authenticated');
+      return;
+    }
+
+    console.log('🚫 Starting reject for preview:', id);
+    setIsRejecting(true);
     
     try {
-      await ArticlePreviewService.updatePreviewStatus(preview.id, status, feedback);
-      
-      toast({
-        title: status === 'approved' ? "Preview Approved" : "Preview Rejected",
-        description: `Article preview has been ${status}`,
-        variant: status === 'approved' ? "default" : "destructive"
+      // Update the preview status to rejected
+      const { error } = await supabase
+        .from('article_previews')
+        .update({ status: 'rejected' })
+        .eq('id', id);
+
+      if (error) {
+        throw error;
+      }
+
+      console.log('✅ Article rejected successfully');
+      toast.success('Article rejected', {
+        description: 'The article has been moved to rejected status'
       });
       
-      onPreviewUpdate();
-      setFeedbackText('');
-      
-    } catch (error) {
-      console.error(`Error updating preview status:`, error);
-      toast({
-        title: "Error",
-        description: `Failed to ${status} preview`,
-        variant: "destructive"
+      // Trigger refetch
+      if (onOpen) {
+        onOpen(id);
+      }
+    } catch (error: any) {
+      console.error('❌ Error rejecting article:', error);
+      toast.error('Failed to reject article', {
+        description: error.message || 'An unexpected error occurred'
       });
     } finally {
-      setProcessing(false);
+      setIsRejecting(false);
     }
   };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'approved': return 'bg-green-600 text-white';
-      case 'rejected': return 'bg-red-600 text-white';
-      default: return 'bg-yellow-600 text-white';
-    }
-  };
-
-  // Parse preview data if it exists in preview_data field
-  const previewData = preview.preview_data ? JSON.parse(preview.preview_data) : null;
 
   return (
-    <Card className="bg-white/5 backdrop-blur-md border-white/10 hover:border-white/20 transition-colors">
-      <CardHeader className="pb-4">
-        {/* YouTube Thumbnail */}
-        <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800 mb-4">
-          <img
-            src={`https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`}
-            alt={preview.video_title || preview.suggested_title}
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              // Fallback to a placeholder if thumbnail fails to load
-              e.currentTarget.src = 'https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=480&h=360&fit=crop';
-            }}
-          />
-          {(preview as any).video_duration && (
-            <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
-              {(preview as any).video_duration}
-            </div>
-          )}
-          {preview.video_url && (
-            <a 
-              href={preview.video_url} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/30 transition-colors group"
-            >
-              <div className="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <div className="w-0 h-0 border-l-4 border-l-white border-t-2 border-t-transparent border-b-2 border-b-transparent ml-1"></div>
-              </div>
-            </a>
-          )}
-        </div>
-        
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <CardTitle 
-              className={`text-white text-lg mb-2 font-normal ${getTextDirectionClass(preview.suggested_title)}`}
-              dir={getTextDirection(preview.suggested_title)}
-            >
-              {preview.suggested_title || preview.video_title || "Untitled Article"}
-            </CardTitle>
-            <div className="flex items-center gap-4 text-sm text-gray-400">
-              <div className="flex items-center gap-1">
-                <Eye className="w-3 h-3" />
-                <button
-                  onClick={() => navigate('/channels')}
-                  className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors"
-                  title="Go to Channels Settings"
-                >
-                  Unknown Channel
-                </button>
-              </div>
-              <div className="flex items-center gap-1">
-                <Calendar className="w-3 h-3" />
-                {preview.created_at && new Date(preview.created_at).toLocaleDateString()}
-              </div>
-              {(preview as any).video_duration && (
-                <div className="flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  {(preview as any).video_duration}
-                </div>
-              )}
-              {previewData?.estimated_read_time && (
-                <div className="flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  {previewData.estimated_read_time}
-                </div>
-              )}
-              {previewData?.seo_score && (
-                <div className="flex items-center gap-1">
-                  <BarChart3 className="w-3 h-3" />
-                  SEO: {previewData.seo_score}/100
-                </div>
-              )}
-            </div>
+    <Card className="relative overflow-hidden bg-[#3b1660] border-[#8a48ff]/30 text-white shadow-xl">
+      {/* Top media */}
+      <div className="relative h-48 w-full overflow-hidden">
+        {youtube_thumbnail_url ? (
+          <>
+            <img
+              src={youtube_thumbnail_url}
+              alt={video_title ?? "Original video thumbnail"}
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+            {/* Black overlay gradient */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+          </>
+        ) : (
+          <div className="h-full w-full bg-black/20 flex items-center justify-center">
+            <Play className="w-8 h-8 opacity-70" />
           </div>
-          <Badge className={getStatusColor(preview.status)}>
-            {preview.status}
+        )}
+
+        {/* Status badge */}
+        <div className="absolute top-3 right-3">
+          <Badge className={cn("rounded-full px-3 py-1 text-xs", statusColor[status])}>
+            {status}
           </Badge>
         </div>
-      </CardHeader>
-      
-      <CardContent className="space-y-4">
-        {/* Video Metadata */}
-        <div className="bg-white/5 rounded-lg p-3">
-          <div className="flex items-center justify-between mb-2">
-            <h4 className="text-white text-sm font-medium">Original Video</h4>
-          </div>
-          <p 
-            className={`text-gray-300 ${getTextDirectionClass(preview.video_title || '')}`}
-            dir={getTextDirection(preview.video_title || '')}
-          >
-            {preview.video_title || "No video title available"}
-          </p>
+      </div>
+
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base leading-tight">
+          {suggested_title || "Generated Article Title"}
+        </CardTitle>
+        <div className="mt-2 flex items-center gap-3 text-xs text-white/70">
+          {channel_name && <span className="truncate max-w-[60%]">{channel_name}</span>}
+          {created_at && (
+            <>
+              <span className="opacity-40">•</span>
+              <time dateTime={created_at}>{new Date(created_at).toLocaleDateString()}</time>
+            </>
+          )}
         </div>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {/* Original Video */}
+        <section>
+          <h4 className="text-sm font-semibold mb-2 opacity-90">Original Video</h4>
+          <div className="rounded-lg bg-white/5 p-3 text-sm">
+            <p className="line-clamp-2">{video_title}</p>
+            {video_url && (
+              <a
+                href={video_url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-flex items-center gap-1 text-xs text-blue-300 hover:text-blue-200"
+              >
+                Watch on YouTube <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        </section>
 
         {/* Summary */}
-        <div>
-          <h4 className="text-white text-sm font-medium mb-2">Summary</h4>
-          <p 
-            className={`text-gray-300 text-sm leading-relaxed ${getTextDirectionClass(preview.summary)}`}
-            dir={getTextDirection(preview.summary)}
-          >
-            {preview.summary}
+        <section>
+          <h4 className="text-sm font-semibold mb-2 opacity-90">Summary</h4>
+          <p className="rounded-lg bg-white/5 p-3 text-sm leading-relaxed max-h-28 overflow-auto">
+            {summary || "—"}
           </p>
-        </div>
-
-        {/* Outline */}
-        {previewData?.outline && Array.isArray(previewData.outline) && (
-          <div>
-            <h4 className="text-white text-sm font-medium mb-2">Article Outline</h4>
-            <ol className={`text-gray-300 text-sm space-y-1 ${getTextDirectionClass(previewData.outline.join(' '))}`}>
-              {previewData.outline.map((point: string, index: number) => (
-                <li 
-                  key={index} 
-                  className={`flex ${getTextDirectionClass(point)}`}
-                  dir={getTextDirection(point)}
-                >
-                  <span className="text-blue-400 mr-2 font-medium">{index + 1}.</span>
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
+        </section>
 
         {/* Strategic Fit */}
-        <div className="flex items-center justify-between">
+        <section className="grid grid-cols-2 gap-3">
           <div>
-            <h4 className="text-white text-sm font-medium mb-1">Strategic Fit</h4>
-            <Badge variant="outline" className="text-blue-400 border-blue-400">
-              {preview.strategic_fit || 'General Content'}
-            </Badge>
-          </div>
-          {previewData?.word_count && (
-            <div className="text-right">
-              <h4 className="text-white text-sm font-medium mb-1">Est. Word Count</h4>
-              <span className="text-gray-300 text-sm">{previewData.word_count} words</span>
+            <h4 className="text-sm font-semibold mb-2 opacity-90">Strategic Fit</h4>
+            <div className="rounded-lg bg-white/5 px-2 py-1 text-xs inline-block">
+              {strategic_fit || "—"}
             </div>
-          )}
-        </div>
+          </div>
 
-        {/* Strategic Value */}
-        {preview.strategic_value && (
+          {/* Strategic Value */}
           <div>
-            <h4 className="text-white text-sm font-medium mb-2">Strategic Value</h4>
-          <p 
-            className={`text-gray-300 text-sm ${getTextDirectionClass(preview.strategic_value)}`}
-            dir={getTextDirection(preview.strategic_value)}
-          >
-            {preview.strategic_value}
-          </p>
-          </div>
-        )}
-
-        {/* Banner generation removed - now handled in publishing stage */}
-
-        {/* Feedback Section for Pending */}
-        {preview.status === 'pending' && (
-          <div className="border-t border-white/10 pt-4">
-            <label className="block text-sm text-gray-400 mb-2">
-              Optional Feedback/Instructions:
-            </label>
-            <Textarea
-              value={feedbackText}
-              onChange={(e) => setFeedbackText(e.target.value)}
-              placeholder="Add any specific instructions or feedback for this article..."
-              className="bg-white/5 border-white/10 text-white placeholder-gray-400 mb-3"
-              rows={2}
-            />
-          </div>
-        )}
-
-        {/* Previous Feedback */}
-        {preview.client_feedback && (
-          <div className="border-t border-white/10 pt-4">
-            <h4 className="text-white text-sm font-medium mb-2">Previous Feedback</h4>
-            <p 
-              className={`text-gray-300 text-sm bg-white/5 p-3 rounded border border-white/10 ${getTextDirectionClass(preview.client_feedback)}`}
-              dir={getTextDirection(preview.client_feedback)}
-            >
-              {preview.client_feedback}
+            <h4 className="text-sm font-semibold mb-2 opacity-90">Strategic Value</h4>
+            <p className="rounded-lg bg-white/5 p-2 text-xs max-h-16 overflow-auto">
+              {strategic_value || "—"}
             </p>
           </div>
-        )}
+        </section>
 
         {/* Action Buttons */}
-        <div className="border-t border-white/10 pt-4">
-          {preview.status === 'pending' && (
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={processing}
-                className="border-white/20 bg-white text-black hover:bg-gray-100 transition-all duration-200"
-              >
-                <Edit className="w-3 h-3 mr-1 hover-scale" />
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={processing}
-                className="border-white/20 bg-white text-black hover:bg-gray-100 transition-all duration-200"
-              >
-                <RefreshCw className="w-3 h-3 mr-1 hover-scale" />
-                Regenerate
-              </Button>
-              <RejectButton
-                onClick={() => handleStatusUpdate('rejected', feedbackText)}
-                disabled={processing}
-                loading={processing}
-                size="sm"
-                aria-label="Reject article preview"
-              />
-              <ApproveButton
-                onClick={() => handleStatusUpdate('approved', feedbackText)}
-                disabled={processing}
-                loading={processing}
-                size="sm"
-                aria-label="Approve article preview"
-              />
-            </div>
-          )}
-          
-          {preview.status === 'approved' && !preview.article_id && (
-            <Button
-              size="sm"
-              onClick={handleGenerateArticle}
-              disabled={generating}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white transition-all duration-200 relative"
-            >
-              {generating ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Generating Full Article...
-                </>
-              ) : (
-                'Generate Full Article'
-              )}
-            </Button>
-          )}
-          
-          {preview.article_id && (
-            <Badge variant="outline" className="w-full justify-center text-green-400 border-green-400">
-              Article Generated
-            </Badge>
-          )}
+        <div className="pt-2 flex gap-2">
+          {/* Generate Full Article Button */}
+          <Button
+            variant="secondary"
+            className="flex-1 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
+            onClick={handleGenerateFullArticle}
+            disabled={isGenerating || isRejecting || CleanApprovalService.isProcessing(id) || status === 'rejected'}
+          >
+            {isGenerating || CleanApprovalService.isProcessing(id) ? (
+              <>
+                <div className="w-4 h-4 mr-2 border-2 border-emerald-200 border-t-transparent rounded-full animate-spin" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <Check className="w-4 h-4 mr-2" />
+                Generate Full Article
+              </>
+            )}
+          </Button>
+
+          {/* Reject Button */}
+          <Button
+            variant="secondary"
+            size="icon"
+            className="bg-red-500/20 text-red-200 hover:bg-red-500/30 border-red-500/30"
+            onClick={handleRejectArticle}
+            disabled={isGenerating || isRejecting || status === 'rejected'}
+            title="Reject Article"
+          >
+            {isRejecting ? (
+              <div className="w-4 h-4 border-2 border-red-200 border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <X className="w-4 h-4" />
+            )}
+          </Button>
         </div>
       </CardContent>
     </Card>
   );
-};
+}

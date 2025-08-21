@@ -37,7 +37,7 @@ const ArticleGenerationStatus: React.FC<ArticleGenerationStatusProps> = ({
       const { data: channelsData, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .order('created_at', { ascending: false });
 
       if (channelsError) throw channelsError;
@@ -46,7 +46,7 @@ const ArticleGenerationStatus: React.FC<ArticleGenerationStatusProps> = ({
       const { count: articlesCount, error: articlesError } = await supabase
         .from('articles')
         .select('*', { count: 'exact', head: true })
-        .eq('customer_id', customerId);
+        .eq('user_id', customerId);
 
       if (articlesError) throw articlesError;
 
@@ -106,7 +106,7 @@ const ArticleGenerationStatus: React.FC<ArticleGenerationStatusProps> = ({
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Summary Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           <div className="bg-white/5 rounded-lg p-3 text-center">
             <div className="text-2xl font-bold text-white">{channels.length}</div>
             <div className="text-xs text-gray-400">YouTube Channels</div>

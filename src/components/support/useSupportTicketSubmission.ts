@@ -26,10 +26,10 @@ export const useSupportTicketSubmission = (onSuccess: () => void) => {
         subject: formData.subject,
         message: formData.message,
         priority: formData.priority,
-        customer_id: user?.id || null
+        user_id: user?.id || null
       });
 
-      // Don't set customer_id if user is not authenticated to avoid foreign key constraint
+      // Don't set user_id if user is not authenticated to avoid foreign key constraint
       const insertData = {
         full_name: formData.fullName,
         email: formData.email,
@@ -37,8 +37,8 @@ export const useSupportTicketSubmission = (onSuccess: () => void) => {
         message: formData.message,
         priority: formData.priority,
         ticket_number: `TEMP-${Date.now()}`,
-        // Only set customer_id to null since we don't have a customers table record
-        customer_id: null
+        // Only set user_id to null since we don't have a customers table record
+        user_id: null
       };
 
       const { data, error } = await supabase

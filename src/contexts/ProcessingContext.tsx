@@ -5,13 +5,13 @@ interface ProcessingArticle {
   id: string;
   title: string;
   previewId: string;
-  customerId: string;
+  userId: string;
   timestamp: number;
 }
 
 interface ProcessingContextType {
   processingArticles: ProcessingArticle[];
-  addProcessingArticle: (id: string, title: string, previewId: string, customerId: string) => void;
+  addProcessingArticle: (id: string, title: string, previewId: string, userId: string) => void;
   removeProcessingArticle: (id: string) => void;
 }
 

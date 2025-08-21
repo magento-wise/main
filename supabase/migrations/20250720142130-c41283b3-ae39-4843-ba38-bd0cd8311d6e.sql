@@ -6,7 +6,7 @@ UPDATE article_previews
 SET generation_article_id = (
   SELECT a.id 
   FROM articles a 
-  INNER JOIN customers c ON a.customer_id = c.id
+  INNER JOIN customers c ON a.user_id = c.id
   WHERE c.user_id = article_previews.user_id
     AND (
       a.video_id = article_previews.video_id 
@@ -19,7 +19,7 @@ SET generation_article_id = (
 WHERE generation_article_id IS NULL 
   AND EXISTS (
     SELECT 1 FROM articles a 
-    INNER JOIN customers c ON a.customer_id = c.id
+    INNER JOIN customers c ON a.user_id = c.id
     WHERE c.user_id = article_previews.user_id
   );
 
@@ -36,16 +36,16 @@ CREATE OR REPLACE FUNCTION move_approved_preview_to_generation()
 RETURNS TRIGGER AS $$
 DECLARE
   article_id_var UUID;
-  customer_id_var UUID;
+  user_id_var UUID;
   existing_article_id UUID;
 BEGIN
   -- Only trigger when status changes to 'approved'
   IF NEW.status = 'approved' AND OLD.status != 'approved' THEN
     -- Get customer ID using the user_id from the preview
-    SELECT id INTO customer_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
+    SELECT id INTO user_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
     
     -- Check if customer was found
-    IF customer_id_var IS NULL THEN
+    IF user_id_var IS NULL THEN
       RAISE EXCEPTION 'No customer found for user_id: %', NEW.user_id;
     END IF;
     
@@ -66,7 +66,7 @@ BEGIN
     SELECT id INTO existing_article_id 
     FROM articles 
     WHERE video_id = NEW.video_id 
-      AND customer_id = customer_id_var 
+      AND user_id = user_id_var 
     LIMIT 1;
     
     IF existing_article_id IS NOT NULL THEN
@@ -84,7 +84,7 @@ BEGIN
     ELSE
       -- Create a new article record
       INSERT INTO articles (
-        customer_id,
+        user_id,
         title,
         video_id,
         channel_name,
@@ -92,7 +92,7 @@ BEGIN
         queued_for_generation_at,
         status
       ) VALUES (
-        customer_id_var,
+        user_id_var,
         NEW.suggested_title,
         NEW.video_id,
         NEW.channel_name,

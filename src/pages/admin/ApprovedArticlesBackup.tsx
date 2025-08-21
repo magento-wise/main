@@ -128,11 +128,11 @@ const ApprovedArticles = () => {
 
   const loadApprovedArticles = async () => {
     try {
-      // Load approved previews - FIXED: Now filtering by customer_id for security
+      // Load approved previews - FIXED: Now filtering by user_id for security
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .eq('status', 'approved')
         .order('approved_at', { ascending: false });
 
@@ -160,7 +160,7 @@ const ApprovedArticles = () => {
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .in('status', ['pending', 'published'])
         .order('created_at', { ascending: false });
 
@@ -274,7 +274,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
         const { data: articleData, error: articleError } = await supabase
           .from('articles')
           .insert({
-            customer_id: customerId,
+            user_id: customerId,
             title: title,
             excerpt: excerpt,
             content: articleContent,
@@ -398,7 +398,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       if (error) throw error;
 
       toast({
-        title: "Article Published Successfully! 🚀",
+        title: "Article Published Successfully!",
         description: `"${article.title}" has been published to WordPress. Post ID: ${result.id}`,
       });
 

@@ -40,7 +40,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .eq('active_status', true);
 
       setDebugInfo(prev => [...prev, { 

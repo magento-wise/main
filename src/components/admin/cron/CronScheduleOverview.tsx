@@ -31,7 +31,7 @@ const CronScheduleOverview = () => {
       name: 'System Health Check',
       schedule: '*/15 * * * *',
       description: 'Every 15 minutes',
-      status: 'active',
+      status: 'disabled',
       lastRun: 'Recently executed',
       nextRun: 'in 10 minutes'
     },

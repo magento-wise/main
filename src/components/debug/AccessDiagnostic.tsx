@@ -214,42 +214,6 @@ export const AccessDiagnostic: React.FC = () => {
                   <strong>SQL Command:</strong><br/>
                   <code className="text-orange-200">INSERT INTO owner_config (owner_user_id, system_status, created_at, updated_at) VALUES ('your-user-id', 'active', NOW(), NOW());</code>
                 </div>
-                
-                {/* Quick Add Owner Access Button */}
-                {accessStatus.userInfo && (
-                  <div className="mt-4">
-                    <Button 
-                      onClick={async () => {
-                        try {
-                          const { error } = await supabase
-                            .from('owner_config')
-                            .insert({
-                              owner_user_id: accessStatus.userInfo.id,
-                              system_status: 'active',
-                              created_at: new Date().toISOString(),
-                              updated_at: new Date().toISOString()
-                            });
-                          
-                          if (error) {
-                            toast.error('Failed to add owner access: ' + error.message);
-                          } else {
-                            toast.success('Owner access granted! Please refresh the page.');
-                            setTimeout(() => window.location.reload(), 1000);
-                          }
-                        } catch (error) {
-                          toast.error('Error adding owner access');
-                        }
-                      }}
-                      className="bg-orange-600 hover:bg-orange-700 text-white"
-                    >
-                      <Crown className="w-4 h-4 mr-2" />
-                      Add Owner Access (Test)
-                    </Button>
-                    <p className="text-xs text-orange-300 mt-2">
-                      ⚠️ This is for testing only. Remove in production.
-                    </p>
-                  </div>
-                )}
               </div>
             </CardContent>
           </Card>

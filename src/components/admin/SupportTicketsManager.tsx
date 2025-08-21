@@ -27,7 +27,7 @@ interface SupportTicket {
   created_at: string;
   updated_at: string;
   resolved_at: string;
-  customer_id: string;
+  user_id: string;
   customers?: {
     company: string;
     full_name: string;
@@ -77,7 +77,7 @@ const SupportTicketsManager = () => {
         .from('support_tickets')
         .select(`
           *,
-          customers:customer_id (
+          customers:user_id (
             company,
             full_name,
             email
@@ -91,7 +91,7 @@ const SupportTicketsManager = () => {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as SupportTicket[];
+      return (data as any[]) || [];
     }
   });
 

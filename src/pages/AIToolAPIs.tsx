@@ -43,6 +43,7 @@ import DiagnosticQueries from '@/components/ai-tools/DiagnosticQueries';
 import FallbackMonitoring from '@/components/ai-tools/FallbackMonitoring';
 import ApiRotationAutomationDashboard from '@/components/ai-tools/ApiRotationAutomationDashboard';
 import YouTubeApiRotationToggle from '@/components/ai-tools/YouTubeApiRotationToggle';
+import { HealthMonitorToggle } from '@/components/admin/HealthMonitorToggle';
 
 
 interface ApiKeyWithValidation {
@@ -69,6 +70,7 @@ interface ServiceGroup {
   healthyCount: number;
   totalCount: number;
   apiUrl?: string;
+  groupKey?: string;
   colorTheme?: {
     border: string;
     background: string;
@@ -195,9 +197,9 @@ const AIToolAPIs = () => {
     try {
       setLoading(true);
       
-      // Load API keys from platform_api_keys table
+      // Load API keys from youtube_api_keys table
       const { data: userKeysData, error: keysError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
         .eq('status', 'active')
         .eq('user_id', user.id)
@@ -205,23 +207,22 @@ const AIToolAPIs = () => {
 
       if (keysError) throw keysError;
 
-      // Load YouTube API keys from platform_api_keys table
+      // Load YouTube API keys from youtube_api_keys table
       const { data: youtubeKeysData, error: youtubeError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
         .eq('status', 'active')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (youtubeError) throw youtubeError;
 
-      // Transform YouTube API keys to match the platform_api_keys format
+      // Transform YouTube API keys to match the youtube_api_keys format
       const transformedYouTubeKeys: ApiKeyWithValidation[] = youtubeKeysData?.map(key => ({
         id: key.id,
         user_id: user?.id || '',
         api_key: key.api_key,
-        api_provider: key.provider,
+        api_provider: 'youtube',
         api_name: key.notes || 'YouTube Data API v3',
         is_active: key.status === 'active',
         created_at: key.created_at,
@@ -362,10 +363,9 @@ const AIToolAPIs = () => {
       if (isYouTubeKey) {
         // For YouTube keys, update status to disabled instead of hard delete due to RLS policies
         const { data, error } = await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .update({ status: 'disabled' })
           .eq('id', keyId)
-          .eq('provider', 'youtube')
           .select();
 
         if (error) {
@@ -697,7 +697,7 @@ const AIToolAPIs = () => {
   };
 
   // Process service groups with API keys
-  const processedGroups: ServiceGroup[] = Object.entries(SERVICE_GROUPS).map(([key, group]) => {
+  const processedGroups: ServiceGroup[] = Object.entries(SERVICE_GROUPS).map(([key, group], index) => {
     const filteredKeys = apiKeys.filter(apiKey => 
       group.providers.includes(apiKey.api_provider) &&
       (searchQuery === '' || 
@@ -712,9 +712,11 @@ const AIToolAPIs = () => {
 
     return {
       ...group,
+      name: group.name,
       keys: filteredKeys,
       healthyCount,
-      totalCount: filteredKeys.length
+      totalCount: filteredKeys.length,
+      groupKey: `${key}-${index}` // Make keys more unique by adding index
     };
   }).filter(group => group.keys.length > 0 || searchQuery === '');
 
@@ -857,7 +859,7 @@ const AIToolAPIs = () => {
           <TabsContent value="api-keys" className="space-y-6">
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               {processedGroups.map((group) => (
-                <Card key={group.name} className={`bg-zinc-800 border-zinc-700 ${group.colorTheme?.border}`}>
+                <Card key={group.groupKey} className={`bg-zinc-800 border-zinc-700 ${group.colorTheme?.border}`}>
                   <CardHeader className="pb-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
@@ -1155,6 +1157,7 @@ const AIToolAPIs = () => {
             )}
             
             <YouTubeApiRotationToggle />
+            <HealthMonitorToggle />
             <ApiRotationAutomationDashboard />
           </TabsContent>
 

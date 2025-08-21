@@ -17,7 +17,7 @@ interface Article {
   status: string;
   workflow_stage: string;
   created_at: string;
-  customer_id: string;
+  user_id: string;
 }
 
 interface PipelineStatusRowProps {

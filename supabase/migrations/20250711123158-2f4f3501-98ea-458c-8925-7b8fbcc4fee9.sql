@@ -5,16 +5,16 @@ CREATE OR REPLACE FUNCTION public.move_approved_preview_to_generation()
 AS $$
 DECLARE
   article_id_var UUID;
-  customer_id_var UUID;
+  user_id_var UUID;
 BEGIN
   -- Only trigger when status changes to 'approved'
   IF NEW.status = 'approved' AND OLD.status != 'approved' THEN
     -- Get customer ID
-    SELECT id INTO customer_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
+    SELECT id INTO user_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
     
     -- Create a full article record
     INSERT INTO articles (
-      customer_id,
+      user_id,
       title,
       video_id,
       channel_name,
@@ -23,7 +23,7 @@ BEGIN
       queued_for_generation_at,
       status
     ) VALUES (
-      customer_id_var,
+      user_id_var,
       NEW.suggested_title,
       NEW.video_id,
       NEW.channel_name,
@@ -40,14 +40,14 @@ BEGIN
     -- Create notification for article generation
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       NEW.user_id,
-      customer_id_var,
+      user_id_var,
       'article_generation',
       'Article Queued for Generation',
       'Your approved preview "' || NEW.suggested_title || '" has been queued for full article generation.',
@@ -67,7 +67,7 @@ BEGIN
       ),
       body := jsonb_build_object(
         'preview_id', NEW.id,
-        'customer_id', customer_id_var,
+        'user_id', user_id_var,
         'user_id', NEW.user_id
       )
     );

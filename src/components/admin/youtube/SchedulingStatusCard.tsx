@@ -28,7 +28,16 @@ const SchedulingStatusCard = ({ systemConfig, getTimeUntilNext }: SchedulingStat
           )}
           {systemConfig.last_global_check && (
             <p className="text-gray-400">
-              Last check: {new Date(systemConfig.last_global_check).toLocaleString()}
+              Last check: {(() => {
+                try {
+                  const date = new Date(systemConfig.last_global_check);
+                  return isNaN(date.getTime()) 
+                    ? 'Invalid date' 
+                    : date.toLocaleString();
+                } catch {
+                  return 'Invalid date';
+                }
+              })()}
             </p>
           )}
         </div>

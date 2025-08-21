@@ -31,7 +31,7 @@ const SEOKeywords = ({ customer }: SEOKeywordsProps) => {
       const { data, error } = await supabase
         .from('seo_keywords')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .order('priority_order', { ascending: true });
       
       if (error) throw error;
@@ -51,7 +51,7 @@ const SEOKeywords = ({ customer }: SEOKeywordsProps) => {
       await supabase
         .from('seo_keywords')
         .delete()
-        .eq('customer_id', customer.id);
+        .eq('user_id', customer.user_id);
 
       // Insert updated keywords if any exist
       if (updatedKeywords.length > 0) {
@@ -59,7 +59,7 @@ const SEOKeywords = ({ customer }: SEOKeywordsProps) => {
           .from('seo_keywords')
           .insert(
             updatedKeywords.map((keyword, index) => ({
-              customer_id: customer.id,
+              user_id: customer.user_id,
               keyword_text: keyword.keyword_text,
               is_primary: keyword.is_primary,
               priority_order: index

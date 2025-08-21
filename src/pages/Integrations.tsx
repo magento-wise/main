@@ -88,7 +88,7 @@ const Integrations = () => {
                     <Alert className="bg-red-500/10 border-red-500/20 mb-4">
                       <AlertTriangle className="h-4 w-4 text-red-400" />
                       <AlertDescription className="text-red-300">
-                        <div className="font-semibold">⚠️ Warning: This action cannot be undone</div>
+                        <div className="font-semibold">Warning: This action cannot be undone</div>
                         <div className="text-sm mt-1">
                           This will permanently remove your current WordPress website connection. 
                           You will need to reconfigure all WordPress settings and credentials.

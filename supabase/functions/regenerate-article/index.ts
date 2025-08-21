@@ -102,7 +102,7 @@ serve(async (req) => {
       .from('user_prompt_overrides')
       .select('custom_prompt_content')
       .eq('user_id', userId)
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .eq('prompt_type', 'content_generation')
       .eq('is_active', true)
       .eq('metadata->>article_id', articleId)
@@ -117,7 +117,7 @@ serve(async (req) => {
       .from('user_prompt_overrides')
       .select('custom_prompt_content')
       .eq('user_id', userId)
-      .eq('customer_id', customerId)
+      .eq('user_id', customerId)
       .eq('prompt_type', 'content_generation')
       .eq('is_active', true)
       .is('metadata->>article_id', null)
@@ -312,7 +312,7 @@ Return the enhanced version of the article.
     await supabaseClient
       .from('processing_events')
       .insert({
-        customer_id: customerId,
+        user_id: customerId,
         article_id: articleId,
         event_type: 'article_regenerated',
         event_data: {
@@ -328,7 +328,7 @@ Return the enhanced version of the article.
       .from('notifications')
       .insert({
         user_id: userId,
-        customer_id: customerId,
+        user_id: customerId,
         type: 'article_regenerated',
         title: 'Article Regenerated Successfully',
         message: `Your article "${article.title}" has been regenerated and is ready for review.`,

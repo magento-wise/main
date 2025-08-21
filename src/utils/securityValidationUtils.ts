@@ -142,7 +142,7 @@ export const validateArticleAccess = async (articleId: string): Promise<boolean>
       .from('articles')
       .select(`
         id,
-        customer_id,
+        user_id,
         customers!inner(user_id)
       `)
       .eq('id', articleId)
@@ -158,7 +158,7 @@ export const validateArticleAccess = async (articleId: string): Promise<boolean>
       'articles',
       articleId,
       undefined,
-      { requested_by: user.id, customer_id: article.customer_id }
+      { requested_by: user.id, user_id: article.user_id }
     );
 
     return hasAccess;

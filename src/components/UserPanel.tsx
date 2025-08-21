@@ -168,9 +168,10 @@ export const UserPanel = () => {
                 
                 <TimezoneSettings
                   timezone={user.timezone}
-                  onTimezoneChange={(timezone) => {
+                  onTimezoneChange={async (timezone) => {
                     console.log('Timezone changed to:', timezone);
                     // Here you would typically save to the database
+                    return true;
                   }}
                 />
                 

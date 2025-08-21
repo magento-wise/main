@@ -115,7 +115,10 @@ export const YouTubeKeyFixer = () => {
               <span className="font-medium">Last Fix Results</span>
               {lastRun && (
                 <span className="text-xs text-muted-foreground">
-                  {lastRun.toLocaleString()}
+                  {lastRun instanceof Date && !isNaN(lastRun.getTime())
+                    ? lastRun.toLocaleString()
+                    : 'Unknown'
+                  }
                 </span>
               )}
             </div>

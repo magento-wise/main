@@ -28,7 +28,7 @@ BEGIN
   -- Get customer record to validate access
   SELECT * INTO customer_record
   FROM customers 
-  WHERE id = preview_record.customer_id
+  WHERE id = preview_record.user_id
   AND user_id = auth.uid();
 
   IF NOT FOUND THEN
@@ -45,7 +45,7 @@ BEGIN
 
   -- Create article record in generation queue
   INSERT INTO articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -53,7 +53,7 @@ BEGIN
     status,
     queued_for_generation_at
   ) VALUES (
-    preview_record.customer_id,
+    preview_record.user_id,
     preview_id,
     preview_record.suggested_title,
     preview_record.video_id,

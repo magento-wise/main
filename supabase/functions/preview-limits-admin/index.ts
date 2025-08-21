@@ -103,6 +103,10 @@ serve(async (req) => {
         result = await bulkApplyTemplate(supabase, user.id, payload);
         break;
       
+      case 'grant_full_access_yacov':
+        result = await grantFullAccessYacov(supabase, user.id);
+        break;
+      
       default:
         throw new Error(`Unknown action: ${action}`);
     }
@@ -454,6 +458,91 @@ async function bulkApplyTemplate(supabase: any, adminId: string, payload: any) {
   });
 
   return { success: true };
+}
+
+async function grantFullAccessYacov(supabase: any, adminId: string) {
+  try {
+    // Get the user ID for yacov@ygl.co.il
+    const { data: userData, error: userError } = await supabase
+      .from('auth.users')
+      .select('id')
+      .eq('email', 'yacov@ygl.co.il')
+      .single();
+
+    if (userError || !userData) {
+      throw new Error('User yacov@ygl.co.il not found');
+    }
+
+    const yacovUserId = userData.id;
+
+    // Ensure owner access
+    await supabase
+      .from('owner_config')
+      .upsert({
+        owner_user_id: yacovUserId,
+        system_status: 'active',
+        updated_at: new Date().toISOString()
+      });
+
+    // Grant all privileges
+    const privileges = [
+      'admin_full_access',
+      'view_all_users',
+      'manage_users',
+      'delete_users',
+      'view_content',
+      'manage_content',
+      'delete_content',
+      'view_analytics',
+      'manage_system_settings',
+      'manage_api_keys',
+      'view_audit_logs',
+      'manage_developers',
+      'view_financial_data',
+      'manage_notifications'
+    ];
+
+    for (const privilege of privileges) {
+      await supabase
+        .from('user_privileges')
+        .upsert({
+          user_id: yacovUserId,
+          privilege,
+          is_active: true,
+          expires_at: null,
+          notes: 'Full access granted via admin function'
+        });
+    }
+
+    // Remove any limit overrides
+    await supabase
+      .from('user_limit_overrides')
+      .delete()
+      .eq('user_id', yacovUserId);
+
+    // Update customer record
+    await supabase
+      .from('customers')
+      .upsert({
+        user_id: yacovUserId,
+        email: 'yacov@ygl.co.il',
+        full_name: 'Yacov',
+        plan: 'unlimited',
+        automation_status: 'active'
+      });
+
+    // Log the action
+    await logAdminAction(supabase, adminId, 'GRANT_FULL_ACCESS_YACOV', yacovUserId, 'all_system_resources', {
+      email: 'yacov@ygl.co.il',
+      action: 'Removed all security limits and granted full access',
+      timestamp: new Date().toISOString()
+    });
+
+    return { success: true, message: 'Full access granted to yacov@ygl.co.il' };
+  } catch (error) {
+    console.error('Error granting full access to yacov:', error);
+    throw error;
+  }
 }
 
 async function logAdminAction(supabase: any, adminId: string, actionType: string, targetUserId: string | null, targetResource: string, actionDetails: any) {

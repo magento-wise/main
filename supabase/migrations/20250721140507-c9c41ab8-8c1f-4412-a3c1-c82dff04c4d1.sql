@@ -35,7 +35,7 @@ $$ LANGUAGE plpgsql IMMUTABLE;
 -- Create function to handle monitoring failure
 CREATE OR REPLACE FUNCTION handle_monitoring_failure(
   p_channel_id TEXT,
-  p_customer_id UUID,
+  p_user_id UUID,
   p_error_message TEXT
 )
 RETURNS VOID AS $$
@@ -46,7 +46,7 @@ BEGIN
   -- Get current retry attempts
   SELECT retry_attempts INTO current_attempts
   FROM public.youtube_channels
-  WHERE channel_id = p_channel_id AND customer_id = p_customer_id;
+  WHERE channel_id = p_channel_id AND user_id = p_user_id;
   
   -- Increment retry attempts
   current_attempts := COALESCE(current_attempts, 0) + 1;
@@ -62,7 +62,7 @@ BEGIN
     next_retry_at = NOW() + next_retry_interval,
     retry_attempts = current_attempts,
     updated_at = NOW()
-  WHERE channel_id = p_channel_id AND customer_id = p_customer_id;
+  WHERE channel_id = p_channel_id AND user_id = p_user_id;
   
   -- Log the error
   RAISE NOTICE 'Channel % monitoring failed (attempt %): %. Next retry at: %', 
@@ -73,7 +73,7 @@ $$ LANGUAGE plpgsql;
 -- Create function to handle monitoring success (reset error state)
 CREATE OR REPLACE FUNCTION handle_monitoring_success(
   p_channel_id TEXT,
-  p_customer_id UUID
+  p_user_id UUID
 )
 RETURNS VOID AS $$
 BEGIN
@@ -85,7 +85,7 @@ BEGIN
     retry_attempts = 0,
     last_error_alert_sent_at = NULL,
     updated_at = NOW()
-  WHERE channel_id = p_channel_id AND customer_id = p_customer_id;
+  WHERE channel_id = p_channel_id AND user_id = p_user_id;
   
   RAISE NOTICE 'Channel % monitoring restored successfully', p_channel_id;
 END;
@@ -94,7 +94,7 @@ $$ LANGUAGE plpgsql;
 -- Create function to check if error alert should be sent
 CREATE OR REPLACE FUNCTION should_send_error_alert(
   p_channel_id TEXT,
-  p_customer_id UUID
+  p_user_id UUID
 )
 RETURNS BOOLEAN AS $$
 DECLARE
@@ -107,7 +107,7 @@ BEGIN
     last_monitoring_error
   INTO last_alert_sent, current_error
   FROM public.youtube_channels
-  WHERE channel_id = p_channel_id AND customer_id = p_customer_id;
+  WHERE channel_id = p_channel_id AND user_id = p_user_id;
   
   -- Send alert if:
   -- 1. Never sent an alert before, OR

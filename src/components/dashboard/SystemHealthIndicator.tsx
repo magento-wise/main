@@ -18,18 +18,12 @@ export const SystemHealthIndicator: React.FC = () => {
     if (!user) return;
     setIsRefreshingCount(true);
     try {
-      // Get customer ID
-      const {
-        data: customer
-      } = await supabase.from('customers').select('id').eq('user_id', user.id).single();
-      if (!customer) return;
-
       // Count rejected articles and previews
       const [articlesResponse, previewsResponse] = await Promise.all([
         supabase.from('articles').select('id', {
           count: 'exact',
           head: true
-        }).eq('customer_id', customer.id).eq('status', 'rejected'),
+        }).eq('user_id', user.id).eq('status', 'rejected'),
         supabase.from('article_previews').select('id', {
           count: 'exact',
           head: true
@@ -44,7 +38,6 @@ export const SystemHealthIndicator: React.FC = () => {
         articlesCount,
         previewsCount,
         totalCount,
-        customerId: customer.id,
         userId: user.id
       });
 
@@ -59,8 +52,8 @@ export const SystemHealthIndicator: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Update system health check first
-        await supabase.functions.invoke('system-health-update');
+        // Temporarily disable system health check to prevent interference
+        // await supabase.functions.invoke('system-health-update');
 
         // Fetch system config
         const configResponse = await supabase.from('system_config').select('enable_auto_monitoring, last_global_check').order('id', {
@@ -166,16 +159,7 @@ export const SystemHealthIndicator: React.FC = () => {
           ({rejectedCount})
         </Button>
         
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          onClick={fetchRejectedCount}
-          disabled={isRefreshingCount}
-          className="text-gray-300 hover:text-white"
-          title="Refresh rejected count"
-        >
-          <RefreshCw className={`w-3 h-3 ${isRefreshingCount ? 'animate-spin' : ''}`} />
-        </Button>
+
       </div>
 
       <RejectedBin isOpen={showRejectedBin} onClose={() => setShowRejectedBin(false)} onRefresh={fetchRejectedCount} />

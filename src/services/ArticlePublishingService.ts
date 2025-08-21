@@ -25,7 +25,7 @@ export interface Article {
   featured_image_url?: string | null;
   status: string;
   wordpress_post_id?: number | null;
-  customer_id: string;
+  user_id: string;
   created_at: string;
 }
 

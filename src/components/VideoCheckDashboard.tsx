@@ -7,7 +7,7 @@ import { useYouTubeMonitoring } from '@/hooks/admin/useYouTubeMonitoring';
 import CheckNewVideosButton from './admin/CheckNewVideosButton';
 
 const VideoCheckDashboard = () => {
-  const [channels, setChannels] = useState([]);
+  const [channels, setChannels] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const { runMonitoring, isRunning, lastResult } = useYouTubeMonitoring();
 
@@ -22,7 +22,7 @@ const VideoCheckDashboard = () => {
 
       const { data: customer } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, user_id')
         .eq('user_id', user.id)
         .single();
 
@@ -31,7 +31,7 @@ const VideoCheckDashboard = () => {
       const { data: youtubeChannels } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .order('last_checked_at', { ascending: false });
 
       setChannels(youtubeChannels || []);

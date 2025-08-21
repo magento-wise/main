@@ -659,7 +659,7 @@ const EnhancedAIToolsPage = () => {
                         variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
                         className={group.healthyCount === group.totalCount ? 'bg-green-600' : ''}
                       >
-                        {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
+                        {group.healthyCount === group.totalCount ? 'All Active' : 'Issues Detected'}
                       </Badge>
                       <Button 
                         size="sm" 
@@ -730,7 +730,7 @@ const EnhancedAIToolsPage = () => {
                             
                             {apiKey.error_message && (
                               <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-sm text-red-400">
-                                ⚠️ {apiKey.error_message}
+                                {apiKey.error_message}
                               </div>
                             )}
                           </div>

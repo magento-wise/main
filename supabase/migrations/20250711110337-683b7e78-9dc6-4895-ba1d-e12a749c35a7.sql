@@ -8,17 +8,17 @@ LANGUAGE plpgsql
 AS $function$
 DECLARE
   article_id_var UUID;
-  customer_id_var UUID;
+  user_id_var UUID;
   service_role_key TEXT := 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0ODkzMzg0OCwiZXhwIjoyMDY0NTA5ODQ4fQ.3kT7W-HPB_U7TLrwV9O5oPVOkcv4qCX10JtUwJJ_PGI';
 BEGIN
   -- Only trigger when status changes to 'approved'
   IF NEW.status = 'approved' AND OLD.status != 'approved' THEN
     -- Get customer ID
-    SELECT id INTO customer_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
+    SELECT id INTO user_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
     
     -- Create a full article record
     INSERT INTO articles (
-      customer_id,
+      user_id,
       title,
       video_id,
       channel_name,
@@ -27,7 +27,7 @@ BEGIN
       queued_for_generation_at,
       status
     ) VALUES (
-      customer_id_var,
+      user_id_var,
       NEW.suggested_title,
       NEW.video_id,
       NEW.channel_name,
@@ -44,14 +44,14 @@ BEGIN
     -- Create notification for article generation
     INSERT INTO notifications (
       user_id,
-      customer_id,
+      user_id,
       type,
       title,
       message,
       data
     ) VALUES (
       NEW.user_id,
-      customer_id_var,
+      user_id_var,
       'article_generation',
       'Article Queued for Generation',
       'Your approved preview "' || NEW.suggested_title || '" has been queued for full article generation.',
@@ -72,7 +72,7 @@ BEGIN
       ),
       body := jsonb_build_object(
         'user_id', NEW.user_id,
-        'customer_id', customer_id_var,
+        'user_id', user_id_var,
         'preview_ids', jsonb_build_array(NEW.id)
       )
     );

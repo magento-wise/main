@@ -18,13 +18,13 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { user_id, customer_id, article_id, preview_ids } = await req.json();
+    const { user_id, article_id, preview_ids } = await req.json();
 
-    if (!user_id || !customer_id) {
-      throw new Error('Missing required parameters: user_id and customer_id');
+    if (!user_id) {
+      throw new Error('Missing required parameter: user_id');
     }
 
-    console.log(`Processing article generation for user ${user_id}, customer ${customer_id}`);
+    console.log(`Processing article generation for user ${user_id}`);
 
     // Case 1: Generate content for an existing article (from queued_for_generation stage)
     if (article_id) {
@@ -34,7 +34,7 @@ serve(async (req) => {
         .from('articles')
         .select('*')
         .eq('id', article_id)
-        .eq('customer_id', customer_id)
+        .eq('user_id', user_id)
         .single();
 
       if (articleError || !article) {
@@ -65,7 +65,7 @@ serve(async (req) => {
           .from('article_previews')
           .select('*')
           .eq('video_id', article.video_id)
-          .eq('customer_id', customer_id)
+          .eq('user_id', user_id)
           .maybeSingle();
 
         if (fallbackError) {
@@ -89,7 +89,7 @@ serve(async (req) => {
       }
 
       // Generate content for the existing article
-      const generatedContent = await generateArticleContent(supabaseClient, preview, customer_id, user_id);
+      const generatedContent = await generateArticleContent(supabaseClient, preview, user_id);
       
       // Update the article with generated content
       const { error: updateError } = await supabaseClient
@@ -99,7 +99,9 @@ serve(async (req) => {
           excerpt: generatedContent.excerpt,
           workflow_stage: 'awaiting_final_approval',
           full_article_generated_at: new Date().toISOString(),
-          status: 'pending'
+          status: 'pending',
+          enhanced_by: 'Claude', // Mark as enhanced by Claude
+          enhanced_at: new Date().toISOString()
         })
         .eq('id', article_id);
 
@@ -114,8 +116,7 @@ serve(async (req) => {
         const { error: bannerError } = await supabaseClient.functions.invoke('auto-banner-generation', {
           body: {
             articleId: article_id,
-            userId: user_id,
-            customerId: customer_id
+            userId: user_id
           }
         });
 
@@ -168,13 +169,13 @@ serve(async (req) => {
 
       for (const preview of previews) {
         try {
-          const generatedContent = await generateArticleContent(supabaseClient, preview, customer_id, user_id);
+          const generatedContent = await generateArticleContent(supabaseClient, preview, user_id);
           
           // Create new article
           const { data: article, error: articleError } = await supabaseClient
             .from('articles')
             .insert({
-              customer_id: customer_id,
+              user_id: user_id,
               title: preview.suggested_title,
               content: generatedContent.content,
               excerpt: generatedContent.excerpt,
@@ -182,7 +183,9 @@ serve(async (req) => {
               workflow_stage: 'awaiting_final_approval',
               channel_name: preview.channel_name,
               video_id: preview.video_id,
-              full_article_generated_at: new Date().toISOString()
+              full_article_generated_at: new Date().toISOString(),
+              enhanced_by: 'Claude', // Mark as enhanced by Claude
+              enhanced_at: new Date().toISOString()
             })
             .select()
             .single();
@@ -211,8 +214,7 @@ serve(async (req) => {
             const { error: bannerError } = await supabaseClient.functions.invoke('auto-banner-generation', {
               body: {
                 articleId: article.id,
-                userId: user_id,
-                customerId: customer_id
+                userId: user_id
               }
             });
 
@@ -268,34 +270,24 @@ serve(async (req) => {
   }
 });
 
-async function generateArticleContent(supabaseClient: any, preview: any, customer_id: string, user_id: string) {
+async function generateArticleContent(supabaseClient: any, preview: any, user_id: string) {
   console.log(`Generating content for preview: ${preview.suggested_title}`);
 
-  // Get customer's content strategy settings
-  const { data: customer, error: customerError } = await supabaseClient
-    .from('customers')
-    .select('strategy_settings, brand_settings')
-    .eq('id', customer_id)
-    .single();
-
-  if (customerError) {
-    console.error('Error fetching customer settings:', customerError);
-    throw new Error('Failed to fetch customer settings');
-  }
-
-  // Fetch all user prompt overrides
-  const { data: userPromptOverrides, error: userPromptError } = await supabaseClient
+  // Get user's content strategy settings
+  const { data: userSettings, error: userSettingsError } = await supabaseClient
     .from('user_prompt_overrides')
     .select('*')
     .eq('user_id', user_id)
-    .eq('customer_id', customer_id)
     .eq('prompt_type', 'content_generation')
     .eq('is_active', true)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .maybeSingle();
 
-  if (userPromptError) {
-    console.error('Error fetching user prompt overrides:', userPromptError);
+  if (userSettingsError) {
+    console.error('Error fetching user settings:', userSettingsError);
   }
+
+
 
   // Get transcript data - try to get video transcript or use preview summary
   let transcript = preview.summary || '';
@@ -340,13 +332,12 @@ async function generateArticleContent(supabaseClient: any, preview: any, custome
     ]
   };
 
-  // Build user strategy settings from customer data and user overrides
+  // Build user strategy settings from user settings
   const userStrategySettings = {
-    ...customer?.strategy_settings,
-    customInstructions: userPromptOverrides?.[0]?.custom_prompt_content || undefined
+    customInstructions: userSettings?.custom_prompt_content || undefined
   };
   console.log('🎯 Using simplified prompt system');
-  console.log(`Found ${userPromptOverrides?.length || 0} user prompt overrides`);
+  console.log(`Found ${userSettings ? 1 : 0} user prompt overrides`);
 
   // Build a comprehensive prompt using the platform defaults and user settings
   let prompt = `## ⚠️ CRITICAL INSTRUCTION HIERARCHY ⚠️
@@ -433,16 +424,42 @@ Provide the complete article content now.`;
   console.log(`✅ Using simplified prompt system`);
   console.log(`🔧 Applied user settings: ${Object.keys(userStrategySettings).length} settings found`);
 
-  const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-  if (!openaiApiKey) {
-    throw new Error('OpenAI API key not configured');
+  // Fetch API keys from dedicated API key tables
+  const { data: openaiKeys, error: openaiError } = await supabaseClient
+    .from('openai_api_keys')
+    .select('api_key')
+    .eq('user_id', user_id)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .limit(1);
+
+  const { data: googleKeys, error: googleError } = await supabaseClient
+    .from('gemini_api_keys')
+    .select('api_key')
+    .eq('user_id', user_id)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .limit(1);
+
+  console.log('🔍 API keys query result:', {
+    openai: { data: openaiKeys, error: openaiError },
+    google: { data: googleKeys, error: googleError }
+  });
+
+  // Use OpenAI key first, fallback to Google, then to environment variable
+  let apiKey = openaiKeys?.[0]?.api_key || googleKeys?.[0]?.api_key || Deno.env.get('OPENAI_API_KEY');
+  
+  if (!apiKey) {
+    throw new Error('No API key found in database or environment');
   }
+
+  console.log('🔑 Using API key:', apiKey.substring(0, 10) + '...');
 
   // Generate article content using OpenAI with the hierarchical prompt
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${openaiApiKey}`,
+      'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -467,7 +484,149 @@ Provide the complete article content now.`;
   }
 
   const aiResponse = await response.json();
-  const generatedContent = aiResponse.choices[0].message.content;
+  let generatedContent = aiResponse.choices[0].message.content;
+
+  // 🎨 CLAUDE AI ENHANCEMENT STEP
+  console.log('🎨 Starting Claude AI enhancement process...');
+  
+  try {
+    // Get Claude API key - check platform_api_keys first, then owner_config, then environment
+    let anthropicApiKey = null;
+    
+    // First, try to get from anthropic_api_keys table
+    const { data: anthropicKeys, error: anthropicError } = await supabaseClient
+      .from('anthropic_api_keys')
+      .select('api_key')
+      .eq('user_id', user_id)
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (!anthropicError && anthropicKeys?.[0]?.api_key) {
+      anthropicApiKey = anthropicKeys[0].api_key;
+      console.log('🔑 Claude API key found in anthropic_api_keys table');
+    } else {
+      // Fallback to owner_config table
+      const { data: ownerConfigs, error: configError } = await supabaseClient
+        .from('owner_config')
+        .select('claude_api_key')
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (!configError && ownerConfigs?.[0]?.claude_api_key) {
+        anthropicApiKey = ownerConfigs[0].claude_api_key;
+        console.log('🔑 Claude API key found in owner_config table');
+      } else {
+        // Final fallback to environment variable
+        anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
+        if (anthropicApiKey) {
+          console.log('🔑 Claude API key found in environment variable');
+        }
+      }
+    }
+    
+    if (anthropicApiKey) {
+      console.log('🔑 Proceeding with Claude enhancement');
+      
+      // Get user data for enhancement context
+      const { data: userSettings, error: userSettingsError } = await supabaseClient
+        .from('user_prompt_overrides')
+        .select('*')
+        .eq('user_id', user_id)
+        .eq('prompt_type', 'enhancement')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .maybeSingle();
+
+      if (userSettingsError) {
+        console.warn('⚠️ Could not fetch user settings for Claude enhancement:', userSettingsError);
+      } else {
+        // Get Claude Enhancement Prompt from Prompt Center
+        let enhancementPrompt = '';
+        try {
+          const { data: ownerConfigs, error: configError } = await supabaseClient
+            .from('owner_config')
+            .select('global_settings')
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+          if (configError) {
+            console.warn('⚠️ Could not fetch Claude Enhancement Prompt, using default');
+          }
+
+          const globalSettings = ownerConfigs?.[0]?.global_settings as Record<string, any>;
+          const customPrompt = globalSettings?.claude_enhancement_prompt;
+          
+          if (customPrompt && typeof customPrompt === 'string') {
+            console.log('📋 Using configurable Claude Enhancement Prompt from Prompt Center');
+            enhancementPrompt = customPrompt;
+          } else {
+            console.log('📋 Using default Claude Enhancement Prompt');
+            enhancementPrompt = getDefaultClaudePrompt();
+          }
+        } catch (error) {
+          console.warn('⚠️ Error fetching Claude Enhancement Prompt:', error);
+          enhancementPrompt = getDefaultClaudePrompt();
+        }
+
+        // Process template variables in the prompt
+        enhancementPrompt = processClaudePromptTemplate(enhancementPrompt, {
+          customer: userSettings,
+          article: { title: preview.suggested_title, content: generatedContent },
+          language: userSettings?.custom_prompt_content?.language || 'English'
+        });
+
+        console.log(`📡 Sending enhancement request to Claude...`);
+
+        // Call Claude API
+        const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${anthropicApiKey}`,
+            'Content-Type': 'application/json',
+            'anthropic-version': '2023-06-01'
+          },
+          body: JSON.stringify({
+            model: 'claude-3-5-sonnet-20241022',
+            max_tokens: 3000,
+            temperature: 0.3,
+            messages: [
+              { role: 'user', content: enhancementPrompt }
+            ]
+          }),
+        });
+
+        if (claudeResponse.ok) {
+          const claudeData = await claudeResponse.json();
+          const claudeContent = claudeData.content[0].text;
+          
+          console.log(`📝 Claude response received (${claudeContent.length} chars)`);
+
+          // Parse enhanced content
+          const titleMatch = claudeContent.match(/ENHANCED_TITLE:\s*(.+?)(?=ENHANCED_CONTENT:|$)/s);
+          const contentMatch = claudeContent.match(/ENHANCED_CONTENT:\s*(.+)$/s);
+
+          const enhancedTitle = titleMatch ? titleMatch[1].trim() : preview.suggested_title;
+          const enhancedContent = contentMatch ? contentMatch[1].trim() : generatedContent;
+
+          // Validate enhanced content quality
+          if (enhancedContent && enhancedContent.length > 100) {
+            console.log('✅ Claude enhancement successful, using enhanced content');
+            generatedContent = enhancedContent;
+          } else {
+            console.warn('⚠️ Enhanced content appears invalid, using original GPT content');
+          }
+        } else {
+          console.warn('⚠️ Claude API error, using original GPT content');
+        }
+      }
+    } else {
+      console.log('⚠️ No Claude API key found, skipping enhancement');
+    }
+  } catch (error) {
+    console.error('❌ Claude enhancement error:', error);
+    console.log('⚠️ Continuing with original GPT content');
+  }
 
   // Create excerpt from first 200 characters
   const excerpt = generatedContent.substring(0, 200).trim() + '...';
@@ -476,4 +635,68 @@ Provide the complete article content now.`;
     content: generatedContent,
     excerpt: excerpt
   };
+}
+
+// Default Claude Enhancement Prompt (fallback)
+function getDefaultClaudePrompt(): string {
+  return `You are a master content enhancement specialist who transforms articles using comprehensive business context and advanced content strategies.
+
+## CRITICAL ENHANCEMENT RULES:
+1. **PRESERVE CORE MESSAGE**: Maintain the original article's key insights and intent
+2. **ENHANCE WITH CONTEXT**: Use the provided customer context to personalize and improve content
+3. **STRATEGIC ALIGNMENT**: Ensure all enhancements align with the customer's brand, audience, and content goals
+4. **QUALITY ELEVATION**: Transform content to meet the specified quality standards
+
+## Customer Business Context:
+- **Company**: {{customer.company || 'the company'}}
+- **Language**: {{language}}
+
+## Original Article to Enhance:
+**Title**: {{article.title}}
+**Content**: {{article.content}}
+
+## Enhancement Instructions:
+
+### 1. Content Quality Enhancement
+- Include 3-4 actionable takeaways
+- Add practical examples
+- Include relevant data points
+- Provide clear implementation steps
+
+### 2. Brand & Voice Alignment
+- Write for target audience
+- Include 2-3 natural brand mentions for "{{customer.company || 'the company'}}"
+
+### 3. Structure & Format Enhancement
+- Use proper H2 and H3 headings for SEO
+- Create engaging introduction and conclusion
+- Ensure smooth transitions between sections
+- Add bullet points and numbered lists for readability
+- Include specific examples and implementation steps
+- **Language**: Write the entire response in {{language}}
+
+**CRITICAL**: The enhanced content must feel uniquely crafted for {{customer.company || 'the company'}}.
+
+Format response as:
+ENHANCED_TITLE: [Improved SEO-optimized title aligned with brand voice]
+ENHANCED_CONTENT: [Complete enhanced content following all guidelines above]`;
+}
+
+// Process template variables in the Claude Enhancement Prompt
+function processClaudePromptTemplate(template: string, context: {
+  customer: any;
+  article: { title: string; content: string };
+  language: string;
+}): string {
+  let processedTemplate = template;
+  
+  // Replace customer variables
+  processedTemplate = processedTemplate.replace(/\{\{customer\.company\s*\|\|\s*['"`].*?['"`]\}\}/g, context.customer.company || 'the company');
+  processedTemplate = processedTemplate.replace(/\{\{language\}\}/g, context.language);
+  
+  // Replace article variables
+  processedTemplate = processedTemplate.replace(/\{\{article\.title\}\}/g, context.article.title);
+  processedTemplate = processedTemplate.replace(/\{\{article\.content\}\}/g, context.article.content);
+  
+  return processedTemplate;
 }

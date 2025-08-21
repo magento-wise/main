@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Youtube, Clock, Users, Play, Pause, AlertCircle, CheckCircle, Settings } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { safeDistanceToNow } from '@/utils/safeTime';
 
 interface ChannelScanInfo {
   channel_id: string;
@@ -23,7 +23,6 @@ interface ChannelScanInfo {
   monitoring_status: string;
   videos_processed: number;
   user_id: string;
-  customer_id: string;
 }
 
 interface UserPlanOverride {
@@ -67,8 +66,8 @@ const YouTubeScanControl = () => {
           last_scan_at,
           next_scan_at,
           monitoring_status,
-          customer_id,
-          customers!youtube_channels_customer_id_fkey (
+          user_id,
+          customers!youtube_channels_user_id_fkey (
             full_name,
             user_id,
             plan_id,
@@ -91,8 +90,7 @@ const YouTubeScanControl = () => {
         next_scan_at: channel.next_scan_at,
         monitoring_status: channel.monitoring_status || 'inactive',
         videos_processed: 0,
-        user_id: (channel.customers as any)?.user_id || '',
-        customer_id: channel.customer_id || '',
+        user_id: channel.user_id || (channel.customers as any)?.user_id || '',
       })) || [];
 
       setChannels(processedData);
@@ -145,13 +143,13 @@ const YouTubeScanControl = () => {
     }
   };
 
-  const forceScan = async (channelId: string, customerId: string) => {
+  const forceScan = async (channelId: string, userId: string) => {
     try {
       const { error } = await supabase.functions.invoke('schedule-youtube-monitor', {
         body: {
           action: 'force_scan_channel',
           channel_id: channelId,
-          customer_id: customerId
+          user_id: userId
         }
       });
 
@@ -329,7 +327,7 @@ const YouTubeScanControl = () => {
             </TableHeader>
             <TableBody>
               {channels.map((channel) => (
-                <TableRow key={`${channel.channel_id}-${channel.customer_id}`}>
+                <TableRow key={`${channel.channel_id}-${channel.user_id}`}>
                   <TableCell>
                     <div className="font-medium">{channel.channel_name}</div>
                     <div className="text-sm text-muted-foreground">
@@ -343,14 +341,14 @@ const YouTubeScanControl = () => {
                   <TableCell>{formatFrequency(channel.scan_frequency_minutes)}</TableCell>
                   <TableCell>
                     {channel.last_scan_at 
-                      ? formatDistanceToNow(new Date(channel.last_scan_at), { addSuffix: true })
-                      : 'Never'
+                                      ? safeDistanceToNow(channel.last_scan_at)
+                : 'Never'
                     }
                   </TableCell>
                   <TableCell>
                     {channel.next_scan_at 
-                      ? formatDistanceToNow(new Date(channel.next_scan_at), { addSuffix: true })
-                      : 'Not scheduled'
+                                      ? safeDistanceToNow(channel.next_scan_at)
+                : 'Not scheduled'
                     }
                   </TableCell>
                   <TableCell>
@@ -363,7 +361,7 @@ const YouTubeScanControl = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => forceScan(channel.channel_id, channel.customer_id)}
+                      onClick={() => forceScan(channel.channel_id, channel.user_id)}
                     >
                       <Play className="w-4 h-4 mr-1" />
                       Force Scan

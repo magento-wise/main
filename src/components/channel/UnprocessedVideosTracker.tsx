@@ -51,11 +51,11 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
   const loadUnprocessedVideos = async () => {
     setLoading(true);
     try {
-      // Get all processed video IDs for this customer
+      // Get all processed video IDs for this user
       const { data: processedVideos, error } = await supabase
         .from('article_previews')
         .select('video_id')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .not('video_id', 'is', null);
 
       if (error) {
@@ -64,35 +64,67 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
 
       const processedVideoIds = new Set(processedVideos?.map(v => v.video_id) || []);
 
-      // Simulated unprocessed videos for this channel
-      const mockUnprocessedVideos: UnprocessedVideo[] = [
-        {
-          video_id: 'dQw4w9WgXcQ',
-          title: 'How to market AI tools effectively',
-          duration: 'PT12M34S',
-          published_at: '2025-07-25T10:30:00Z',
-          channel_name: channelName,
-          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-        },
-        {
-          video_id: 'abc123def456',
-          title: 'SEO strategies for coaches',
-          duration: 'PT8M31S',
-          published_at: '2025-07-24T15:45:00Z',
-          channel_name: channelName,
-          url: 'https://www.youtube.com/watch?v=abc123def456'
-        },
-        {
-          video_id: 'xyz789ghi012',
-          title: 'Content marketing best practices',
-          duration: 'PT15M22S',
-          published_at: '2025-07-23T09:15:00Z',
-          channel_name: channelName,
-          url: 'https://www.youtube.com/watch?v=xyz789ghi012'
-        }
-      ].filter(video => !processedVideoIds.has(video.video_id));
+      // Get real unprocessed videos for this specific channel from article_previews
+      const { data: channelVideos, error: channelError } = await supabase
+        .from('article_previews')
+        .select('video_id, video_title, video_duration, youtube_upload_date, channel_name')
+        .eq('channel_name', channelName)
+        .eq('user_id', customerId)
+        .not('video_id', 'is', null)
+        .order('youtube_upload_date', { ascending: false })
+        .limit(10);
 
-      setVideos(mockUnprocessedVideos);
+      // Also check if there are any videos at all for this user
+      const { data: allUserVideos, error: allVideosError } = await supabase
+        .from('article_previews')
+        .select('video_id, channel_name')
+        .eq('user_id', customerId)
+        .not('video_id', 'is', null)
+        .limit(5);
+
+      console.log(`🔍 Checking videos for user ${customerId}:`, {
+        allUserVideos: allUserVideos?.length || 0,
+        sampleVideos: allUserVideos?.slice(0, 3).map(v => ({ 
+          video_id: v.video_id, 
+          channel_name: v.channel_name 
+        }))
+      });
+
+      if (channelError) {
+        console.error('Error fetching channel videos:', channelError);
+        // Fallback to empty array if error
+        setVideos([]);
+        return;
+      }
+
+      // Convert to UnprocessedVideo format and filter out processed ones
+      let unprocessedVideos: UnprocessedVideo[] = (channelVideos || [])
+        .filter(video => !processedVideoIds.has(video.video_id))
+        .map(video => ({
+          video_id: video.video_id,
+          title: video.video_title || 'Untitled Video',
+          duration: video.video_duration || 'PT0M0S',
+          published_at: video.youtube_upload_date || new Date().toISOString(),
+          channel_name: video.channel_name || channelName,
+          url: `https://www.youtube.com/watch?v=${video.video_id}`
+        }));
+
+      // Only show real unprocessed videos, no mock data
+      setVideos(unprocessedVideos);
+      
+      console.log(`📊 UnprocessedVideosTracker for ${channelName}:`, {
+        channelName,
+        customerId,
+        totalChannelVideos: channelVideos?.length || 0,
+        processedVideoIds: processedVideoIds.size,
+        unprocessedVideos: unprocessedVideos.length,
+        videos: unprocessedVideos.map(v => ({ id: v.video_id, title: v.title })),
+        sampleChannelVideos: channelVideos?.slice(0, 3).map(v => ({ 
+          video_id: v.video_id, 
+          title: v.video_title, 
+          channel_name: v.channel_name 
+        }))
+      });
     } catch (error: any) {
       console.error('Error loading unprocessed videos:', error);
       toast({
@@ -194,7 +226,7 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
               </span>
             </div>
             <Badge variant="secondary" className="ml-2">
-              🔔 {videos.length} New
+              {videos.length} New
             </Badge>
           </div>
           <div className="flex items-center gap-2">

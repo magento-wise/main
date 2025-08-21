@@ -20,7 +20,7 @@ CREATE TABLE public.platform_default_prompts (
 CREATE TABLE public.user_prompt_overrides (
   id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id uuid NOT NULL,
-  customer_id uuid NOT NULL,
+  user_id uuid NOT NULL,
   prompt_type text NOT NULL, -- matches platform_default_prompts.prompt_type
   prompt_name text NOT NULL, -- matches platform_default_prompts.prompt_name
   custom_prompt_content text NOT NULL,
@@ -36,7 +36,7 @@ CREATE TABLE public.user_prompt_overrides (
 CREATE TABLE public.banner_generation_prompts (
   id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id uuid NOT NULL,
-  customer_id uuid NOT NULL,
+  user_id uuid NOT NULL,
   prompt_name text NOT NULL DEFAULT 'default',
   base_prompt_template text NOT NULL,
   custom_instructions text,

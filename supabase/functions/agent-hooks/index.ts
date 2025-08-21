@@ -191,7 +191,7 @@ async function setupDefaultHooks(req: Request, supabase: any) {
   const insertData = defaultHooks.map(hook => ({
     ...hook,
     user_id: userId,
-    customer_id: customerId,
+    user_id: customerId,
     is_enabled: true
   }))
 
@@ -288,7 +288,7 @@ async function executeYouTubeMonitoring(supabase: any, hook: any, parameters: an
           jobType: 'youtube_monitor',
           jobData: { channelId, timeRange },
           userId: hook.user_id,
-          customerId: hook.customer_id
+          customerId: hook.user_id
         }
       })
 
@@ -319,7 +319,7 @@ async function executeContentQueueProcessing(supabase: any, hook: any, parameter
       jobType: 'process_content_queue',
       jobData: { batchSize },
       userId: hook.user_id,
-      customerId: hook.customer_id
+      customerId: hook.user_id
     }
   })
 
@@ -337,7 +337,7 @@ async function executeArticlePublishing(supabase: any, hook: any, parameters: an
       jobType: 'publish_articles',
       jobData: { batchSize, publishMethod },
       userId: hook.user_id,
-      customerId: hook.customer_id
+      customerId: hook.user_id
     }
   })
 

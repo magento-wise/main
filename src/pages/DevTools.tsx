@@ -14,9 +14,12 @@ import WordPressIntegrationPanel from '@/components/dev-tools/WordPressIntegrati
 import WordPressPostTester from '@/components/dev-tools/WordPressPostTester';
 import SecurityCheckPage from '@/components/security/SecurityCheckPage';
 import DeveloperOnlyFeature from '@/components/social/DeveloperOnlyFeature';
+import { ProcessingDiagnostics } from '@/components/dev-tools/ProcessingDiagnostics';
+import { ThumbnailManager } from '@/components/thumbnail/ThumbnailManager';
+import { SupabaseStatus } from '@/components/dev-tools/SupabaseStatus';
+import { ManualArticleGenerator } from '@/components/dev-tools/ManualArticleGenerator';
 import { YouTubeApiKeyDiagnostic } from '@/components/debug/YouTubeApiKeyDiagnostic';
 import { AccessDiagnostic } from '@/components/debug/AccessDiagnostic';
-import { OwnerAccessSetup } from '@/components/debug/OwnerAccessSetup';
 
 interface ConnectionResult {
   success: boolean;
@@ -88,7 +91,7 @@ const DevTools = () => {
         }, null, 2));
 
         toast({
-          title: "חיבור מוצלח! ✅",
+          title: "חיבור מוצלח!",
           description: "WordPress Basic Auth פועל כראוי"
         });
 
@@ -143,7 +146,7 @@ const DevTools = () => {
       }, null, 2));
 
       toast({
-        title: "חיבור נכשל ❌",
+        title: "חיבור נכשל",
         description: errorMessage,
         variant: "destructive"
       });
@@ -154,7 +157,7 @@ const DevTools = () => {
 
   return (
     <DeveloperOnlyFeature>
-      <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-gray-800 flex-1 flex flex-col text-white dark">
+      <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-gray-800 flex-1 flex flex-col">
         <header className="h-16 border-b border-gray-700 bg-black/50 backdrop-blur-md flex items-center justify-between px-6">
           <div>
             <h1 className="text-2xl font-bold text-white flex items-center">
@@ -165,7 +168,7 @@ const DevTools = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-6 space-y-6 bg-gradient-to-br from-black via-gray-900 to-gray-800 text-white">
+        <main className="flex-1 p-6 space-y-6">
           {/* Quick Navigation */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             <Link to="/dev-tools/website-analysis">
@@ -198,6 +201,13 @@ const DevTools = () => {
             </Link>
           </div>
 
+          {/* Supabase Status Checker */}
+          <SupabaseStatus />
+          {/* Manual Article Generator */}
+          <ManualArticleGenerator />
+          {/* Video Processing Diagnostics */}
+          <ProcessingDiagnostics />
+
           {/* Security Check Panel */}
           <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">
             <CardHeader>
@@ -220,14 +230,14 @@ const DevTools = () => {
           {/* NEW: WordPress POST Tester */}
           <WordPressPostTester />
 
+          {/* Thumbnail Manager */}
+          <ThumbnailManager />
+
           {/* NEW: YouTube API Key Diagnostic */}
           <YouTubeApiKeyDiagnostic />
 
           {/* NEW: Access Diagnostic */}
           <AccessDiagnostic />
-
-          {/* NEW: Owner Access Setup */}
-          <OwnerAccessSetup />
 
           {/* WordPress Simple Connection Test */}
           <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">

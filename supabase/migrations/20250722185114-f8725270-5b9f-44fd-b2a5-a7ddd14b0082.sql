@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS public.customers (
   plan TEXT DEFAULT 'free',
   auto_enhance BOOLEAN DEFAULT false,
   audience_challenges TEXT[] DEFAULT '{}',
+  timezone VARCHAR(50) DEFAULT 'UTC',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
   UNIQUE(user_id),
@@ -58,6 +59,9 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+-- Add comment for timezone column
+COMMENT ON COLUMN customers.timezone IS 'User timezone preference for displaying dates and times';
 
 -- Create a trigger to create a customer record for new users
 CREATE TRIGGER on_auth_user_created

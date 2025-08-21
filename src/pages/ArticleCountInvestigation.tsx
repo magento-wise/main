@@ -79,14 +79,14 @@ export default function ArticleCountInvestigation() {
 
   const investigateArticleCounts = async () => {
     if (!user) {
-      console.log('❌ No user found');
+              console.log('No user found');
       return;
     }
 
     setLoading(true);
 
     try {
-      console.log('🔍 Starting investigation for user:', user.id);
+              console.log('Starting investigation for user:', user.id);
 
       // Get customer ID with detailed logging
       console.log('📊 Querying customers table...');
@@ -99,12 +99,12 @@ export default function ArticleCountInvestigation() {
       console.log('📊 Customer query result:', { customer, customerError });
 
       if (customerError) {
-        console.error('❌ Customer error:', customerError);
+        console.error('Customer error:', customerError);
         throw new Error(`Customer query failed: ${customerError.message}`);
       }
 
       if (!customer) {
-        console.error('❌ No customer found for user_id:', user.id);
+        console.error('No customer found for user_id:', user.id);
         throw new Error('Customer not found');
       }
 
@@ -112,7 +112,7 @@ export default function ArticleCountInvestigation() {
       setCustomerId(customer.id);
 
       // Get ALL articles with detailed information and logging
-      console.log('📊 Querying articles table for customer_id:', customer.id);
+      console.log('📊 Querying articles table for user_id:', customer.id);
 
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
@@ -127,9 +127,9 @@ export default function ArticleCountInvestigation() {
            published_at,
            content,
            featured_image_url,
-           customer_id
+           user_id
          `)
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.id)
         .order('created_at', { ascending: false });
 
       console.log('📊 Articles query result:', {
@@ -149,7 +149,7 @@ export default function ArticleCountInvestigation() {
       console.log('🔍 Checking total articles in database...');
       const { data: allArticles, error: allArticlesError } = await supabase
         .from('articles')
-        .select('id, customer_id, title')
+        .select('id, user_id, title')
         .limit(10);
 
       console.log('📊 Sample of all articles in DB:', {
@@ -297,7 +297,10 @@ export default function ArticleCountInvestigation() {
           {lastChecked && (
             <Badge variant="outline" className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
-              Last Checked: {lastChecked.toLocaleTimeString()}
+              Last Checked: {lastChecked instanceof Date && !isNaN(lastChecked.getTime())
+                ? lastChecked.toLocaleTimeString()
+                : 'Unknown'
+              }
             </Badge>
           )}
         </div>

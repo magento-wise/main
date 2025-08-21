@@ -5,22 +5,22 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
   article_id_var UUID;
-  customer_id_var UUID;
+  user_id_var UUID;
 BEGIN
   -- Only trigger when status changes to 'approved'
   IF NEW.status = 'approved' AND OLD.status != 'approved' THEN
     -- Get customer ID using the user_id from the preview
-    SELECT id INTO customer_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
+    SELECT id INTO user_id_var FROM customers WHERE user_id = NEW.user_id LIMIT 1;
     
     -- Check if customer was found
-    IF customer_id_var IS NULL THEN
+    IF user_id_var IS NULL THEN
       RAISE EXCEPTION 'No customer found for user_id: %', NEW.user_id;
       RETURN NEW;
     END IF;
     
     -- Create a full article record
     INSERT INTO articles (
-      customer_id,
+      user_id,
       title,
       video_id,
       channel_name,
@@ -28,7 +28,7 @@ BEGIN
       queued_for_generation_at,
       status
     ) VALUES (
-      customer_id_var,
+      user_id_var,
       NEW.suggested_title,
       NEW.video_id,
       NEW.channel_name,

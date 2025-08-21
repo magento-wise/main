@@ -24,14 +24,14 @@ BEGIN
     RAISE EXCEPTION 'Preview not found or already processed';
   END IF;
 
-  -- Get customer record to validate access
+  -- Get customer record to validate access (using user_id, not id)
   SELECT * INTO customer_record
   FROM public.customers 
-  WHERE id = preview_record.customer_id
+  WHERE user_id = preview_record.user_id
   AND user_id = auth.uid();
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Access denied: invalid customer';
+    RAISE EXCEPTION 'Access denied: Customer with user_id % not found', preview_record.user_id;
   END IF;
 
   -- Update the preview to approved status
@@ -44,7 +44,7 @@ BEGIN
 
   -- Create article record in generation queue
   INSERT INTO public.articles (
-    customer_id,
+    user_id,
     preview_id,
     title,
     video_id,
@@ -52,7 +52,7 @@ BEGIN
     status,
     queued_for_generation_at
   ) VALUES (
-    preview_record.customer_id,
+    preview_record.user_id,
     preview_id,
     preview_record.suggested_title,
     preview_record.video_id,

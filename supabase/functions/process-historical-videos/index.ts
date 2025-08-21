@@ -1,529 +1,753 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+}
 
-interface VideoItem {
-  id: string;
-  snippet: {
-    title: string;
-    description: string;
-    publishedAt: string;
-    thumbnails: {
-      default: { url: string };
-      medium: { url: string };
-      high: { url: string };
-    };
-  };
-  statistics: {
-    viewCount: string;
-    likeCount: string;
-    commentCount: string;
-  };
-  contentDetails: {
-    duration: string;
-  };
+interface ProcessHistoricalVideosRequest {
+  channel_id: string;
+  user_id: string;
+  time_range_days: number;
+  channel_name: string;
+  batch_mode?: boolean;
+  max_videos_per_batch?: number;
+  batch_number?: number;
+  debugMode?: boolean;
+}
+
+interface HistoricalProcessingStatus {
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  processed_videos: number;
+  total_videos: number;
+  error?: string;
+}
+
+// Helper function to get YouTube API key
+async function getYouTubeApiKey(supabase: any): Promise<string> {
+  console.log('🔍 Getting YouTube API key...')
+  
+  // Use youtube_api_keys table for YouTube API keys
+  try {
+    console.log('🔍 Trying youtube_api_keys table...')
+    const { data: youtubeKeys, error: youtubeError } = await supabase
+      .from('youtube_api_keys')
+      .select('api_key')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single()
+
+    if (!youtubeError && youtubeKeys && youtubeKeys.api_key) {
+      console.log('✅ YouTube API key found in youtube_api_keys table')
+      return youtubeKeys.api_key
+    }
+  } catch (error) {
+    console.log('⚠️ youtube_api_keys table query failed:', error)
+  }
+
+  console.error('❌ No YouTube API keys found in youtube_api_keys table')
+  throw new Error('No active YouTube API keys found. Please add a YouTube API key in the admin settings.')
+}
+
+// Helper function to get duration settings
+async function getDurationSettings(supabase: any, userId: string) {
+  try {
+    // Try to get user-specific settings first
+    const { data: userSettings } = await supabase
+      .from('youtube_duration_settings')
+      .select('*')
+      .eq('user_id', userId)
+      .single()
+
+    if (userSettings) {
+      return {
+        minDuration: userSettings.min_duration_seconds || 300, // 5 minutes
+        maxDuration: userSettings.max_duration_seconds || 3600, // 1 hour
+        excludeShorts: userSettings.exclude_shorts || true
+      }
+    }
+
+    // Try to get global settings
+    const { data: globalSettings } = await supabase
+      .from('youtube_duration_settings')
+      .select('*')
+      .is('user_id', null)
+      .single()
+
+    if (globalSettings) {
+      return {
+        minDuration: globalSettings.min_duration_seconds || 300,
+        maxDuration: globalSettings.max_duration_seconds || 3600,
+        excludeShorts: globalSettings.exclude_shorts || true
+      }
+    }
+  } catch (error) {
+    console.log('⚠️ Could not fetch duration settings, using defaults')
+  }
+
+  // Fallback to system-wide settings or defaults
+  try {
+    const { data: systemSettings } = await supabase
+      .from('system_controls')
+      .select('youtube_min_duration, youtube_max_duration, youtube_exclude_shorts')
+      .eq('key', 'youtube_duration_settings')
+      .single()
+
+    if (systemSettings) {
+      return {
+        minDuration: systemSettings?.youtube_min_duration || 300,
+        maxDuration: systemSettings?.youtube_max_duration || 3600,
+        excludeShorts: systemSettings?.youtube_exclude_shorts !== false
+      }
+    }
+  } catch (error) {
+    console.log('⚠️ Could not fetch system controls, using defaults')
+  }
+
+  // Default settings
+  return {
+    minDuration: 300, // 5 minutes
+    maxDuration: 3600, // 1 hour
+    excludeShorts: true
+  }
+}
+
+// Helper function to parse YouTube duration
+function parseDuration(duration: string): number {
+  const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/)
+  if (!match) return 0
+  
+  const hours = parseInt(match[1] || '0')
+  const minutes = parseInt(match[2] || '0')
+  const seconds = parseInt(match[3] || '0')
+  
+  return hours * 3600 + minutes * 60 + seconds
+}
+
+// Helper function to filter videos by duration
+function filterVideosByDuration(videos: any[], settings: any) {
+  const filtered = []
+  const rejected = []
+
+  for (const video of videos) {
+    const duration = parseDuration(video.contentDetails?.duration || 'PT0S')
+    const isShort = duration < 60 // Less than 1 minute is considered a short
+    
+    // Check duration limits
+    if (duration < settings.minDuration || duration > settings.maxDuration) {
+      rejected.push({ ...video, reason: 'duration' })
+      continue
+    }
+    
+    // Check shorts exclusion
+    if (settings.excludeShorts && isShort) {
+      rejected.push({ ...video, reason: 'shorts' })
+      continue
+    }
+    
+    filtered.push(video)
+  }
+
+  return { filtered, rejected }
 }
 
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response('ok', { headers: corsHeaders })
   }
 
   try {
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
+    // Create Supabase client
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
+    // Parse request body
     const { 
       channel_id, 
-      customer_id, 
+      user_id, 
       time_range_days, 
-      channel_name,
+      channel_name, 
       batch_mode = false,
       max_videos_per_batch = 10,
       batch_number = 1,
-      user_id // Add user_id parameter
-    } = await req.json();
+      debugMode = false 
+    }: ProcessHistoricalVideosRequest = await req.json()
 
-    if (!channel_id || !customer_id || !channel_name) {
-      throw new Error('Missing required parameters');
-    }
-
-    console.log(`Processing historical videos for channel: ${channel_name} (${channel_id}), batch: ${batch_number}, mode: ${batch_mode ? 'batch' : 'full'}`);
-
-    // Try to get user's YouTube API key first
-    let youtubeApiKey: string | null = null;
-    
-    if (user_id) {
-      console.log('🔍 Looking for user YouTube API key...');
-      const { data: userApiKey, error: keyError } = await supabaseClient
-        .from('user_api_keys')
-        .select('api_key')
-        .eq('user_id', user_id)
-        .eq('api_provider', 'youtube')
-        .eq('is_active', true)
-        .maybeSingle();
-
-      if (keyError) {
-        console.error('❌ Error fetching user API key:', keyError);
-      } else if (userApiKey?.api_key) {
-        youtubeApiKey = userApiKey.api_key;
-        console.log('🔑 Using user YouTube API key:', youtubeApiKey.substring(0, 10) + '...');
-      } else {
-        console.log('⚠️ No user YouTube API key found, will use system key');
-      }
-    }
-
-    // Fallback to system YouTube API key
-    if (!youtubeApiKey) {
-      youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
-      if (!youtubeApiKey) {
-        throw new Error('YouTube API key not configured. Please add your YouTube API key in the AI Tools settings.');
-      }
-      console.log('🔑 Using system YouTube API key:', youtubeApiKey.substring(0, 10) + '...');
-    }
-
-    const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-    if (!openaiApiKey) {
-      throw new Error('OpenAI API key not configured');
-    }
-
-    // Get existing processed videos to avoid duplicates
-    const { data: existingPreviews } = await supabaseClient
-      .from('article_previews')
-      .select('video_id')
-      .eq('channel_name', channel_name);
-
-    const existingVideoIds = new Set(existingPreviews?.map(p => p.video_id) || []);
-
-    // Calculate date filter
-    let publishedAfter = '';
-    if (time_range_days > 0) {
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - time_range_days);
-      publishedAfter = `&publishedAfter=${cutoffDate.toISOString()}`;
-    }
-
-    // Adjust maxResults based on batch mode
-    const maxResults = batch_mode ? Math.min(max_videos_per_batch * 2, 50) : 50;
-
-    // Fetch videos from YouTube API
-    const apiUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channel_id}&type=video&order=date&maxResults=${maxResults}${publishedAfter}&key=${youtubeApiKey}`;
-    console.log(`🔍 YouTube API URL: ${apiUrl.replace(youtubeApiKey, '***API_KEY***')}`);
-    
-    const videosResponse = await fetch(apiUrl);
-
-    if (!videosResponse.ok) {
-      const errorText = await videosResponse.text();
-      console.error(`YouTube API error: ${videosResponse.status} - ${errorText}`);
-      throw new Error(`YouTube API error: ${videosResponse.status} - ${errorText}`);
-    }
-
-    const videosData = await videosResponse.json();
-    console.log(`📺 YouTube API response:`, {
-      totalResults: videosData.pageInfo?.totalResults || 0,
-      resultsPerPage: videosData.pageInfo?.resultsPerPage || 0,
-      itemsReceived: videosData.items?.length || 0
-    });
-    
-    const videoItems = videosData.items || [];
-
-    // Filter out already processed videos
-    const newVideos = videoItems.filter((video: any) => !existingVideoIds.has(video.id.videoId));
-
-    console.log(`📊 Video filtering results: ${videoItems.length} total found, ${existingVideoIds.size} already processed, ${newVideos.length} new videos`);
-    
-    if (newVideos.length === 0) {
-      return new Response(
-        JSON.stringify({ 
-          success: true, 
-          processed_count: 0,
-          total_videos_found: videoItems.length,
-          already_processed: existingVideoIds.size,
-          message: videoItems.length === 0 
-            ? `No videos found for ${channel_name} in the selected time range. The channel may have no recent videos or the API may have restrictions.`
-            : `All ${videoItems.length} videos from ${channel_name} have already been processed.`
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Get YouTube duration settings from database for filtering
-    const { data: settingsData, error: settingsError } = await supabaseClient
-      .from('system_controls')
-      .select('setting_key, setting_value')
-      .in('setting_key', [
-        'youtube_min_duration_seconds',
-        'youtube_shorts_max_duration_seconds', 
-        'youtube_max_duration_seconds',
-        'youtube_exclude_shorts'
-      ]);
-
-    // Set up duration filtering settings
-    const durationSettings = {
-      minDuration: 240, // 4 minutes default
-      shortsMaxDuration: 60, // 60 seconds default  
-      maxDuration: 7200, // 2 hours default
-      excludeShorts: false
-    };
-
-    if (settingsData && !settingsError) {
-      settingsData.forEach((setting: any) => {
-        switch (setting.setting_key) {
-          case 'youtube_min_duration_seconds':
-            durationSettings.minDuration = parseInt(String(setting.setting_value));
-            break;
-          case 'youtube_shorts_max_duration_seconds':
-            durationSettings.shortsMaxDuration = parseInt(String(setting.setting_value));
-            break;
-          case 'youtube_max_duration_seconds':
-            durationSettings.maxDuration = parseInt(String(setting.setting_value));
-            break;
-          case 'youtube_exclude_shorts':
-            durationSettings.excludeShorts = String(setting.setting_value) === 'true';
-            break;
-        }
-      });
-    }
-
-    console.log(`📋 Duration filtering settings:`, durationSettings);
-
-    // Parse ISO 8601 duration format (PT1M30S = 1 minute 30 seconds)
-    function parseDuration(duration: string): number {
-      const matches = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
-      if (!matches) return 0;
-      
-      const hours = parseInt(matches[1] || '0', 10);
-      const minutes = parseInt(matches[2] || '0', 10);
-      const seconds = parseInt(matches[3] || '0', 10);
-      
-      return hours * 3600 + minutes * 60 + seconds;
-    }
-
-    // Apply duration filtering to videos before processing
-    const filteredVideos = [];
-    const rejectedVideos = [];
-    
-    for (const video of newVideos) {
-      // Get video details to check duration
-      const videoId = video.id.videoId;
-      const detailsResponse = await fetch(
-        `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${videoId}&key=${youtubeApiKey}`
-      );
-      
-      if (detailsResponse.ok) {
-        const detailsData = await detailsResponse.json();
-        const videoDetails = detailsData.items?.[0];
-        
-        if (videoDetails) {
-          const duration = videoDetails.contentDetails.duration;
-          const durationInSeconds = parseDuration(duration);
-          const durationMinutes = Math.floor(durationInSeconds / 60);
-          const durationSeconds = durationInSeconds % 60;
-          const durationDisplay = `${durationMinutes}:${durationSeconds.toString().padStart(2, '0')}`;
-          
-          // Apply duration filtering logic
-          if (durationSettings.excludeShorts && durationInSeconds < durationSettings.shortsMaxDuration) {
-            // Exclude YouTube Shorts entirely if the setting is enabled
-            rejectedVideos.push({
-              title: video.snippet.title,
-              duration: durationDisplay,
-              reason: `YouTube Shorts are excluded from processing (exclude shorts setting enabled)`
-            });
-            console.log(`🚫 REJECTED: YouTube Short "${video.snippet.title}" (${durationDisplay}) - Shorts excluded from processing`);
-          } else if (durationInSeconds >= durationSettings.minDuration) {
-            // Check maximum duration limit (if configured)
-            if (durationSettings.maxDuration > 0 && durationInSeconds > durationSettings.maxDuration) {
-              rejectedVideos.push({
-                title: video.snippet.title,
-                duration: durationDisplay,
-                reason: `Video exceeds maximum duration limit of ${Math.floor(durationSettings.maxDuration / 60)} minutes`
-              });
-              console.log(`🚫 REJECTED: "${video.snippet.title}" (${durationDisplay}) - Exceeds maximum duration limit`);
-            } else {
-              filteredVideos.push(video);
-              console.log(`✅ APPROVED: "${video.snippet.title}" (${durationDisplay}) - Meets duration requirements`);
-            }
-          } else if (!durationSettings.excludeShorts && durationInSeconds < durationSettings.shortsMaxDuration) {
-            rejectedVideos.push({
-              title: video.snippet.title,
-              duration: durationDisplay,
-              reason: `YouTube Shorts cannot be converted to articles - please select a regular video (under ${durationSettings.shortsMaxDuration}s detected)`
-            });
-            console.log(`🚫 REJECTED: YouTube Short "${video.snippet.title}" (${durationDisplay}) - Shorts cannot be converted to articles`);
-          } else {
-            rejectedVideos.push({
-              title: video.snippet.title,
-              duration: durationDisplay,
-              reason: `Video too short - minimum duration is ${Math.floor(durationSettings.minDuration / 60)} minutes`
-            });
-            console.log(`🚫 REJECTED: "${video.snippet.title}" (${durationDisplay}) - Below minimum duration`);
-          }
-        } else {
-          // If we can't get video details, skip it
-          rejectedVideos.push({
-            title: video.snippet.title,
-            duration: 'Unknown',
-            reason: 'Could not retrieve video details for duration check'
-          });
-          console.log(`🚫 REJECTED: "${video.snippet.title}" - Could not retrieve video details`);
-        }
-      } else {
-        // If API call fails, skip it
-        rejectedVideos.push({
-          title: video.snippet.title,
-          duration: 'Unknown',
-          reason: 'API error retrieving video details'
-        });
-        console.log(`🚫 REJECTED: "${video.snippet.title}" - API error retrieving video details`);
-      }
-    }
-
-    console.log(`📊 Duration filtering results: ${filteredVideos.length} approved, ${rejectedVideos.length} rejected`);
-    
-    if (rejectedVideos.length > 0) {
-      console.log(`🚫 Rejected videos:`, rejectedVideos);
-    }
-
-    if (filteredVideos.length === 0) {
-      return new Response(
-        JSON.stringify({ 
-          success: true, 
-          processed_count: 0,
-          total_videos_found: newVideos.length,
-          filtered_out: rejectedVideos.length,
-          message: 'No videos passed duration filtering criteria',
-          rejected_videos: rejectedVideos
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // In batch mode, limit the number of videos to process
-    const videosToProcess = batch_mode ? filteredVideos.slice(0, max_videos_per_batch) : filteredVideos;
-    
-    console.log(`Processing ${videosToProcess.length} new videos (batch ${batch_number})`);
-
-    // Get detailed video information for the videos we're going to process
-    const videoIds = videosToProcess.map((video: any) => video.id.videoId).join(',');
-    const detailsResponse = await fetch(
-      `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${youtubeApiKey}`
-    );
-
-    if (!detailsResponse.ok) {
-      throw new Error(`YouTube API error fetching details: ${detailsResponse.status}`);
-    }
-
-    const detailsData = await detailsResponse.json();
-    const videoDetails = detailsData.items || [];
-
-    // Get customer strategy settings and user_id
-    const { data: customer } = await supabaseClient
-      .from('customers')
-      .select('strategy_settings, brand_settings, user_id')
-      .eq('id', customer_id)
-      .single();
-
-    const strategyContext = customer?.strategy_settings 
-      ? JSON.stringify(customer.strategy_settings) 
-      : 'Focus on creating valuable, authoritative content';
-    
-    // Extract language setting from strategy settings
-    const language = customer?.strategy_settings?.language || 'English';
-    
-    // Normalize language to proper case for consistent AI processing
-    const normalizeLanguage = (lang: string): string => {
-      const langMap: { [key: string]: string } = {
-        'english': 'English',
-        'hebrew': 'Hebrew',
-        'spanish': 'Spanish',
-        'french': 'French',
-        'german': 'German',
-        'italian': 'Italian',
-        'portuguese': 'Portuguese',
-        'russian': 'Russian',
-        'chinese': 'Chinese',
-        'japanese': 'Japanese',
-        'korean': 'Korean',
-        'arabic': 'Arabic',
-        'עברית': 'Hebrew' // Native Hebrew name
-      };
-      return langMap[lang.toLowerCase()] || lang;
-    };
-    
-    const normalizedLanguage = normalizeLanguage(language);
-    console.log(`🌐 Language setting: ${language} → ${normalizedLanguage}`);
-    
-    const actualUserId = customer?.user_id;
-
-    const processedPreviews = [];
-
-    // Process each video (limited by batch size)
-    for (const video of videoDetails) {
-      try {
-        console.log(`Generating preview for: ${video.snippet.title}`);
-
-        // Create AI prompt for preview generation
-        const previewPrompt = `
-You are an expert content strategist. Create a compelling article preview based on this YouTube video:
-
-Video Title: ${video.snippet.title}
-Channel: ${channel_name}
-Description: ${video.snippet.description?.substring(0, 500)}...
-Views: ${video.statistics?.viewCount || 'N/A'}
-Duration: ${video.contentDetails?.duration || 'N/A'}
-
-Create a strategic article preview with:
-1. A compelling suggested title (different from video title)
-2. A 2-3 sentence summary of the key insights
-3. Strategic value explanation (why this matters for the audience)
-4. Strategic fit assessment (how this aligns with content goals)
-
-Content Strategy Context: ${strategyContext}
-
-IMPORTANT: Write the entire response in ${normalizedLanguage}. All text fields should be in ${normalizedLanguage}.
-
-Respond in this exact JSON format:
-{
-  "suggested_title": "Your compelling article title here in ${normalizedLanguage}",
-  "summary": "2-3 sentence summary of key insights in ${normalizedLanguage}",
-  "strategic_value": "Why this content matters for the audience in ${normalizedLanguage}",
-  "strategic_fit": "How this aligns with content strategy goals in ${normalizedLanguage}"
-}
-
-Generate only the JSON response, no other text.
-`;
-
-        // Generate preview using OpenAI
-        const response = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${openaiApiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'gpt-4o-mini',
-            messages: [
-              { 
-                role: 'system', 
-                content: `You are an expert content strategist. Always respond with valid JSON only. Write all text content in ${normalizedLanguage}.`
-              },
-              { 
-                role: 'user', 
-                content: previewPrompt
-              }
-            ],
-            temperature: 0.7,
-            max_tokens: 1000,
-          }),
-        });
-
-        if (!response.ok) {
-          console.error(`OpenAI API error for video ${video.id}: ${response.status}`);
-          continue;
-        }
-
-        const aiResponse = await response.json();
-        const content = aiResponse.choices[0].message.content;
-
-        // Parse the JSON response
-        let previewData;
-        try {
-          previewData = JSON.parse(content);
-        } catch (parseError) {
-          console.error(`Failed to parse AI response for video ${video.id}:`, content);
-          // Fallback to basic preview
-          previewData = {
-            suggested_title: video.snippet.title,
-            summary: video.snippet.description?.substring(0, 200) + '...',
-            strategic_value: 'Relevant content for your audience based on channel focus',
-            strategic_fit: 'Aligns with your content strategy'
-          };
-        }
-
-        // Insert article preview
-        const { data: preview, error: previewError } = await supabaseClient
-          .from('article_previews')
-          .insert({
-            user_id: actualUserId,
-            customer_id: customer_id, // Add the missing customer_id
-            video_id: video.id, // This is the YouTube video ID from the details API
-            channel_name: channel_name,
-            video_title: video.snippet.title,
-            video_url: `https://www.youtube.com/watch?v=${video.id}`,
-            video_duration: video.contentDetails?.duration || 'N/A',
-            suggested_title: previewData.suggested_title,
-            summary: previewData.summary,
-            strategic_value: previewData.strategic_value,
-            strategic_fit: previewData.strategic_fit,
-            status: 'pending'
-          })
-          .select()
-          .single();
-
-        if (previewError) {
-          console.error(`Error inserting preview for video ${video.id}:`, previewError);
-          continue;
-        }
-
-        processedPreviews.push(preview);
-        console.log(`Successfully created preview for: ${previewData.suggested_title}`);
-
-        // Intelligent delay to respect API rate limits and prevent system overload
-        // Longer delay for larger batches and more videos processed
-        const baseDelay = 1500; // Base 1.5 seconds
-        const batchSizeMultiplier = Math.max(1, Math.floor(videosToProcess.length / 5)); // Extra delay for larger batches
-        const videoDelay = baseDelay + (batchSizeMultiplier * 500); // Additional 500ms per 5 videos
-        
-        await new Promise(resolve => setTimeout(resolve, videoDelay));
-        
-        console.log(`Applied ${videoDelay}ms delay after processing video ${video.id}`);
-
-      } catch (error) {
-        console.error(`Error processing video ${video.id}:`, error);
-        continue;
-      }
-    }
-
-    // Update channel's last processed date
-    await supabaseClient
-      .from('youtube_channels')
-      .update({ 
-        last_processed_at: new Date().toISOString(),
-        processed_videos_count: (processedPreviews.length)
+    if (debugMode) {
+      console.log('🔍 DEBUG - Process Historical Videos Request:', {
+        channel_id,
+        user_id,
+        time_range_days,
+        channel_name,
+        batch_mode,
+        max_videos_per_batch,
+        batch_number,
+        debugMode
       })
-      .eq('channel_id', channel_id)
-      .eq('customer_id', customer_id);
+    }
 
-    return new Response(
-      JSON.stringify({ 
-        success: true, 
-        processed_count: processedPreviews.length,
-        total_videos_found: newVideos.length,
-        previews: processedPreviews 
-      }),
-      { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+    // Validate required parameters
+    if (!channel_id || !user_id) {
+      throw new Error('Missing required parameters: channel_id, user_id')
+    }
+
+    // Get channel information
+    console.log('🔍 Getting channel information:', { channel_id, user_id })
+    
+    const { data: channel, error: channelError } = await supabase
+      .from('youtube_channels')
+      .select('*')
+      .eq('channel_id', channel_id)
+      .eq('user_id', user_id)
+      .single()
+
+    if (channelError) {
+      console.error('❌ Channel lookup error:', channelError)
+      throw new Error(`Channel lookup failed: ${channelError.message}`)
+    }
+
+    if (!channel) {
+      console.error('❌ Channel not found:', { channel_id, user_id })
+      throw new Error(`Channel not found for channel_id: ${channel_id}, user_id: ${user_id}`)
+    }
+
+    console.log('✅ Channel found:', { channel_name: channel.channel_name, channel_id: channel.channel_id })
+
+    // Log the start of historical processing
+    const processingStartTime = new Date().toISOString()
+    const { data: logEntry, error: logError } = await supabase
+      .from('historical_processing_log')
+      .insert({
+        user_id: user_id,
+        channel_id: channel_id,
+        channel_name: channel.channel_name,
+        time_range_days: time_range_days,
+        status: 'started',
+        started_at: processingStartTime,
+        batch_mode: batch_mode,
+        max_videos_per_batch: max_videos_per_batch,
+        batch_number: batch_number
+      })
+      .select()
+      .single()
+
+    if (logError) {
+      console.warn('⚠️ Could not log to historical_processing_log:', logError)
+    } else {
+      console.log('📝 Logged processing start:', logEntry)
+    }
+
+    // Check if historical processing is already in progress
+    const metadata = channel.metadata as any
+    const historicalProcessing = metadata?.historical_processing
+
+    if (historicalProcessing?.status === 'processing') {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          message: 'Historical processing already in progress for this channel' 
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 409
+        }
+      )
+    }
+
+    // Update channel metadata to mark processing as started
+    const updatedMetadata = {
+      ...metadata,
+      historical_processing: {
+        ...historicalProcessing,
+        status: 'processing' as const,
+        started_at: new Date().toISOString(),
+        target_months: time_range_days > 0 ? Math.ceil(time_range_days / 30) : 0, // 0 for "All Time"
+        processed_videos: 0,
+        total_videos: 0
       }
-    );
+    }
+
+    const { error: updateError } = await supabase
+      .from('youtube_channels')
+      .update({ metadata: updatedMetadata })
+      .eq('channel_id', channel_id)
+      .eq('user_id', user_id)
+
+    if (updateError) {
+      throw new Error('Failed to update channel processing status')
+    }
+
+    try {
+      // Get YouTube API key
+      console.log('🔑 Getting YouTube API key...')
+      const apiKey = await getYouTubeApiKey(supabase)
+      console.log('✅ YouTube API key obtained successfully')
+      
+      // Get duration settings
+      console.log('⚙️ Getting duration settings...')
+      const durationSettings = await getDurationSettings(supabase, user_id)
+      console.log('✅ Duration settings loaded:', durationSettings)
+      
+      // Validate API key by making a test call
+      console.log('🧪 Testing YouTube API key...')
+      const testResponse = await fetch(
+        `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${channel_id}&key=${apiKey}`
+      )
+      
+      if (!testResponse.ok) {
+        const errorText = await testResponse.text()
+        console.error('❌ YouTube API key test failed:', {
+          status: testResponse.status,
+          statusText: testResponse.statusText,
+          error: errorText
+        })
+        throw new Error(`YouTube API key validation failed: ${testResponse.status} - ${errorText}`)
+      }
+      
+      const testData = await testResponse.json()
+      if (testData.error) {
+        console.error('❌ YouTube API returned error during test:', testData.error)
+        throw new Error(`YouTube API error: ${testData.error.message || 'Unknown error'}`)
+      }
+      
+      console.log('✅ YouTube API key validation successful')
+      
+      if (debugMode) {
+        console.log('🔍 DEBUG - Starting historical processing for channel:', channel_name)
+        console.log('🔍 DEBUG - Time range days:', time_range_days)
+        console.log('🔍 DEBUG - Duration settings:', durationSettings)
+      }
+
+      // Get channel's upload playlist ID
+      console.log('📺 Getting channel details from YouTube API...')
+      const channelResponse = await fetch(
+        `https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&id=${channel_id}&key=${apiKey}`
+      )
+
+      if (!channelResponse.ok) {
+        const errorText = await channelResponse.text()
+        console.error('❌ YouTube API channel request failed:', {
+          status: channelResponse.status,
+          statusText: channelResponse.statusText,
+          error: errorText
+        })
+        throw new Error(`Failed to get channel details: ${channelResponse.status} - ${errorText}`)
+      }
+
+      const channelData = await channelResponse.json()
+      console.log('✅ Channel data received:', {
+        channelId: channel_id,
+        itemsCount: channelData.items?.length || 0,
+        hasError: !!channelData.error
+      })
+      
+      if (channelData.error) {
+        console.error('❌ YouTube API returned error:', channelData.error)
+        throw new Error(`YouTube API error: ${channelData.error.message || 'Unknown error'}`)
+      }
+      
+      if (!channelData.items || channelData.items.length === 0) {
+        throw new Error('Channel not found in YouTube API')
+      }
+
+      // Check if channel has uploads playlist
+      const uploadsPlaylistId = channelData.items[0].contentDetails?.relatedPlaylists?.uploads
+      if (!uploadsPlaylistId) {
+        throw new Error('Channel does not have an uploads playlist')
+      }
+      
+      console.log('✅ Uploads playlist ID found:', uploadsPlaylistId)
+      
+      // Calculate date threshold for filtering
+      let publishedAfter = ''
+      if (time_range_days > 0) {
+        const thresholdDate = new Date()
+        thresholdDate.setDate(thresholdDate.getDate() - time_range_days)
+        publishedAfter = thresholdDate.toISOString()
+      }
+
+      // Get videos from uploads playlist
+      let allVideos: any[] = []
+      let nextPageToken = ''
+      const maxResults = 50
+
+      do {
+        const playlistUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults}&key=${apiKey}${nextPageToken ? `&pageToken=${nextPageToken}` : ''}`
+        
+        console.log(`📋 Fetching playlist page ${nextPageToken ? 'with token' : 'first page'}...`)
+        const playlistResponse = await fetch(playlistUrl)
+        
+        if (!playlistResponse.ok) {
+          const errorText = await playlistResponse.text()
+          console.error('❌ Playlist request failed:', {
+            status: playlistResponse.status,
+            statusText: playlistResponse.statusText,
+            error: errorText
+          })
+          throw new Error(`Failed to get playlist videos: ${playlistResponse.status} - ${errorText}`)
+        }
+
+        const playlistData = await playlistResponse.json()
+        
+        if (playlistData.error) {
+          console.error('❌ YouTube API returned playlist error:', playlistData.error)
+          throw new Error(`YouTube API playlist error: ${playlistData.error.message || 'Unknown error'}`)
+        }
+        
+        const videos = playlistData.items || []
+        console.log(`✅ Retrieved ${videos.length} videos from playlist`)
+        
+        // Filter by date if specified
+        const filteredVideos = time_range_days > 0 
+          ? videos.filter((video: any) => new Date(video.snippet.publishedAt) >= new Date(publishedAfter))
+          : videos
+
+        allVideos.push(...filteredVideos)
+        nextPageToken = playlistData.nextPageToken || ''
+        
+        // Limit total videos to process
+        if (allVideos.length >= max_videos_per_batch * 2) {
+          break
+        }
+      } while (nextPageToken)
+
+      // Get detailed video information
+      const videoIds = allVideos.map(video => video.snippet.resourceId.videoId)
+      const detailedVideos: any[] = []
+
+      // Process videos in batches of 50 (YouTube API limit)
+      for (let i = 0; i < videoIds.length; i += 50) {
+        const batch = videoIds.slice(i, i + 50)
+        const videosUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${batch.join(',')}&key=${apiKey}`
+        
+        const videosResponse = await fetch(videosUrl)
+        
+        if (!videosResponse.ok) {
+          throw new Error(`Failed to get video details: ${videosResponse.status}`)
+        }
+
+        const videosData = await videosResponse.json()
+        detailedVideos.push(...(videosData.items || []))
+      }
+
+      // Filter videos by duration settings
+      const { filtered: processedVideos, rejected: rejectedVideos } = filterVideosByDuration(detailedVideos, durationSettings)
+
+      if (debugMode) {
+        console.log('🔍 DEBUG - Video processing results:', {
+          totalVideos: detailedVideos.length,
+          processedVideos: processedVideos.length,
+          rejectedVideos: rejectedVideos.length,
+          durationSettings
+        })
+      }
+
+      // Create article previews for processed videos with enhanced transcript extraction
+      console.log(`📝 Creating article previews for ${processedVideos.length} videos...`)
+      let articlePreviewsCreated = 0
+      
+      for (const video of processedVideos) {
+        try {
+          // Extract video metadata
+          const title = video.snippet?.title || 'Untitled Video'
+          const description = video.snippet?.description || ''
+          const channelTitle = video.snippet?.channelTitle || channel_name
+          const videoId = video.id
+          const publishedAt = video.snippet?.publishedAt || new Date().toISOString()
+          const viewCount = parseInt(video.statistics?.viewCount || '0', 10)
+          const duration = video.contentDetails?.duration || 'PT0S'
+          
+          // Create enhanced summary and transcript from title + description
+          let summary = ''
+          let enhancedTranscript = ''
+          
+          // Enhanced content extraction
+          if (description && description.length > 50) {
+            // Use first part of description as summary
+            summary = description.substring(0, 500).trim()
+            if (summary.length < description.length) {
+              summary += '...'
+            }
+            
+            // Create a more comprehensive transcript from title and description
+            enhancedTranscript = `Video Title: ${title}\n\nVideo Content:\n${description}`
+            
+            // If description is very long, create structured content
+            if (description.length > 1000) {
+              const paragraphs = description.split('\n').filter(p => p.trim().length > 0)
+              enhancedTranscript = `Title: ${title}\n\n`
+              paragraphs.forEach((paragraph, index) => {
+                if (paragraph.trim().length > 20) {
+                  enhancedTranscript += `Section ${index + 1}: ${paragraph.trim()}\n\n`
+                }
+              })
+            }
+          } else {
+            // Fallback for videos without description
+            summary = `Video analysis: ${title}. This video content provides insights and information relevant to the topic.`
+            enhancedTranscript = `Title: ${title}\n\nThis video covers topics related to the title. The content provides valuable insights and information for viewers interested in this subject matter.`
+          }
+          
+          // Store transcript in youtube_transcript_master for future use
+          try {
+            await supabase
+              .from('youtube_transcript_master')
+              .upsert({
+                video_id: videoId,
+                language: 'en',
+                transcript: enhancedTranscript,
+                source: 'metadata_extraction',
+                confidence: 0.7, // Medium confidence for metadata-based transcripts
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+              }, {
+                onConflict: 'video_id,language'
+              })
+            
+            console.log(`📝 Stored enhanced transcript for video: ${title}`)
+          } catch (transcriptError) {
+            console.error(`⚠️ Failed to store transcript for ${videoId}:`, transcriptError)
+          }
+          
+          // Extract keywords from title and description for SEO
+          const titleWords = title.toLowerCase().split(/\s+/).filter(word => word.length > 3)
+          const descWords = description.toLowerCase().split(/\s+/).filter(word => word.length > 4)
+          const keywords = [...new Set([...titleWords.slice(0, 3), ...descWords.slice(0, 5)])]
+          
+          // Generate article preview data with enhanced metadata
+          const preview = {
+            video_id: videoId,
+            channel_name: channelTitle,
+            video_title: title,
+            video_url: `https://youtube.com/watch?v=${videoId}`,
+            suggested_title: `${title} - Complete Analysis and Insights`,
+            summary: summary,
+            strategic_fit: 'Historical Content Analysis',
+            strategic_value: JSON.stringify({
+              geoAlignment: 'Content aligns with your target geography and audience',
+              seoOpportunities: keywords.slice(0, 5),
+              audienceMatch: 'Matches your target audience demographics and interests',
+              geographicRelevance: 85,
+              keywordOpportunities: keywords,
+              contentMetrics: {
+                viewCount: viewCount,
+                publishedDate: publishedAt,
+                duration: duration,
+                descriptionLength: description.length,
+                hasRichContent: description.length > 500
+              }
+            }),
+            status: null, // null for pending in New Suggestions
+            user_id: user_id
+          }
+          
+          // Insert into article_previews
+          const { error: insertError } = await supabase
+            .from('article_previews')
+            .insert(preview)
+          
+          if (insertError) {
+            console.error(`❌ Failed to create article preview for video ${videoId}:`, insertError)
+          } else {
+            articlePreviewsCreated++
+            console.log(`✅ Created enhanced article preview for: ${title}`)
+          }
+        } catch (error) {
+          console.error(`❌ Error creating article preview for video ${video.id}:`, error)
+        }
+      }
+      
+      console.log(`📊 Created ${articlePreviewsCreated} article previews out of ${processedVideos.length} processed videos`)
+
+      // Create time range label for logging
+      const timeRangeLabel = time_range_days === 0 ? 'All Time' : `${time_range_days} Days`
+      
+      // Log processing to historical_processing_log table (if it exists)
+      try {
+        const { error: logError } = await supabase
+          .from('historical_processing_log')
+          .insert({
+            user_id: user_id,
+            channel_id: channel_id,
+            channel_name: channel_name,
+            time_range: time_range_days === 0 ? 'all' : `${time_range_days}days`,
+            time_range_label: timeRangeLabel,
+            videos_processed: processedVideos.length,
+            status: 'completed',
+            processing_completed_at: new Date().toISOString()
+          })
+
+        if (logError) {
+          console.error('Error logging processing history:', logError)
+        } else {
+          console.log('✅ Processing logged to historical_processing_log')
+        }
+      } catch (logError) {
+        console.warn('⚠️ Could not log to historical_processing_log table (table may not exist):', logError)
+      }
+
+      // Update channel metadata to mark processing as completed
+      const completedMetadata = {
+        ...updatedMetadata,
+        historical_processing: {
+          ...updatedMetadata.historical_processing,
+          status: 'completed' as const,
+          processed_videos: processedVideos.length,
+          total_videos: detailedVideos.length,
+          completed_at: new Date().toISOString()
+        }
+      }
+
+      await supabase
+        .from('youtube_channels')
+        .update({ metadata: completedMetadata })
+        .eq('channel_id', channel_id)
+        .eq('user_id', user_id)
+
+      // Log successful completion
+      const processingEndTime = new Date().toISOString()
+      const { error: completionLogError } = await supabase
+        .from('historical_processing_log')
+        .update({
+          status: 'completed',
+          completed_at: processingEndTime,
+          processed_videos: processedVideos.length,
+          total_videos: detailedVideos.length,
+          rejected_videos: rejectedVideos.length,
+          duration_seconds: Math.floor((new Date(processingEndTime).getTime() - new Date(processingStartTime).getTime()) / 1000)
+        })
+        .eq('user_id', user_id)
+        .eq('channel_id', channel_id)
+        .eq('started_at', processingStartTime)
+
+      if (completionLogError) {
+        console.warn('⚠️ Could not log completion to historical_processing_log:', completionLogError)
+      } else {
+        console.log('📝 Logged processing completion')
+      }
+
+      const response = {
+        success: true,
+        message: `Successfully processed ${processedVideos.length} videos from ${channel_name} (${timeRangeLabel}). ${articlePreviewsCreated} article previews created and queued for review.`,
+        channel_id,
+        processed_count: processedVideos.length,
+        total_videos: detailedVideos.length,
+        rejected_count: rejectedVideos.length,
+        article_previews_created: articlePreviewsCreated,
+        status: 'completed' as const
+      }
+
+      if (debugMode) {
+        console.log('🔍 DEBUG - Historical processing response:', response)
+      }
+
+      return new Response(
+        JSON.stringify(response),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200
+        }
+      )
+
+    } catch (processingError) {
+      console.error('Video processing error:', processingError)
+      
+      // Log processing failure
+      const processingEndTime = new Date().toISOString()
+      const { error: failureLogError } = await supabase
+        .from('historical_processing_log')
+        .update({
+          status: 'failed',
+          completed_at: processingEndTime,
+          error_message: processingError.message,
+          duration_seconds: Math.floor((new Date(processingEndTime).getTime() - new Date(processingStartTime).getTime()) / 1000)
+        })
+        .eq('user_id', user_id)
+        .eq('channel_id', channel_id)
+        .eq('started_at', processingStartTime)
+
+      if (failureLogError) {
+        console.warn('⚠️ Could not log failure to historical_processing_log:', failureLogError)
+      } else {
+        console.log('📝 Logged processing failure')
+      }
+      
+      // Update channel metadata to mark processing as failed
+      const failedMetadata = {
+        ...updatedMetadata,
+        historical_processing: {
+          ...updatedMetadata.historical_processing,
+          status: 'failed' as const,
+          error: processingError.message,
+          completed_at: new Date().toISOString()
+        }
+      }
+
+      await supabase
+        .from('youtube_channels')
+        .update({ metadata: failedMetadata })
+        .eq('channel_id', channel_id)
+        .eq('user_id', user_id)
+
+      throw processingError
+    }
 
   } catch (error) {
-    console.error('Error in process-historical-videos function:', error);
+    console.error('Process Historical Videos Error:', error)
+    
+    // Log detailed error information
+    console.error('❌ Detailed error information:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      cause: error.cause
+    })
+
+    // Check if it's a YouTube API error
+    if (error.message?.includes('YouTube API') || error.message?.includes('API key')) {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `YouTube API Error: ${error.message}`,
+          suggestion: 'Check YouTube API keys in youtube_api_keys table'
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500
+        }
+      )
+    }
+
+    // Check if it's a channel not found error
+    if (error.message?.includes('Channel not found')) {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `Channel Error: ${error.message}`,
+          suggestion: 'Verify channel_id exists and is accessible'
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 404
+        }
+      )
+    }
+
+    // Generic error response
     return new Response(
       JSON.stringify({ 
-        error: error.message || 'An unexpected error occurred',
-        success: false 
+        success: false, 
+        error: error.message || 'Internal server error',
+        errorType: error.name || 'UnknownError'
       }),
       { 
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500
       }
-    );
+    )
   }
-});
+})

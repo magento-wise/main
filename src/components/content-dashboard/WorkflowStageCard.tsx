@@ -65,7 +65,7 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
   };
 
   return (
-    <Card className={`backdrop-blur-md ${getColorClasses(color)}`}>
+    <Card className={`backdrop-blur-md ${getColorClasses(color)} h-full flex flex-col`}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg font-semibold text-white">{title}</CardTitle>
@@ -74,7 +74,7 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
           </Badge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 flex-1 flex flex-col">
         {items.length === 0 ? (
           <div className="text-center py-8 text-gray-400">
             <p className="text-sm">No items in this stage</p>
@@ -209,6 +209,8 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                              e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
                            }}
                          />
+                         {/* Gray-black gradient overlay on 50% of height */}
+                         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-gray-900/40 to-black/80 rounded-lg"></div>
                          <div className="absolute inset-0 bg-black/20 rounded-lg flex items-center justify-center">
                            <div className="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">
                              Banner Generating...
@@ -234,6 +236,9 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
               )}
               
               <ScriptSummarySection summary={item.summary} />
+              
+              {/* Spacer to push buttons to bottom */}
+              <div className="flex-1"></div>
               
               <StageActionButtons
                 item={item}

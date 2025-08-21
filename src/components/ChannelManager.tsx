@@ -7,26 +7,18 @@ import ChannelList from './channel/ChannelList';
 
 interface YouTubeChannel {
   id: string;
-  channel_url: string;
   channel_name: string;
   channel_id: string;
-  subscriber_count: number;
+  channel_url: string;
+  avatar_url?: string;
+  subscriber_count?: number;
+  video_count?: number;
   active_status: boolean;
   articles_generated: number;
   created_at: string;
-  avatar_url?: string;
-  channel_title?: string;
-  video_count?: number;
-  avatar_extracted_at?: string;
-  processed_videos_count?: number;
-  last_processed_at?: string;
-  customer_id: string;
-  // New retry policy fields
+  updated_at: string;
+  user_id: string;
   monitoring_status?: 'active' | 'error' | 'disabled';
-  last_monitoring_error?: string;
-  next_retry_at?: string;
-  retry_attempts?: number;
-  last_error_alert_sent_at?: string;
 }
 
 interface ChannelManagerProps {
@@ -39,17 +31,44 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   const [channels, setChannels] = useState<YouTubeChannel[]>([]);
   const [loading, setLoading] = useState(true);
   
+  console.log('🔍 ChannelManager mounted with customerId:', customerId);
 
   useEffect(() => {
+    console.log('🔍 useEffect triggered with customerId:', customerId);
     loadChannels();
+    
+    // Set up real-time subscription for youtube_channels changes
+    const channelsSubscription = supabase
+      .channel('youtube-channels-changes')
+      .on('postgres_changes', 
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'youtube_channels',
+          filter: `user_id=eq.${customerId}`
+        },
+        (payload) => {
+          console.log('📊 YouTube channels table changed:', payload.eventType, (payload.new as any)?.id);
+          
+          // Refresh channels list when changes occur
+          if (payload.eventType === 'DELETE' || payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+            loadChannels();
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channelsSubscription);
+    };
   }, [customerId]);
 
-  // Background avatar extraction check
-  useEffect(() => {
-    if (channels.length > 0) {
-      performBackgroundAvatarCheck();
-    }
-  }, [channels]);
+  // Background avatar extraction check - TEMPORARILY DISABLED
+  // useEffect(() => {
+  //   if (channels.length > 0) {
+  //     performBackgroundAvatarCheck();
+  //   }
+  // }, [channels]);
 
   const performBackgroundAvatarCheck = async () => {
     const channelsWithoutAvatars = channels.filter(ch => !ch.avatar_url);
@@ -74,30 +93,44 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   };
 
   const batchExtractAvatarsSilent = async (channels: YouTubeChannel[]) => {
-    for (const channel of channels) {
-      try {
-        const { data, error } = await supabase.functions.invoke('extract-channel-avatar', {
-          body: { channelId: channel.channel_id, customerId: channel.customer_id }
-        });
-
-        if (error) {
-          console.error(`Background avatar extraction failed for ${channel.channel_name}:`, error);
-        } else {
-          console.log(`✅ Background: Avatar extracted for ${channel.channel_name}`);
-        }
-        
-        // Add delay to respect rate limits
-        await new Promise(resolve => setTimeout(resolve, 1500));
-      } catch (error) {
-        console.error(`Background avatar extraction error for ${channel.channel_name}:`, error);
-      }
-    }
+    // TEMPORARILY DISABLED - Avatar extraction disabled
+    console.log('🔄 Avatar extraction disabled for debugging');
+    return;
   };
 
   const loadChannels = async () => {
     try {
       console.log('🔍 Loading channels for customer:', customerId);
-      const { data, error } = await supabase
+      console.log('🔍 Customer ID type:', typeof customerId);
+      console.log('🔍 Customer ID value:', customerId);
+      
+      // First, let's check if the table exists and what columns it has
+      const { data: tableInfo, error: tableError } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .limit(1);
+      
+      if (tableError) {
+        console.error('❌ Error accessing youtube_channels table:', tableError);
+        return;
+      }
+      
+      console.log('✅ youtube_channels table accessible');
+      console.log('📋 Table structure sample:', tableInfo?.[0]);
+      
+      // Check total count of channels
+      const { count: totalChannelsCount, error: channelsCountError } = await supabase
+        .from('youtube_channels')
+        .select('*', { count: 'exact', head: true });
+      
+      if (channelsCountError) {
+        console.error('❌ Error counting channels:', channelsCountError);
+      } else {
+        console.log('📊 Total channels in table:', totalChannelsCount);
+      }
+      
+      // Use user_id since user_id column no longer exists
+      const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select(`
           *,
@@ -107,19 +140,25 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
           retry_attempts,
           last_error_alert_sent_at
         `)
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .order('created_at', { ascending: false });
+      
+      console.log('🔍 Using user_id query');
 
-      console.log('📊 Channel query result:', { data, error, customerId });
+      console.log('📊 Channel query result:', { channels: channels?.length || 0, error: channelsError, customerId });
 
-      if (error) {
-        console.error('❌ Error loading channels:', error);
-        throw error;
+      if (channelsError) {
+        console.error('❌ Error loading channels:', channelsError);
+        throw channelsError;
       }
 
-      console.log('✅ Channels loaded:', data?.length || 0, 'channels');
+      console.log('✅ Channels loaded:', channels?.length || 0, 'channels');
+      if (channels && channels.length > 0) {
+        console.log('📋 Sample channel:', channels[0]);
+      }
+      
       // Type assertion to ensure proper typing for monitoring_status
-      const typedChannels = (data || []).map(channel => ({
+      const typedChannels = (channels || []).map(channel => ({
         ...channel,
         monitoring_status: channel.monitoring_status as 'active' | 'error' | 'disabled' | undefined
       }));
@@ -150,8 +189,16 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   };
 
   const handleChannelRemove = (channelId: string) => {
+    // Remove from local state immediately for responsive UI
     setChannels(channels.filter(ch => ch.id !== channelId));
+    
+    // Trigger stats update
     if (onStatsUpdate) onStatsUpdate();
+    
+    // Force a reload of channels to ensure consistency
+    setTimeout(() => {
+      loadChannels();
+    }, 100);
   };
 
 
@@ -172,7 +219,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       />
       
       <ChannelList 
-        channels={channels}
+        channels={channels as any[]}
         onChannelToggle={handleChannelToggle}
         onChannelRemove={handleChannelRemove}
         onChannelsUpdated={loadChannels}

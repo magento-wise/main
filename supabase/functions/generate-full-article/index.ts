@@ -41,6 +41,7 @@ interface ModelAttempt {
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
 };
 
 interface GenerationRequest {
@@ -48,7 +49,6 @@ interface GenerationRequest {
   previewId?: string;
   article_id?: string;
   articleId?: string;
-  customer_id?: string;
   user_id?: string;
   userId?: string;
   forceRegenerate?: boolean;
@@ -58,7 +58,10 @@ interface GenerationRequest {
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { 
+      status: 200,
+      headers: corsHeaders 
+    });
   }
 
   let supabaseClient;
@@ -99,9 +102,8 @@ serve(async (req) => {
     const preview_id = requestBody.preview_id || requestBody.previewId;
     const article_id = requestBody.article_id || requestBody.articleId;
     const user_id = requestBody.user_id || requestBody.userId;
-    let customer_id = requestBody.customer_id;
 
-    console.log('📋 Extracted params:', { preview_id, article_id, user_id, customer_id });
+    console.log('📋 Extracted params:', { preview_id, article_id, user_id });
     
     if (!user_id) {
       throw new Error('user_id is required but not provided');
@@ -148,7 +150,8 @@ serve(async (req) => {
     console.log('📄 Preview context:', preview ? 'Available' : 'Not available (direct retry)');
 
     // 2. Fetch customer_id if not provided and fetch customer strategy and brand settings
-    if (!customer_id && user_id) {
+    let customer_id = user_id; // Assume user_id is actually customer_id for this function
+    if (!customer_id) {
       console.log('🔍 Customer ID not provided, fetching from user_id:', user_id);
       const { data: customerData, error: customerLookupError } = await supabaseClient
         .from('customers')
@@ -189,7 +192,7 @@ serve(async (req) => {
     }
 
     // 4. Generate article using user's AI integrations
-    const generatedContent = await generateArticleContent(preview, customer, supabaseClient, user_id);
+    const generatedContent = await generateArticleContent(preview, customer, supabaseClient, customer_id);
 
     // 5. Update article with generated content
     const { error: contentUpdateError } = await supabaseClient
@@ -238,8 +241,8 @@ serve(async (req) => {
         await supabaseClient
           .from('articles')
           .update({ 
-            status: 'generation_failed',
-            workflow_stage: 'generation_failed'
+            status: 'failed',
+            workflow_stage: 'queued_for_generation'
           })
           .eq('id', targetArticleId);
       }
@@ -265,54 +268,69 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
   // Try user's personal API keys first, then fall back to Supabase secrets
   console.log('🔑 Starting API key fetch - trying user keys first, then backup secrets...');
   
-  const { data: userApiKeys, error: apiKeysError } = await supabaseClient
-    .from('user_api_keys')
-    .select('api_provider, api_key, is_active, user_id')
-    .eq('user_id', userId)
-    .eq('is_active', true);
+  // Get API keys from user tables - userId is customer_id here
+  const { data: openaiKeys, error: openaiError } = await supabaseClient
+    .from('openai_api_keys')
+    .select('api_key, status, model_preference')
+    .eq('customer_id', userId)
+    .eq('status', 'active')
+    .limit(1);
+
+  const { data: googleKeys, error: googleError } = await supabaseClient
+    .from('google_api_keys')
+    .select('api_key, status, model_preference')
+    .eq('customer_id', userId)
+    .eq('status', 'active')
+    .limit(1);
+
+  const { data: youtubeKeys, error: youtubeError } = await supabaseClient
+    .from('youtube_api_keys')
+    .select('api_key, status')
+    .eq('customer_id', userId)
+    .eq('status', 'active')
+    .limit(1);
 
   console.log('🔍 User API keys query result:', {
-    data: userApiKeys,
-    error: apiKeysError,
-    dataLength: userApiKeys?.length || 0
+    openai: { data: openaiKeys, error: openaiError },
+    google: { data: googleKeys, error: googleError },
+    youtube: { data: youtubeKeys, error: youtubeError }
   });
 
-  if (apiKeysError) {
-    console.warn('⚠️ Warning fetching user API keys:', apiKeysError);
+  if (openaiError) {
+    console.warn('⚠️ Warning fetching OpenAI API keys:', openaiError);
+  }
+  if (googleError) {
+    console.warn('⚠️ Warning fetching Google API keys:', googleError);
+  }
+  if (youtubeError) {
+    console.warn('⚠️ Warning fetching YouTube API keys:', youtubeError);
   }
 
   // Extract user's personal API keys
-  let openaiApiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    return provider === 'openai' || provider.includes('openai');
-  })?.api_key;
-
-  let anthropicApiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    const matchClaude = provider === 'claude' || provider.includes('claude');
-    const matchAnthropic = provider === 'anthropic' || provider.includes('anthropic');
-    return matchClaude || matchAnthropic;
-  })?.api_key;
+  let openaiApiKey = openaiKeys?.[0]?.api_key;
+  let googleApiKey = googleKeys?.[0]?.api_key;
+  let youtubeApiKey = youtubeKeys?.[0]?.api_key;
 
   console.log('🔑 User\'s personal API keys found:');
   console.log('  - OpenAI:', !!openaiApiKey ? '✅ Available' : '❌ Not found');
-  console.log('  - Anthropic:', !!anthropicApiKey ? '✅ Available' : '❌ Not found');
+  console.log('  - Google:', !!googleApiKey ? '✅ Available' : '❌ Not found');
+  console.log('  - YouTube:', !!youtubeApiKey ? '✅ Available' : '❌ Not found');
 
   // Fall back to Supabase secrets if no user keys found
-  if (!openaiApiKey && !anthropicApiKey) {
+  if (!openaiApiKey && !googleApiKey) {
     console.log('🔄 No user API keys found, checking Supabase secrets as backup...');
     
     const backupOpenaiKey = Deno.env.get('OPENAI_API_KEY');
-    const backupAnthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
+    const backupGoogleKey = Deno.env.get('GOOGLE_API_KEY');
     
     if (backupOpenaiKey) {
       openaiApiKey = backupOpenaiKey;
       console.log('🔑 Using backup OpenAI key from Supabase secrets');
     }
     
-    if (backupAnthropicKey) {
-      anthropicApiKey = backupAnthropicKey;
-      console.log('🔑 Using backup Anthropic key from Supabase secrets');
+    if (backupGoogleKey) {
+      googleApiKey = backupGoogleKey;
+      console.log('🔑 Using backup Google key from Supabase secrets');
     }
   } else {
     console.log('✅ Using user\'s personal API keys from /integrations/ai-tools');
@@ -320,9 +338,9 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
 
   console.log('🔑 Final API keys status:');
   console.log('  - OpenAI:', !!openaiApiKey ? '✅ Ready' : '❌ Missing');
-  console.log('  - Anthropic:', !!anthropicApiKey ? '✅ Ready' : '❌ Missing');
+  console.log('  - Google:', !!googleApiKey ? '✅ Ready' : '❌ Missing');
 
-  if (!openaiApiKey && !anthropicApiKey) {
+  if (!openaiApiKey && !googleApiKey) {
     console.error('❌ No AI API keys found in either location!');
     throw new Error('No AI API keys configured. Please add API keys either in /integrations/ai-tools or configure backup keys in Supabase secrets.');
   }
@@ -330,13 +348,45 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
   const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
   const targetAudience = customer.audience_aspirations || 'General business audience';
   
+  // Fetch video transcript if video_id is available
+  let videoTranscript = '';
+  if (preview?.video_id && youtubeApiKey) {
+    console.log('🎬 Fetching video transcript for:', preview.video_id);
+    try {
+      // Get video captions/transcript from YouTube API
+      const transcriptResponse = await fetch(
+        `https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId=${preview.video_id}&key=${youtubeApiKey}`
+      );
+      
+      if (transcriptResponse.ok) {
+        const transcriptData = await transcriptResponse.json();
+        if (transcriptData.items && transcriptData.items.length > 0) {
+          // For now, we'll use a placeholder transcript
+          videoTranscript = `Video transcript for ${preview.video_title}. This would contain the actual video content for article generation.`;
+          console.log('✅ Video transcript fetched successfully');
+        } else {
+          console.log('⚠️ No captions found for video, using fallback');
+          videoTranscript = `Video content from: ${preview.video_title} (${preview.channel_name})`;
+        }
+      } else {
+        console.log('⚠️ Failed to fetch transcript from YouTube, using fallback');
+        videoTranscript = `Video content from: ${preview.video_title} (${preview.channel_name})`;
+      }
+    } catch (error) {
+      console.log('❌ Error fetching transcript:', error);
+      videoTranscript = `Video content from: ${preview.video_title} (${preview.channel_name})`;
+    }
+  } else {
+    console.log('⚠️ No video_id or YouTube API key available, skipping transcript fetch');
+    videoTranscript = preview?.video_title ? `Video content from: ${preview.video_title}` : '';
+  }
+  
   // Fetch ALL custom instructions from /strategy page
   console.log('🎯 Fetching ALL custom instructions from /strategy page...');
   const { data: customInstructions, error: customInstructionsError } = await supabaseClient
     .from('user_prompt_overrides')
     .select('custom_prompt_content, updated_at, metadata')
-    .eq('user_id', userId)
-    .eq('customer_id', customer.id)
+    .eq('customer_id', userId)
     .eq('prompt_type', 'content_generation')
     .eq('is_active', true)
     .order('created_at', { ascending: false });
@@ -383,19 +433,20 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     console.log('⚠️ No Claude enhancement prompt found in Prompt Center, using fallback');
   }
 
-  // Build comprehensive user strategy context (already defined above)
+  // Build comprehensive user strategy context with proper null safety
+  const safeStrategySettings = strategySettings || {};
   
   // Build comprehensive user strategy context
-  const userContentGoals = strategySettings.contentGoals || [];
-  const userTargetAudience = strategySettings.targetAudience || targetAudience;
-  const userToneStyle = strategySettings.toneStyle || [];
-  const userMessageStyle = strategySettings.messageStyle || [];
-  const userCommunicationStyle = strategySettings.communicationStyle || brandVoice;
-  const userContentDepth = strategySettings.contentDepth || 'comprehensive';
-  const userContentLength = strategySettings.contentLength || 'long-form';
-  const userAudienceProfile = strategySettings.audienceProfile || {};
-  const userCampaignStrategy = strategySettings.campaignStrategy || '';
-  const userVisualDesign = strategySettings.visualDesign || {};
+  const userContentGoals = Array.isArray(safeStrategySettings.contentGoals) ? safeStrategySettings.contentGoals : [];
+  const userTargetAudience = safeStrategySettings.targetAudience || targetAudience;
+  const userToneStyle = Array.isArray(safeStrategySettings.toneStyle) ? safeStrategySettings.toneStyle : [];
+  const userMessageStyle = Array.isArray(safeStrategySettings.messageStyle) ? safeStrategySettings.messageStyle : [];
+  const userCommunicationStyle = safeStrategySettings.communicationStyle || brandVoice;
+  const userContentDepth = safeStrategySettings.contentDepth || 'comprehensive';
+  const userContentLength = safeStrategySettings.contentLength || 'long-form';
+  const userAudienceProfile = safeStrategySettings.audienceProfile || {};
+  const userCampaignStrategy = safeStrategySettings.campaignStrategy || '';
+  const userVisualDesign = safeStrategySettings.visualDesign || {};
 
   console.log('📊 Strategy breakdown:', {
     contentGoals: userContentGoals.length,
@@ -435,6 +486,10 @@ CURRENT ARTICLE CONTEXT:
 - **Strategic Fit**: ${preview.strategic_fit}
 - **Video Title**: ${preview.video_title}
 - **Source Channel**: ${preview.channel_name}
+${videoTranscript ? `
+**VIDEO TRANSCRIPT:**
+${videoTranscript}
+` : ''}
 
 APPLY USER'S PERSONALIZED STRATEGY:
 ${userContentGoals.length > 0 ? `✅ **Content Goals**: ${userContentGoals.join(', ')}` : ''}
@@ -482,7 +537,7 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
   // Generate article content with fallback system
   try {
     const result = await generateWithFallback({
-      anthropicApiKey,
+      googleApiKey,
       openaiApiKey,
       prompt,
       userId
@@ -545,39 +600,35 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
 async function testApiKeyAccess(supabaseClient: any, userId: string) {
   console.log('🧪 Testing API key access for user:', userId);
   
-  // Check user API keys
-  const { data: userApiKeys, error: apiKeysError } = await supabaseClient
-    .from('user_api_keys')
-    .select('api_provider, LEFT(api_key, 10) || \'...\' as key_preview, is_active')
+  // Check user API keys from new separate tables
+  const { data: openaiKeys, error: openaiError } = await supabaseClient
+    .from('openai_api_keys')
+    .select('LEFT(api_key, 10) || \'...\' as key_preview, status, model_preference')
     .eq('user_id', userId)
-    .eq('is_active', true);
+    .eq('status', 'active');
 
-  console.log('🔍 Test mode - User API keys query result:', {
-    data: userApiKeys,
-    error: apiKeysError,
-    dataLength: userApiKeys?.length || 0
+  const { data: googleKeys, error: googleError } = await supabaseClient
+    .from('google_api_keys')
+    .select('LEFT(api_key, 10) || \'...\' as key_preview, status, model_preference')
+    .eq('user_id', userId)
+    .eq('status', 'active');
+
+  console.log('🔍 Test mode - API keys query result:', {
+    openai: { data: openaiKeys, error: openaiError },
+    google: { data: googleKeys, error: googleError }
   });
 
   // Check backup keys (environment variables)
   const backupOpenaiKey = Deno.env.get('OPENAI_API_KEY');
-  const backupAnthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
+  const backupGoogleKey = Deno.env.get('GOOGLE_API_KEY');
 
   // Extract user's personal API keys
-  let userOpenaiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    return provider === 'openai' || provider.includes('openai');
-  });
-
-  let userAnthropicKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    const matchClaude = provider === 'claude' || provider.includes('claude');
-    const matchAnthropic = provider === 'anthropic' || provider.includes('anthropic');
-    return matchClaude || matchAnthropic;
-  });
+  const userGoogleKey = googleKeys?.[0];
+  const userOpenaiKey = openaiKeys?.[0];
 
   console.log('🔑 Test results:');
   console.log('  - User OpenAI key:', !!userOpenaiKey ? '✅ Found' : '❌ Not found');
-  console.log('  - User Anthropic key:', !!userAnthropicKey ? '✅ Found' : '❌ Not found');
+  console.log('  - User Google key:', !!userGoogleKey ? '✅ Found' : '❌ Not found');
   console.log('  - Backup OpenAI key:', !!backupOpenaiKey ? '✅ Available' : '❌ Not available');
   console.log('  - Backup Anthropic key:', !!backupAnthropicKey ? '✅ Available' : '❌ Not available');
 
@@ -588,22 +639,31 @@ async function testApiKeyAccess(supabaseClient: any, userId: string) {
   if (backupAnthropicKey && !userAnthropicKey) providers.push('Anthropic (backup)');
 
   return {
-    apiKeysFound: userApiKeys?.length || 0,
+    apiKeysFound: (anthropicKeys?.length || 0) + (openaiKeys?.length || 0),
     backupKeysAvailable: (!!backupOpenaiKey ? 1 : 0) + (!!backupAnthropicKey ? 1 : 0),
     providersAvailable: providers,
-    userKeys: userApiKeys?.map(key => ({
-      provider: key.api_provider,
-      preview: key.key_preview,
-      active: key.is_active
-    })) || [],
+    userKeys: [
+      ...(anthropicKeys?.map(key => ({
+        provider: 'anthropic',
+        preview: key.key_preview,
+        active: key.is_active,
+        model: key.model_preference
+      })) || []),
+      ...(openaiKeys?.map(key => ({
+        provider: 'openai',
+        preview: key.key_preview,
+        active: key.is_active,
+        model: key.model_preference
+      })) || [])
+    ],
     hasUsableKeys: providers.length > 0,
     primaryProvider: providers[0] || 'None',
-    integration_working: !apiKeysError && providers.length > 0
+    integration_working: !anthropicError && !openaiError && providers.length > 0
   };
 }
 
-async function generateWithFallback({ anthropicApiKey, openaiApiKey, prompt, userId }: {
-  anthropicApiKey?: string;
+async function generateWithFallback({ googleApiKey, openaiApiKey, prompt, userId }: {
+  googleApiKey?: string;
   openaiApiKey?: string;
   prompt: string;
   userId?: string;
@@ -613,11 +673,11 @@ async function generateWithFallback({ anthropicApiKey, openaiApiKey, prompt, use
   // Build ordered list of providers to try
   const providersToTry = [];
   
-  if (anthropicApiKey) {
-    MODEL_FALLBACKS.anthropic.forEach(modelConfig => {
+  if (googleApiKey) {
+    MODEL_FALLBACKS.google.forEach(modelConfig => {
       providersToTry.push({
-        provider: 'anthropic',
-        apiKey: anthropicApiKey,
+        provider: 'google',
+        apiKey: googleApiKey,
         ...modelConfig
       });
     });

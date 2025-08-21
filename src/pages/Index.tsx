@@ -5,12 +5,17 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import HeroSection from '@/components/sections/HeroSection';
+import ProblemSolutionSection from '@/components/sections/ProblemSolutionSection';
+import ProcessingSection from '@/components/sections/ProcessingSection';
+import HowItWorksSection from '@/components/sections/HowItWorksSection';
 import FeaturesSection from '@/components/sections/FeaturesSection';
+import PricingSection from '@/components/sections/PricingSection';
+import SocialProofSection from '@/components/sections/SocialProofSection';
 import TestimonialsSection from '@/components/sections/TestimonialsSection';
-import ExamplesSection from '@/components/sections/ExamplesSection';
-import FAQSection from '@/components/sections/FAQSection';
+import FinalCTASection from '@/components/sections/FinalCTASection';
 import Footer from '@/components/sections/Footer';
 import CustomerDataDiagnostic from '@/components/CustomerDataDiagnostic';
+import { SmartLightingProvider } from '@/components/SmartLightingProvider';
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -161,14 +166,20 @@ const Index = () => {
   if (!user) {
     console.log('Showing homepage for non-authenticated user');
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <HeroSection />
-        <FeaturesSection />
-        <TestimonialsSection />
-        <ExamplesSection />
-        <FAQSection />
-        <Footer />
-      </div>
+      <SmartLightingProvider>
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white">
+          <HeroSection />
+          <ProblemSolutionSection />
+          <ProcessingSection />
+          <HowItWorksSection />
+          <FeaturesSection />
+          <PricingSection />
+          <SocialProofSection />
+          <TestimonialsSection />
+          <FinalCTASection />
+          <Footer />
+        </div>
+      </SmartLightingProvider>
     );
   }
 

@@ -15,7 +15,10 @@ interface JobData {
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
+    return new Response(null, { 
+      status: 200,
+      headers: corsHeaders 
+    })
   }
 
   try {
@@ -67,7 +70,7 @@ serve(async (req) => {
       .insert({
         job_type: jobType,
         user_id: userId,
-        customer_id: customerId,
+        user_id: customerId,
         status: jobStatus,
         started_at: startTime,
         completed_at: endTime,
@@ -173,7 +176,7 @@ async function processContentQueue(supabase: any, jobData: any, userId: string, 
       const { error: processError } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           user_id: userId,
-          customer_id: customerId,
+          user_id: customerId,
           video_id: item.video_id,
           queue_item_id: item.id
         }
@@ -228,7 +231,7 @@ async function processArticlePublishing(supabase: any, jobData: any, userId: str
     .from('publishing_queue')
     .select('*, articles(*)')
     .eq('status', 'pending')
-    .eq('customer_id', customerId)
+    .eq('user_id', customerId)
     .lte('scheduled_date', new Date().toISOString())
     .order('scheduled_date', { ascending: true })
     .limit(batchSize)
@@ -251,7 +254,7 @@ async function processArticlePublishing(supabase: any, jobData: any, userId: str
         body: {
           article_id: item.article_id,
           user_id: userId,
-          customer_id: customerId,
+          user_id: customerId,
           queue_item_id: item.id
         }
       })

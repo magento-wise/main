@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Eye, CheckCircle, Zap, ArrowRight } from 'lucide-react';
+import UsageProgressBar from '@/components/customer/UsageProgressBar';
 
 interface ArticleManagerProps {
   customerId: string;
@@ -41,7 +42,7 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
       const { data, error } = await supabase
         .from('youtube_channels')
         .select('channel_name')
-        .eq('customer_id', customerId);
+        .eq('user_id', customerId);
       
       if (error) {
         console.error('Error loading channels:', error);
@@ -211,6 +212,9 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
       </Card>
 
       <Separator className="bg-white/10" />
+
+      {/* Usage Progress Bar */}
+      <UsageProgressBar />
 
       {/* Active Step Content */}
       <div className="transition-all duration-300">

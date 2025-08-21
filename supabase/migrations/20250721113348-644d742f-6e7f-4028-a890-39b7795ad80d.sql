@@ -59,6 +59,9 @@ CREATE TABLE public.articles_new (
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
+-- Add featured_image_url column to existing article_previews table
+ALTER TABLE public.article_previews ADD COLUMN IF NOT EXISTS featured_image_url TEXT;
+
 -- Enable Row Level Security
 ALTER TABLE public.youtube_channels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.youtube_videos ENABLE ROW LEVEL SECURITY;

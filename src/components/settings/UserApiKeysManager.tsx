@@ -21,6 +21,9 @@ interface UserApiKey {
   updated_at: string;
   last_used_at: string | null;
   usage_count: number;
+  model_preference?: string;
+  max_tokens?: number;
+  temperature?: number;
 }
 
 const API_PROVIDERS = [
@@ -55,26 +58,74 @@ export const UserApiKeysManager = () => {
 
   const loadApiKeys = async () => {
     try {
-      const { data, error } = await supabase
-        .from('platform_api_keys')
-        .select('*')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
+      // Load API keys from new separate tables
+      const [openaiResult, googleResult, youtubeResult] = await Promise.all([
+        supabase
+          .from('openai_api_keys')
+          .select('*')
+          .eq('user_id', user?.id)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('google_api_keys')
+          .select('*')
+          .eq('user_id', user?.id)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('youtube_api_keys')
+          .select('*')
+          .eq('user_id', user?.id)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false })
+      ]);
 
-      if (error) throw error;
+      if (openaiResult.error) throw openaiResult.error;
+      if (googleResult.error) throw googleResult.error;
+      if (youtubeResult.error) throw youtubeResult.error;
       
       // Transform data to match the expected interface
-      const transformedData = data?.map(key => ({
-        id: key.id,
-        api_provider: key.provider,
-        api_key: key.api_key,
-        api_name: key.notes,
-        is_active: key.status === 'active',
-        created_at: key.created_at,
-        updated_at: key.updated_at,
-        last_used_at: key.last_used_at,
-        usage_count: key.daily_quota_used || 0
-      })) || [];
+      const transformedData = [
+        ...(openaiResult.data?.map(key => ({
+          id: key.id,
+          api_provider: 'openai',
+          api_key: key.api_key,
+          api_name: 'OpenAI GPT',
+          is_active: key.status === 'active',
+          created_at: key.created_at,
+          updated_at: key.last_used_at || key.created_at,
+          last_used_at: key.last_used_at,
+          usage_count: key.daily_quota_used,
+          model_preference: key.model_preference,
+          max_tokens: 4000,
+          temperature: 0.7
+        })) || []),
+        ...(googleResult.data?.map(key => ({
+          id: key.id,
+          api_provider: 'google',
+          api_key: key.api_key,
+          api_name: 'Google Gemini',
+          is_active: key.status === 'active',
+          created_at: key.created_at,
+          updated_at: key.last_used_at || key.created_at,
+          last_used_at: key.last_used_at,
+          usage_count: key.daily_quota_used,
+          model_preference: key.model_preference,
+          max_tokens: 4000,
+          temperature: 0.7
+        })) || []),
+        ...(youtubeResult.data?.map(key => ({
+          id: key.id,
+          api_provider: 'youtube',
+          api_key: key.api_key,
+          api_name: 'YouTube Data API',
+          is_active: key.status === 'active',
+          created_at: key.created_at,
+          updated_at: key.last_used_at || key.created_at,
+          last_used_at: key.last_used_at,
+          usage_count: key.daily_quota_used
+        })) || [])
+      ];
       
       setApiKeys(transformedData);
     } catch (error) {
@@ -94,15 +145,40 @@ export const UserApiKeysManager = () => {
     
     setSaving(true);
     try {
+      let tableName = '';
+      let insertData: any = {
+        user_id: user?.id,
+        api_key: newApiKey,
+        status: 'active'
+      };
+
+      // Determine which table to use based on provider
+      switch (newProvider) {
+        case 'openai':
+          tableName = 'openai_api_keys';
+          insertData.model_preference = 'gpt-4o-mini';
+          insertData.daily_quota_limit = 10000;
+          insertData.daily_quota_used = 0;
+          break;
+        case 'google':
+        case 'gemini':
+          tableName = 'google_api_keys';
+          insertData.model_preference = 'gemini-pro';
+          insertData.daily_quota_limit = 10000;
+          insertData.daily_quota_used = 0;
+          break;
+        case 'youtube':
+          tableName = 'youtube_api_keys';
+          insertData.daily_quota_limit = 10000;
+          insertData.daily_quota_used = 0;
+          break;
+        default:
+          throw new Error(`Unsupported provider: ${newProvider}`);
+      }
+
       const { error } = await supabase
-        .from('platform_api_keys')
-        .insert({
-          provider: newProvider,
-          api_key: newApiKey,
-          notes: newApiName || null,
-          status: 'active',
-          priority: 1
-        });
+        .from('youtube_api_keys')
+        .insert(insertData);
 
       if (error) throw error;
 
@@ -121,7 +197,7 @@ export const UserApiKeysManager = () => {
       toast({
         title: "Error",
         description: error.message.includes('duplicate') 
-          ? "You already have an API key for this provider with this name" 
+          ? "You already have an API key for this provider" 
           : "Failed to add API key",
         variant: "destructive"
       });
@@ -132,9 +208,30 @@ export const UserApiKeysManager = () => {
 
   const handleDeleteApiKey = async (id: string) => {
     try {
+      // Find the key to determine which table it's in
+      const keyToDelete = apiKeys.find(key => key.id === id);
+      if (!keyToDelete) {
+        throw new Error('API key not found');
+      }
+
+      let tableName = '';
+      switch (keyToDelete.api_provider) {
+        case 'openai':
+          tableName = 'openai_api_keys';
+          break;
+        case 'google':
+          tableName = 'google_api_keys';
+          break;
+        case 'youtube':
+          tableName = 'youtube_api_keys';
+          break;
+        default:
+          throw new Error(`Unsupported provider: ${keyToDelete.api_provider}`);
+      }
+
       const { error } = await supabase
-        .from('platform_api_keys')
-        .update({ status: 'inactive' })
+        .from('youtube_api_keys')
+        .update({ status: 'disabled' })
         .eq('id', id);
 
       if (error) throw error;

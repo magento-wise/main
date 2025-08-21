@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Save, Palette, Sparkles, Settings, Eye, Brush } from 'lucide-react';
-import { useBannerSettings, UserBannerSettings } from '@/hooks/useBannerSettings';
+import { useBannerSettings } from '@/hooks/useBannerSettings';
+import type { UserBannerSettings } from '@/hooks/useBannerSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';

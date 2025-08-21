@@ -14,7 +14,7 @@ BEGIN
     LIMIT 1;
     
     -- Get the user_id for this customer
-    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.customer_id;
+    SELECT user_id INTO user_id_var FROM customers WHERE id = NEW.user_id;
     
     -- Call the unified-article-generation function with the article_id
     PERFORM net.http_post(
@@ -25,7 +25,7 @@ BEGIN
       ),
       body := jsonb_build_object(
         'user_id', user_id_var::text,
-        'customer_id', NEW.customer_id::text,
+        'user_id', NEW.user_id::text,
         'article_id', NEW.id::text
       )
     );

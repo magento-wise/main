@@ -29,7 +29,11 @@ import {
   Shield,
   TrendingUp,
   Terminal,
-  Bug
+  Bug,
+  Key,
+  Clock,
+  RefreshCw,
+  Activity
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -58,6 +62,21 @@ export const navigationItems = [
     description: 'Manage publishing channels'
   },
   {
+    title: 'Enhanced Pipeline',
+    url: '/pipe',
+    icon: Workflow,
+    description: 'Real-time pipeline dashboard with advanced filtering and bulk operations',
+    badge: 'NEW'
+  },
+  {
+    title: 'Enhanced Dashboard',
+    url: '/enhanced-dashboard',
+    icon: BarChart3,
+    description: 'Enhanced content dashboard with real-time processing status',
+    badge: 'BETA'
+  },
+
+  {
     title: 'Billing',
     url: '/billing',
     icon: CreditCard,
@@ -85,6 +104,12 @@ export const navigationItems = [
 
 export const ownerOnlyItems = [
   {
+    title: 'Users',
+    url: '/admin/users',
+    icon: Users,
+    description: 'Manage all users and assign billing plans'
+  },
+  {
     title: 'Welcome Popup',
     url: '/onboarding',
     icon: BookOpen,
@@ -103,16 +128,17 @@ export const ownerOnlyItems = [
     description: 'Email management and configuration'
   },
   {
-    title: 'System Monitor',
-    url: '/system-monitor',
-    icon: Monitor,
-    description: 'Monitor YouTube processing and article generation'
-  },
-  {
     title: 'Analytics',
     url: '/admin/analytics',
     icon: BarChart3,
     description: 'Content performance insights and analytics'
+  },
+  {
+    title: 'Approval System Monitor',
+    url: '/admin/approval-system-monitor',
+    icon: Activity,
+    description: 'Real-time monitoring of the unified approval system',
+    badge: 'NEW'
   },
   {
     title: 'WP-1',
@@ -126,9 +152,45 @@ export const ownerOnlyItems = [
     icon: Workflow,
     description: 'Article processing pipeline (backup version)'
   },
+  {
+    title: 'Admin Cron',
+    url: '/admin/cron',
+    icon: Clock,
+    description: 'Manage all cron jobs and schedules',
+    badge: 'NEW'
+  },
+
 ];
 
 export const developerItems = [
+  {
+    title: 'Emergency Dashboard',
+    url: '/emergency-dashboard',
+    icon: RefreshCw,
+    description: 'Emergency video processing for stuck pipeline videos',
+    badge: 'EMERGENCY'
+  },
+  {
+    title: 'Cron Dashboard',
+    url: '/dev-tools/cron-dashboard',
+    icon: Clock,
+    description: 'Comprehensive cron job management system with real-time monitoring',
+    badge: 'NEW'
+  },
+  {
+    title: 'Database Dashboard',
+    url: '/dev-tools/database',
+    icon: Database,
+    description: 'Modern database monitoring and management dashboard',
+    badge: 'NEW'
+  },
+  {
+    title: 'Article Pipeline Debug',
+    url: '/article-pipeline-debug',
+    icon: Workflow,
+    description: 'Comprehensive debugging tools for the article generation pipeline',
+    badge: 'DEBUG'
+  },
   {
     title: 'Debug Dashboard',
     url: '/dev-debug-dashboard',
@@ -147,19 +209,6 @@ export const developerItems = [
     url: '/integrations/ai-tools',
     icon: Bot,
     description: 'Manage AI service API keys for content generation'
-  },
-  {
-    title: 'Youtube Diagnostics',
-    url: '/dev-tools/youtube-diagnostics',
-    icon: Youtube,
-    description: 'YouTube API diagnostics and health monitoring'
-  },
-  {
-    title: 'YouTube Rotation Fix Test',
-    url: '/dev-tools/youtube-rotation-fix-test',
-    icon: Bug,
-    description: 'Test the YouTube API rotation fix implementation',
-    badge: 'FIX'
   },
   {
     title: 'Article Count Investigation',
@@ -200,71 +249,70 @@ export const developerItems = [
     description: 'Demo of website analysis progress visualization'
   },
   {
-    title: 'Channel Recommendations',
-    url: '/channel-recommendations-new',
+    title: 'Transcript Lab',
+    url: '/transcript-lab',
+    icon: FileText,
+    description: 'Test and manage video transcripts with overrides',
+    badge: 'NEW'
+  },
+];
+
+export const openYouTubeItems = [
+  {
+    title: 'Youtube Diagnostics',
+    url: '/dev-tools/youtube-diagnostics',
     icon: Youtube,
-    description: 'New AI-powered channel recommendations without fallback data',
+    description: 'YouTube API diagnostics and health monitoring'
+  },
+  {
+    title: 'YouTube Rotation Fix Test',
+    url: '/dev-tools/youtube-rotation-fix-test',
+    icon: Bug,
+    description: 'Test the YouTube API rotation fix implementation',
+    badge: 'FIX'
+  },
+  {
+    title: 'Youtube Monitor',
+    url: '/system-monitor',
+    icon: Monitor,
+    description: 'Monitor YouTube processing and article generation'
+  },
+  {
+    title: 'Transcript Center',
+    url: '/transcript-center',
+    icon: FileText,
+    description: 'Manage and analyze video transcripts',
     badge: 'NEW'
   },
   {
-    title: 'Users',
-    url: '/admin/users',
-    icon: Users,
-    description: 'User management and workflow monitoring'
-  },
-  {
-    title: 'Tokens Usage',
-    url: '/admin/tokens-usage',
-    icon: BarChart3,
-    description: 'Monitor API token usage and limits'
-  },
-  {
-    title: 'Preview Limits',
-    url: '/admin/preview-limits',
-    icon: Zap,
-    description: 'Real-time content generation limits control'
-  },
-  {
-    title: 'Admin',
-    url: '/admin',
+    title: 'Settings',
+    url: '/admin/youtube-settings',
     icon: Settings,
-    description: 'Admin dashboard'
+    description: 'YouTube system settings and configuration'
   },
   {
-    title: 'Abuse Protection',
-    url: '/abuse-protection',
-    icon: Shield,
-    description: 'System protection and abuse monitoring'
+    title: 'API Keys',
+    url: '/admin/youtube-api-keys',
+    icon: Key,
+    description: 'Manage YouTube API keys and quotas'
   },
   {
-    title: 'Database Docs',
-    url: '/docs/database',
-    icon: Database,
-    description: 'Complete database schema and workflow documentation'
+    title: 'Duration Settings',
+    url: '/admin/youtube-duration-settings',
+    icon: Clock,
+    description: 'Configure YouTube video duration filtering'
   },
   {
-    title: 'System Backup',
-    url: '/backup',
-    icon: Archive,
-    description: 'System backup and restore'
+    title: 'Quota Manager',
+    url: '/admin/youtube-quota-manager',
+    icon: RefreshCw,
+    description: 'Manage YouTube API quotas and limits'
   },
   {
-    title: '🔄 Backup System',
-    url: '/developer/backup',
-    icon: Archive,
-    description: 'Full system backup with one-click generation'
-  },
-  {
-    title: 'Strategy Backup',
-    url: '/strategy-backup',
-    icon: Database,
-    description: 'Content strategy backup version'
-  },
-  {
-    title: 'Channel Recommendations_Bak',
-    url: '/channel-recommendations',
-    icon: Youtube,
-    description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
+    title: 'System Statistics',
+    url: '/admin/youtube-system-stats',
+    icon: BarChart3,
+    description: 'YouTube system performance statistics'
   },
 ];
 
@@ -294,6 +342,13 @@ export const apiIntegrationsItems = [
 ];
 
 export const backupItems = [
+  {
+    title: 'AR Dashboard',
+    url: '/ar-dashboard',
+    icon: Home,
+    description: 'Purple design dashboard with article previews',
+    badge: 'NEW'
+  },
   {
     title: 'Social Media Hub',
     url: '/social-media',

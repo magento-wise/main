@@ -5,5 +5,5 @@ ALTER TABLE article_banners ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES aut
 UPDATE article_banners 
 SET user_id = c.user_id 
 FROM customers c 
-WHERE article_banners.customer_id = c.id 
+WHERE article_banners.user_id = c.id 
 AND article_banners.user_id IS NULL;

@@ -99,6 +99,131 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     successRate: 0,
     averageTime: 0
   });
+
+  // Background Processing Indicators State
+  const [processingItems, setProcessingItems] = useState<{
+    queued_for_generation: number;
+    generating_full_article: number;
+    generating_banner: number;
+    queued_for_publishing: number;
+  }>({
+    queued_for_generation: 0, // Reset to 0 for real data
+    generating_full_article: 0,
+    generating_banner: 0,
+    queued_for_publishing: 0
+  });
+
+  const [processingEstimates, setProcessingEstimates] = useState<{
+    queued_for_generation: number; // minutes
+    generating_full_article: number;
+    generating_banner: number;
+    queued_for_publishing: number;
+  }>({
+    queued_for_generation: 2,
+    generating_full_article: 3,
+    generating_banner: 1,
+    queued_for_publishing: 1
+  });
+
+  const [lastProcessingUpdate, setLastProcessingUpdate] = useState<Date>(new Date());
+
+  // Handle processing completion
+  const handleProcessingCompletion = (stageKey: string) => {
+    setProcessingItems(prev => ({
+      ...prev,
+      [stageKey]: Math.max(0, prev[stageKey as keyof typeof prev] - 1)
+    }));
+
+    // Show completion toast
+    const stageNames = {
+      queued_for_generation: 'Article Generation',
+      generating_full_article: 'Full Content Creation',
+      generating_banner: 'Banner Creation',
+      queued_for_publishing: 'Publishing Preparation'
+    };
+
+    const stageName = stageNames[stageKey as keyof typeof stageNames] || 'Processing';
+    
+    toast({
+              title: "Processing Complete!",
+      description: `${stageName} completed successfully.`,
+      variant: "default"
+    });
+  };
+
+  // Show processing status updates
+  const showProcessingStatusUpdate = (newCounts: typeof processingItems, previousCounts: typeof processingItems) => {
+    const queuedDiff = newCounts.queued_for_generation - previousCounts.queued_for_generation;
+    const generatingDiff = newCounts.generating_full_article - previousCounts.generating_full_article;
+    const bannerDiff = newCounts.generating_banner - previousCounts.generating_banner;
+    const publishingDiff = newCounts.queued_for_publishing - previousCounts.queued_for_publishing;
+
+    // Show toast for significant changes
+    if (queuedDiff > 0) {
+      toast({
+        title: "Articles Added to Queue",
+        description: `${queuedDiff} new articles added to generation queue. Total: ${newCounts.queued_for_generation}`,
+        variant: "default"
+      });
+    }
+
+    if (generatingDiff > 0) {
+      toast({
+        title: "Generation Started",
+        description: `${generatingDiff} articles started generating content.`,
+        variant: "default"
+      });
+    }
+
+    if (bannerDiff > 0) {
+      toast({
+        title: "🎨 Banner Creation Started",
+        description: `${bannerDiff} articles started banner generation.`,
+        variant: "default"
+      });
+    }
+
+    if (publishingDiff > 0) {
+      toast({
+        title: "Publishing Queue Updated",
+        description: `${publishingDiff} articles ready for publishing.`,
+        variant: "default"
+      });
+    }
+
+    // Show completion toasts
+    if (queuedDiff < 0) {
+      toast({
+        title: "Generation Complete",
+        description: `${Math.abs(queuedDiff)} articles finished generation.`,
+        variant: "default"
+      });
+    }
+
+    if (generatingDiff < 0) {
+      toast({
+        title: "Content Generation Complete",
+        description: `${Math.abs(generatingDiff)} articles finished content creation.`,
+        variant: "default"
+      });
+    }
+
+    if (bannerDiff < 0) {
+      toast({
+        title: "Banner Creation Complete",
+        description: `${Math.abs(bannerDiff)} articles finished banner creation.`,
+        variant: "default"
+      });
+    }
+
+    if (publishingDiff < 0) {
+      toast({
+        title: "Publishing Complete",
+        description: `${Math.abs(publishingDiff)} articles published successfully.`,
+        variant: "default"
+      });
+    }
+  };
   
   // Real-time WebSocket connection
   const [wsConnected, setWsConnected] = useState(false);
@@ -231,7 +356,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               
               // Show visual feedback for real-time updates
               toast({
-                title: "✅ Real-time Update",
+                title: "Real-time Update",
                 description: `Article "${payload.new.suggested_title}" approved and moved to generation stage`,
                 variant: "default"
               });
@@ -283,7 +408,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               const newArticle = payload.new as Article;
               // Show feedback when new article is generated
               toast({
-                title: "🚀 Article Generated",
+                title: "Article Generated",
                 description: `New article "${newArticle.title}" created and ready for review`,
                 variant: "default"
               });
@@ -325,7 +450,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
             setGenerationProgress(100);
             
             toast({
-              title: "🎉 Generation Complete!",
+              title: "Generation Complete!",
               description: `Article generated with ${event.event_data?.word_count} words and ${event.event_data?.quality_score}% quality score`,
               variant: "default"
             });
@@ -356,6 +481,90 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       supabase.removeChannel(channel);
     };
   }, []);
+
+  // Fetch processing items count
+  const fetchProcessingItems = async () => {
+    if (!user?.id) return;
+
+    try {
+      // Get user_id for the current user
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (customerError) {
+        console.error('Error fetching customer:', customerError);
+        return;
+      }
+
+      // Fetch articles in processing stages
+      const { data: processingArticles, error: articlesError } = await supabase
+        .from('articles')
+        .select('id, workflow_stage, created_at')
+        .eq('user_id', customer.id)
+        .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'generating_banner', 'queued_for_publishing']);
+
+      if (articlesError) {
+        console.error('Error fetching processing articles:', articlesError);
+        return;
+      }
+
+      // Count items by stage
+      const counts = {
+        queued_for_generation: 0,
+        generating_full_article: 0,
+        generating_banner: 0,
+        queued_for_publishing: 0
+      };
+
+      processingArticles?.forEach(article => {
+        if (article.workflow_stage && counts.hasOwnProperty(article.workflow_stage as keyof typeof counts)) {
+          counts[article.workflow_stage as keyof typeof counts]++;
+        }
+      });
+
+      setProcessingItems(counts);
+      setLastProcessingUpdate(new Date());
+
+      console.log('🔄 Processing items updated:', counts);
+    } catch (error) {
+      console.error('Error fetching processing items:', error);
+    }
+  };
+
+  // Fetch processing items on mount and set up polling
+  useEffect(() => {
+    fetchProcessingItems();
+    
+    // Show initial processing status toast
+    const totalProcessing = Object.values(processingItems).reduce((sum, count) => sum + count, 0);
+    if (totalProcessing > 0) {
+      toast({
+        title: "Background Processing Active",
+        description: `${totalProcessing} articles are being processed in the background. You'll see real-time updates here.`,
+        variant: "default",
+        duration: 5000
+      });
+    }
+    
+    // Set up polling every 10 seconds
+    const interval = setInterval(async () => {
+      const previousCounts = { ...processingItems };
+      await fetchProcessingItems();
+      
+      // Show status updates if there are significant changes
+      const totalPrevious = Object.values(previousCounts).reduce((sum, count) => sum + count, 0);
+      const totalCurrent = Object.values(processingItems).reduce((sum, count) => sum + count, 0);
+      
+      if (Math.abs(totalCurrent - totalPrevious) > 0) {
+        showProcessingStatusUpdate(processingItems, previousCounts);
+      }
+    }, 10000);
+    
+    return () => clearInterval(interval);
+  }, [user?.id]);
 
   // Accessibility functions
   const announceToScreenReader = (message: string) => {
@@ -620,7 +829,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       await Promise.all(updates);
 
       toast({
-        title: "🎉 Bulk Approval Complete!",
+        title: "Bulk Approval Complete!",
         description: `Successfully approved ${reviewItems.length} articles!`,
         variant: "default"
       });
@@ -671,6 +880,26 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         .eq('id', itemId);
 
       if (error) throw error;
+
+      // Show immediate toast notification for approval
+      toast({
+        title: "Article Approved!",
+        description: `"${item.suggested_title}" is now generating...`,
+        variant: "default"
+      });
+
+      // Update processing count immediately
+      setProcessingItems(prev => ({
+        ...prev,
+        queued_for_generation: prev.queued_for_generation + 1
+      }));
+
+      // Show processing started toast
+      toast({
+        title: "Generation Started",
+        description: `"${item.suggested_title}" is now being processed in the background.`,
+        variant: "default"
+      });
 
       // 3. Remove from "Awaiting Review" array immediately (optimistic update)
       setLocalArticlePreviews(prev => 
@@ -875,7 +1104,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: contentQueue.filter(item => item.status === 'pending')
     },
     'analysis': {
-      name: '🔍 Analysis',
+                name: 'Analysis',
       color: 'border-purple-500/30 bg-purple-500/5',
       icon: Search,
       items: contentQueue.filter(item => item.status === 'processing')
@@ -889,7 +1118,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       )
     },
     'final_approval': {
-      name: '✅ Awaiting Final Approval',
+                name: 'Awaiting Final Approval',
       color: 'border-yellow-500/30 bg-yellow-500/5',
       icon: CheckCircle2,
       items: localArticles.filter(article =>
@@ -913,7 +1142,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: localArticles.filter(article => article.status === 'draft')
     },
     'publishing': {
-      name: '📅 Publishing Queue',
+                name: 'Publishing Queue',
       color: 'border-indigo-500/30 bg-indigo-500/5',
       icon: Clock,
       items: localArticles.filter(article => 
@@ -924,7 +1153,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       )
     },
     'complete': {
-      name: '✅ Recently Published',
+                name: 'Recently Published',
       color: 'border-green-500/30 bg-green-500/5',
       icon: CheckCircle2,
       items: localArticles.filter(article => article.status === 'published')
@@ -948,7 +1177,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               <div className="flex-1">
                 <p className="text-white font-medium">{item.suggested_title}</p>
                 <p className="text-white/60 text-sm">
-                  {item.status} • {new Date(item.created_at).toLocaleString()}
+                  {new Date(item.created_at).toLocaleString()}
                 </p>
               </div>
               <Badge variant="outline" className="text-xs">
@@ -963,16 +1192,182 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
   // Professional Loading Skeleton
   const renderLoadingSkeleton = () => (
-    <Card className="bg-white/10 backdrop-blur-sm border-white/20 animate-pulse">
+    <Card className="bg-white/5 backdrop-blur-sm border-white/20 hc-mode:border-hc-border hc-mode:bg-hc-background animate-pulse">
       <CardContent className="p-4">
-        <div className="space-y-3">
-          <div className="h-4 bg-white/20 rounded-lg"></div>
-          <div className="h-3 bg-white/15 rounded-lg w-3/4"></div>
-          <div className="h-2 bg-white/10 rounded-lg w-1/2"></div>
-        </div>
+        <div className="h-4 bg-white/20 rounded mb-2"></div>
+        <div className="h-3 bg-white/15 rounded w-3/4"></div>
       </CardContent>
     </Card>
   );
+
+  // Enhanced Processing Status Banner Component
+  const renderProcessingStatusBanner = () => {
+    const totalProcessing = Object.values(processingItems).reduce((sum, count) => sum + count, 0);
+    const queuedCount = processingItems.queued_for_generation;
+    
+    if (totalProcessing === 0) return null;
+
+    return (
+      <Card className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 border-blue-400/30 mb-6 animate-pulse">
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex space-x-1">
+                <div className="w-3 h-3 bg-blue-400 rounded-full animate-bounce"></div>
+                <div className="w-3 h-3 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                <div className="w-3 h-3 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-blue-200">
+                  Background Processing Active
+                </h3>
+                <p className="text-blue-300 text-sm">
+                  {totalProcessing} articles being processed in the background
+                </p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-6">
+              {queuedCount > 0 && (
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-orange-400">{queuedCount}</div>
+                  <div className="text-sm text-orange-300">Queued for Generation</div>
+                  <div className="text-xs text-orange-400/70">~{queuedCount * 2} min estimated</div>
+                </div>
+              )}
+              
+              {processingItems.generating_full_article > 0 && (
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-cyan-400">{processingItems.generating_full_article}</div>
+                  <div className="text-sm text-cyan-300">Generating Content</div>
+                </div>
+              )}
+              
+              {processingItems.generating_banner > 0 && (
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-purple-400">{processingItems.generating_banner}</div>
+                  <div className="text-sm text-purple-300">Creating Banners</div>
+                </div>
+              )}
+              
+              {processingItems.queued_for_publishing > 0 && (
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-indigo-400">{processingItems.queued_for_publishing}</div>
+                  <div className="text-sm text-indigo-300">Ready to Publish</div>
+                </div>
+              )}
+            </div>
+          </div>
+          
+          {/* Progress Bar for Queued Items */}
+          {queuedCount > 0 && (
+            <div className="mt-4">
+              <div className="flex items-center justify-between text-sm text-blue-300 mb-2">
+                <span>Generation Progress</span>
+                <span>{queuedCount} articles in queue</span>
+              </div>
+              <div className="w-full bg-blue-900/30 rounded-full h-3 overflow-hidden">
+                <div 
+                  className="h-full bg-gradient-to-r from-blue-400 to-purple-500 rounded-full transition-all duration-1000 ease-out"
+                  style={{ width: `${Math.min((queuedCount / 200) * 100, 100)}%` }}
+                ></div>
+              </div>
+              <div className="flex justify-between text-xs text-blue-400/70 mt-1">
+                <span>Processing at ~2 min per article</span>
+                <span>Estimated completion: {new Date(Date.now() + queuedCount * 2 * 60 * 1000).toLocaleTimeString()}</span>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  };
+
+  // Processing Indicator Between Stages
+  const renderProcessingIndicator = (stageKey: string, count: number) => {
+    if (count === 0) return null;
+
+    const stageNames = {
+      queued_for_generation: 'Generating Articles',
+      generating_full_article: 'Creating Full Content',
+      generating_banner: 'Creating Banner',
+      queued_for_publishing: 'Preparing for Publishing'
+    };
+
+    const stageName = stageNames[stageKey as keyof typeof stageNames] || 'Processing';
+    const estimate = processingEstimates[stageKey as keyof typeof processingEstimates] || 2;
+
+    return (
+      <div className="flex items-center justify-center p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg mb-3">
+        <div className="flex items-center gap-2">
+          <div className="flex space-x-1">
+            <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce"></div>
+            <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+            <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+          </div>
+          <span className="text-blue-300 text-sm font-medium">
+            {count} {count === 1 ? 'article' : 'articles'} {stageName.toLowerCase()}
+          </span>
+          <span className="text-blue-400 text-xs">
+            (~{estimate} min)
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  // Processing Bridge Between Review and Final Approval
+  const renderProcessingBridge = () => {
+    const processingCount = processingItems.queued_for_generation + processingItems.generating_full_article;
+    
+    if (processingCount === 0) return null;
+
+    return (
+      <div className="relative py-8 overflow-hidden">
+        {/* Connecting Line */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-blue-400/60 to-transparent"></div>
+        </div>
+        
+        {/* Processing Animation Container */}
+        <div className="relative flex flex-col items-center space-y-4">
+          {/* Animated Gear Icon */}
+          <div className="relative">
+            <div className="absolute inset-0 bg-blue-400/20 rounded-full w-16 h-16 animate-pulse"></div>
+            <div className="relative bg-gradient-to-br from-blue-400/40 to-purple-500/40 rounded-full w-16 h-16 flex items-center justify-center border-2 border-blue-400/50 backdrop-blur-md">
+              <Settings className="w-8 h-8 text-blue-200 animate-spin" style={{ animationDuration: '2000ms' }} />
+            </div>
+          </div>
+          
+          {/* Processing Status */}
+          <div className="text-center space-y-2">
+            <h3 className="text-lg font-bold text-blue-200">
+              Generating Articles...
+            </h3>
+            <p className="text-base text-blue-300 font-medium">
+              {processingCount} {processingCount === 1 ? 'article' : 'articles'} being processed
+            </p>
+            <p className="text-sm text-blue-400/70">
+              Estimated time: {processingCount * 2} minutes
+            </p>
+          </div>
+          
+          {/* Progress Dots */}
+          <div className="flex items-center justify-center space-x-2">
+            <span className="text-blue-300 font-mono text-lg tracking-wider">
+              ●○○
+            </span>
+          </div>
+        </div>
+        
+        {/* Sparkle Effects */}
+        <div className="absolute top-8 left-1/4 w-2 h-2 bg-blue-400 rounded-full animate-ping"></div>
+        <div className="absolute bottom-8 right-1/4 w-2 h-2 bg-purple-400 rounded-full animate-ping delay-500"></div>
+        <div className="absolute top-16 right-1/3 w-1 h-1 bg-blue-300 rounded-full animate-pulse delay-1000"></div>
+        <div className="absolute bottom-16 left-1/3 w-1 h-1 bg-purple-300 rounded-full animate-pulse delay-1500"></div>
+      </div>
+    );
+  };
 
   const renderPipelineCard = (item: any, stage: string, index: number) => {
     const isPreview = 'suggested_title' in item;
@@ -1112,12 +1507,12 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 {title || 'Processing...'}
                 {isInTransition && animationStep === 'stage5' && (
                   <span className="ml-2 text-green-300 animate-bounce font-bold">
-                    🎉✨ Moving to Generation!
+                    Moving to Generation!
                   </span>
                 )}
                 {isInTransition && animationStep === 'complete' && (
                   <span className="ml-2 text-purple-300 animate-pulse font-bold">
-                    ✅ Ready for AI Processing!
+                    Ready for AI Processing!
                   </span>
                 )}
               </h4>
@@ -1159,7 +1554,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                   {isHighQuality && (
                     <p className="text-sm text-purple-300 flex items-center gap-2 font-medium">
                       <Trophy className="w-4 h-4" />
-                      🎯 Quality Score: {qualityScore.toFixed(0)}% (Higher than your avg!)
+                      Quality Score: {qualityScore.toFixed(0)}% (Higher than your avg!)
                     </p>
                   )}
                   {currentStreak >= 7 && (
@@ -1250,10 +1645,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 <div className="space-y-2">
                   <p className="text-sm text-cyan-300 flex items-center gap-2 font-medium">
                     <Zap className="w-4 h-4" />
-                    {isInTransition && animationStep === 'stage4' ? '🎉 Just approved! Starting generation...' : 
-                     isInTransition && animationStep === 'stage5' ? '✨ Cinematic transition complete!' :
-                     isInTransition && animationStep === 'complete' ? '🚀 AI processing started!' :
-                     '⚡ AI creating your content...'}
+                            {isInTransition && animationStep === 'stage4' ? 'Just approved! Starting generation...' :
+        isInTransition && animationStep === 'stage5' ? 'Cinematic transition complete!' :
+        isInTransition && animationStep === 'complete' ? 'AI processing started!' :
+        'AI creating your content...'}
                   </p>
                   <Progress 
                     value={
@@ -1334,13 +1729,28 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           </p>
         </div>
 
+        {/* Processing Status Banner */}
+        {renderProcessingStatusBanner()}
+
           <div className="space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <h2 className="text-3xl font-bold text-white flex items-center gap-3 hc-mode:text-hc-text">
-                🚀 Gamified Content Pipeline
+                Gamified Content Pipeline
                 <Badge className="bg-blue-500/20 text-blue-300 text-lg px-4 py-2 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground">
                   Real-time {wsConnected && <div className="w-2 h-2 bg-green-400 rounded-full ml-2 animate-pulse"></div>}
                 </Badge>
+                {/* General Processing Status */}
+                {Object.values(processingItems).some(count => count > 0) && (
+                  <Badge className="bg-purple-500/20 text-purple-300 text-lg px-4 py-2 animate-pulse">
+                    {Object.values(processingItems).reduce((sum, count) => sum + count, 0)} articles processing
+                  </Badge>
+                )}
+                {/* Header Processing Indicator */}
+                {(processingItems.queued_for_generation > 0 || processingItems.generating_full_article > 0) && (
+                  <Badge className="bg-orange-500/20 text-orange-300 text-lg px-4 py-2 animate-pulse">
+                    {(processingItems.queued_for_generation + processingItems.generating_full_article)} generating
+                  </Badge>
+                )}
               </h2>
               
               <div className="flex items-center gap-4">
@@ -1452,7 +1862,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
           {/* Pipeline Grid */}
           <div 
-            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 p-6 rounded-lg transition-all duration-500 ${
+            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-4 p-6 rounded-lg transition-all duration-500 items-start ${
               focusedStage === 'review' ? 'bg-orange-500/10 border border-orange-500/20' :
               focusedStage === 'final_approval' ? 'bg-yellow-500/10 border border-yellow-500/20' :
               focusedStage === 'banner_approval' ? 'bg-purple-500/10 border border-purple-500/20' :
@@ -1468,7 +1878,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               return (
                 <div 
                   key={stageKey} 
-                  className="space-y-3"
+                  className="space-y-3 h-full flex flex-col"
                   ref={(el) => {stageRefs.current[stageKey] = el}}
                   role="region"
                   aria-label={`${stage.name} stage with ${stage.items.length} items`}
@@ -1482,6 +1892,19 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                           <div className="flex flex-col">
                             <span>{stage.name}</span>
                             <span className="text-lg font-bold text-blue-200">({stage.items.length})</span>
+                            {/* Enhanced Processing Status for final_approval stage */}
+                            {stageKey === 'final_approval' && processingItems.queued_for_generation > 0 && (
+                              <div className="flex items-center gap-2 mt-1">
+                                <div className="flex space-x-1">
+                                  <div className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-pulse"></div>
+                                  <div className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-pulse" style={{ animationDelay: '0.1s' }}></div>
+                                  <div className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+                                </div>
+                                <span className="text-orange-300 text-xs font-medium">
+                                  {processingItems.queued_for_generation} in background queue
+                                </span>
+                              </div>
+                            )}
                           </div>
                           {stageKey === 'review' && stage.items.length > 0 && (
                             <Button
@@ -1502,14 +1925,38 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                               ).length} selected
                             </Badge>
                           )}
+                          {/* Enhanced Processing Status Badge */}
+                          {processingItems[stageKey as keyof typeof processingItems] > 0 && (
+                            <Badge className="bg-blue-500/20 text-blue-300 text-xs px-2 py-1 animate-pulse">
+                              {processingItems[stageKey as keyof typeof processingItems]} processing
+                            </Badge>
+                          )}
+                          {/* Special badge for queued items in final_approval */}
+                          {stageKey === 'final_approval' && processingItems.queued_for_generation > 0 && (
+                            <Badge className="bg-orange-500/20 text-orange-300 text-xs px-2 py-1 animate-pulse">
+                              {processingItems.queued_for_generation} queued
+                            </Badge>
+                          )}
+                          {/* Processing Status Badge for Final Approval */}
+                          {stageKey === 'final_approval' && (processingItems.queued_for_generation > 0 || processingItems.generating_full_article > 0) && (
+                            <Badge className="bg-blue-500/20 text-blue-300 text-xs px-2 py-1 animate-pulse">
+                              {(processingItems.queued_for_generation + processingItems.generating_full_article)} processing
+                            </Badge>
+                          )}
                         </div>
                       </CardTitle>
                     </CardHeader>
                   </Card>
 
+                  {/* Processing Indicator */}
+                  {renderProcessingIndicator(stageKey, processingItems[stageKey as keyof typeof processingItems] || 0)}
+
+                  {/* Processing Bridge Between Review and Final Approval */}
+                  {stageKey === 'review' && renderProcessingBridge()}
+
                    {/* Stage Items */}
                    <div 
-                     className="space-y-2 min-h-[100px] transition-all duration-500 ease-in-out" 
+                     className="space-y-2 min-h-[100px] flex-1 transition-all duration-500 ease-in-out" 
                      role="list" 
                      aria-label={`Items in ${stage.name}`}
                    >
@@ -1548,6 +1995,32 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                       </Card>
                    )}
                    </div>
+
+                   {/* Processing Progress Bar for Review Stage */}
+                   {stageKey === 'review' && (processingItems.queued_for_generation > 0 || processingItems.generating_full_article > 0) && (
+                     <div className="mt-3 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                       <div className="flex items-center justify-between mb-2">
+                         <span className="text-blue-300 text-sm font-medium">
+                           Processing in Background
+                         </span>
+                         <span className="text-blue-400 text-xs">
+                           {(processingItems.queued_for_generation + processingItems.generating_full_article)} articles
+                         </span>
+                       </div>
+                       <div className="w-full bg-blue-900/30 rounded-full h-1.5 overflow-hidden">
+                         <div 
+                           className="h-full bg-gradient-to-r from-blue-400 to-purple-500 rounded-full transition-all duration-1000 ease-out"
+                           style={{ 
+                             width: `${Math.min(((processingItems.queued_for_generation + processingItems.generating_full_article) / 50) * 100, 100)}%` 
+                           }}
+                         ></div>
+                       </div>
+                       <div className="flex justify-between text-xs text-blue-400/70 mt-1">
+                         <span>Moving to Final Approval...</span>
+                         <span>~{(processingItems.queued_for_generation + processingItems.generating_full_article) * 2} min</span>
+                       </div>
+                     </div>
+                   )}
 
                    {/* Enhanced Real-Time Processing Indicator */}
                    {stageKey === 'review' && showProcessingIndicator && (
@@ -1666,6 +2139,100 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                   <div className="text-base text-white font-medium hc-mode:text-hc-text">XP Available</div>
                 </div>
               </div>
+              
+              {/* Enhanced Processing Status Section */}
+              {Object.values(processingItems).some(count => count > 0) && (
+                <div className="mt-8 pt-6 border-t border-white/20">
+                  <h3 className="text-lg font-semibold text-white mb-4 text-center">Background Processing Status</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    {processingItems.queued_for_generation > 0 && (
+                      <div className="text-center p-4 bg-orange-500/10 rounded-lg border border-orange-500/20">
+                        <div className="text-2xl font-bold text-orange-400 mb-1">{processingItems.queued_for_generation}</div>
+                        <div className="text-sm text-orange-300 font-medium">Queued for Generation</div>
+                        <div className="text-xs text-orange-400/70 mt-1">
+                          ~{processingItems.queued_for_generation * 2} min estimated
+                        </div>
+                        <div className="w-full bg-orange-900/30 rounded-full h-1.5 mt-2">
+                          <div 
+                            className="h-full bg-gradient-to-r from-orange-400 to-red-400 rounded-full transition-all duration-1000"
+                            style={{ width: `${Math.min((processingItems.queued_for_generation / 200) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {processingItems.generating_full_article > 0 && (
+                      <div className="text-center p-4 bg-cyan-500/10 rounded-lg border border-cyan-500/20">
+                        <div className="text-2xl font-bold text-cyan-400 mb-1">{processingItems.generating_full_article}</div>
+                        <div className="text-sm text-cyan-300 font-medium">Generating Content</div>
+                        <div className="text-xs text-cyan-400/70 mt-1">
+                          ~{processingItems.generating_full_article * 3} min estimated
+                        </div>
+                        <div className="w-full bg-cyan-900/30 rounded-full h-1.5 mt-2">
+                          <div 
+                            className="h-full bg-gradient-to-r from-cyan-400 to-blue-400 rounded-full transition-all duration-1000"
+                            style={{ width: `${Math.min((processingItems.generating_full_article / 50) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {processingItems.generating_banner > 0 && (
+                      <div className="text-center p-4 bg-purple-500/10 rounded-lg border border-purple-500/20">
+                        <div className="text-2xl font-bold text-purple-400 mb-1">{processingItems.generating_banner}</div>
+                        <div className="text-sm text-purple-300 font-medium">Creating Banners</div>
+                        <div className="text-xs text-purple-400/70 mt-1">
+                          ~{processingItems.generating_banner * 1} min estimated
+                        </div>
+                        <div className="w-full bg-purple-900/30 rounded-full h-1.5 mt-2">
+                          <div 
+                            className="h-full bg-gradient-to-r from-purple-400 to-pink-400 rounded-full transition-all duration-1000"
+                            style={{ width: `${Math.min((processingItems.generating_banner / 20) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {processingItems.queued_for_publishing > 0 && (
+                      <div className="text-center p-4 bg-indigo-500/10 rounded-lg border border-indigo-500/20">
+                        <div className="text-2xl font-bold text-indigo-400 mb-1">{processingItems.queued_for_publishing}</div>
+                        <div className="text-sm text-indigo-300 font-medium">Ready to Publish</div>
+                        <div className="text-xs text-indigo-400/70 mt-1">
+                          ~{processingItems.queued_for_publishing * 1} min estimated
+                        </div>
+                        <div className="w-full bg-indigo-900/30 rounded-full h-1.5 mt-2">
+                          <div 
+                            className="h-full bg-gradient-to-r from-indigo-400 to-purple-400 rounded-full transition-all duration-1000"
+                            style={{ width: `${Math.min((processingItems.queued_for_publishing / 30) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Overall Progress */}
+                  <div className="mt-6 p-4 bg-blue-500/10 rounded-lg border border-blue-500/20">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-blue-300 font-medium">Overall Processing Progress</span>
+                      <span className="text-blue-400 text-sm">
+                        {Object.values(processingItems).reduce((sum, count) => sum + count, 0)} total articles
+                      </span>
+                    </div>
+                    <div className="w-full bg-blue-900/30 rounded-full h-2">
+                      <div 
+                        className="h-full bg-gradient-to-r from-blue-400 to-purple-500 rounded-full transition-all duration-1000"
+                        style={{ 
+                          width: `${Math.min((Object.values(processingItems).reduce((sum, count) => sum + count, 0) / 300) * 100, 100)}%` 
+                        }}
+                      ></div>
+                    </div>
+                    <div className="flex justify-between text-xs text-blue-400/70 mt-1">
+                      <span>Processing at optimal speed</span>
+                      <span>Real-time updates every 10s</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

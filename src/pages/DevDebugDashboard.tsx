@@ -81,7 +81,7 @@ interface ArticleDebugInfo {
   workflow_stage: string;
   created_at: string;
   updated_at: string;
-  customer_id: string;
+  user_id: string;
   status: string;
   processingTime?: number;
   errors: any[];
@@ -102,7 +102,7 @@ const DevDebugDashboard = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('articles')
-        .select('id, title, workflow_stage, status, created_at, customer_id')
+        .select('id, title, workflow_stage, status, created_at, user_id')
         .order('created_at', { ascending: false })
         .limit(100);
       
@@ -152,7 +152,7 @@ const DevDebugDashboard = () => {
 
   // Calculate pipeline statistics
   const getPipelineStats = (): ArticleFlowStage[] => {
-    if (!articles) return [];
+    if (!articles || !Array.isArray(articles)) return [];
     
     const stages: ArticleFlowStage[] = [
       { id: 'youtube', name: 'YouTube Detection', status: 'completed' as const, count: 0 },
@@ -250,7 +250,7 @@ const DevDebugDashboard = () => {
           <div>
             <h1 className="text-3xl font-bold text-white flex items-center gap-3">
               <Terminal className="w-8 h-8 text-purple-400" />
-              🔧 Advanced Developer Debug Dashboard
+              Advanced Developer Debug Dashboard
             </h1>
             <p className="text-gray-300 mt-2">
               Real-time visibility into the entire AuthorityRank article generation pipeline
@@ -304,7 +304,7 @@ const DevDebugDashboard = () => {
         <Tabs defaultValue="pipeline" className="space-y-6">
           <TabsList className="grid w-full grid-cols-7 bg-white/10">
             <TabsTrigger value="pipeline" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-              🔄 Pipeline
+              Pipeline
             </TabsTrigger>
             <TabsTrigger value="health" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
               📊 System Health
@@ -316,10 +316,10 @@ const DevDebugDashboard = () => {
               🤖 AI APIs
             </TabsTrigger>
             <TabsTrigger value="articles" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-              🔍 Articles
+              Articles
             </TabsTrigger>
             <TabsTrigger value="errors" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-              ⚠️ Errors
+              Errors
             </TabsTrigger>
             <TabsTrigger value="actions" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
               🛠️ Actions
@@ -527,7 +527,7 @@ const DevDebugDashboard = () => {
                     <div className="space-y-1 font-mono text-sm text-gray-300">
                       <div>SELECT * FROM articles WHERE workflow_stage = 'awaiting_final_approval' - 23ms</div>
                       <div>UPDATE customers SET updated_at = NOW() WHERE id = '...' - 12ms</div>
-                      <div>INSERT INTO processing_events (event_type, customer_id) VALUES (...) - 8ms</div>
+                      <div>INSERT INTO processing_events (event_type, user_id) VALUES (...) - 8ms</div>
                       <div>SELECT COUNT(*) FROM notifications WHERE read_at IS NULL - 15ms</div>
                     </div>
                   </div>
@@ -665,7 +665,7 @@ const DevDebugDashboard = () => {
                 ) : (
                   <ScrollArea className="h-96">
                     <div className="space-y-3">
-                      {articles?.slice(0, 10).map((article: any) => (
+                      {articles && articles.length > 0 ? articles.slice(0, 10).map((article: any) => (
                         <div key={article.id} className="bg-black/30 p-4 rounded-lg">
                           <div className="flex items-center justify-between mb-2">
                             <h4 className="text-white font-medium">{article.title}</h4>
@@ -678,7 +678,7 @@ const DevDebugDashboard = () => {
                           </div>
                           <div className="text-sm text-gray-300 space-y-1">
                             <div>📅 Created: {new Date(article.created_at).toLocaleString()}</div>
-                            <div>👤 Customer: {article.customer_id.slice(0, 8)}...</div>
+                            <div>👤 Customer: {article.user_id ? article.user_id.slice(0, 8) + '...' : 'Unknown'}</div>
                             <div>📊 Status: {article.status}</div>
                           </div>
                           
@@ -694,7 +694,12 @@ const DevDebugDashboard = () => {
                             </div>
                           </div>
                         </div>
-                      ))}
+                      )) : (
+                        <div className="text-center py-8">
+                          <FileText className="w-8 h-8 mx-auto text-gray-400 mb-2" />
+                          <p className="text-gray-300">No articles found</p>
+                        </div>
+                      )}
                     </div>
                   </ScrollArea>
                 )}

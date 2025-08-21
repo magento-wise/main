@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication Test</title>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Supabase Authentication Test</h1>
+    
+    <div id="status"></div>
+    
+    <div>
+        <button onclick="testConnection()">Test Connection</button>
+        <button onclick="testGoogleAuth()">Test Google Auth</button>
+        <button onclick="checkSession()">Check Session</button>
+        <button onclick="signOut()">Sign Out</button>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "https://kwouztrxlpqynyzsxutq.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5MzM4NDgsImV4cCI6MjA2NDUwOTg0OH0.fa0KL3tXe8wfkXa0scHYbKAF6o2JS25f8t3KInSqZ5k";
+
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: {
+                storage: localStorage,
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true,
+                flowType: 'pkce',
+                storageKey: 'sb-kwouztrxlpqynyzsxutq-auth-token'
+            }
+        });
+
+        function log(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}:</strong> ${message}`;
+            statusDiv.appendChild(div);
+            console.log(message);
+        }
+
+        async function testConnection() {
+            try {
+                log('Testing Supabase connection...', 'info');
+                const { data, error } = await supabase.from('customers').select('count').limit(1);
+                if (error) throw error;
+                log('✅ Connection successful!', 'success');
+            } catch (error) {
+                log(`❌ Connection failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testGoogleAuth() {
+            try {
+                log('Initiating Google OAuth...', 'info');
+                const { data, error } = await supabase.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: {
+                        redirectTo: window.location.origin,
+                        queryParams: {
+                            access_type: 'offline',
+                            prompt: 'select_account',
+                        }
+                    }
+                });
+                if (error) throw error;
+                log('✅ Google OAuth initiated successfully', 'success');
+            } catch (error) {
+                log(`❌ Google OAuth failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function checkSession() {
+            try {
+                log('Checking current session...', 'info');
+                const { data: { session }, error } = await supabase.auth.getSession();
+                if (error) throw error;
+                
+                if (session) {
+                    log(`✅ Session found for user: ${session.user.email}`, 'success');
+                    log(`User ID: ${session.user.id}`, 'info');
+                    log(`Email confirmed: ${session.user.email_confirmed_at ? 'Yes' : 'No'}`, 'info');
+                } else {
+                    log('❌ No active session found', 'error');
+                }
+            } catch (error) {
+                log(`❌ Session check failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function signOut() {
+            try {
+                log('Signing out...', 'info');
+                const { error } = await supabase.auth.signOut();
+                if (error) throw error;
+                log('✅ Signed out successfully', 'success');
+            } catch (error) {
+                log(`❌ Sign out failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Check for OAuth callback
+        window.addEventListener('load', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const accessToken = urlParams.get('access_token');
+            const refreshToken = urlParams.get('refresh_token');
+            
+            if (accessToken && refreshToken) {
+                log('OAuth callback detected, processing...', 'info');
+                try {
+                    const { data, error } = await supabase.auth.setSession({
+                        access_token: accessToken,
+                        refresh_token: refreshToken
+                    });
+                    if (error) throw error;
+                    log('✅ OAuth session established successfully', 'success');
+                    // Clean URL
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                } catch (error) {
+                    log(`❌ OAuth session setup failed: ${error.message}`, 'error');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+

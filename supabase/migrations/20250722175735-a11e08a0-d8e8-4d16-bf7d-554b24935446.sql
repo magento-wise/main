@@ -7,22 +7,22 @@ AS $$
 DECLARE
   customer_user_id UUID;
 BEGIN
-  -- Get the user_id for this customer_id
+  -- Get the user_id for this user_id
   SELECT user_id INTO customer_user_id 
   FROM customers 
-  WHERE id = NEW.customer_id;
+  WHERE id = NEW.user_id;
   
   -- Create notification
   INSERT INTO notifications (
     user_id,
-    customer_id,
+    user_id,
     type,
     title,
     message,
     data
   ) VALUES (
     customer_user_id,
-    NEW.customer_id,
+    NEW.user_id,
     'article_preview',
     'New Article Preview Ready',
     'A new article preview is ready for your review: ' || NEW.suggested_title,

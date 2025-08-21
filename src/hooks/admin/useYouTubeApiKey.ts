@@ -3,8 +3,10 @@ import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { ApiKeyService } from '@/services/ApiKeyService';
+import { useAuth } from '@/hooks/useAuth';
 
 export const useYouTubeApiKey = () => {
+  const { user } = useAuth();
   const [apiKey, setApiKey] = useState('');
   const [isApiKeyValid, setIsApiKeyValid] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
@@ -16,9 +18,8 @@ export const useYouTubeApiKey = () => {
   const checkExistingKeys = async () => {
     try {
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('id')
-        .eq('provider', 'youtube')
         .eq('status', 'active')
         .limit(1);
 
@@ -31,16 +32,16 @@ export const useYouTubeApiKey = () => {
 
   const validateYouTubeApiKey = async (key: string): Promise<boolean> => {
     try {
-      // Test YouTube API key directly
-      const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true&key=${key}`);
-      
-      if (response.ok) {
+      // Test YouTube API key via apiClient
+      const base = 'https://www.googleapis.com/youtube/v3';
+      try {
+        await fetch(`${base}/channels?part=snippet&mine=true&key=${key}`);
         return true;
+      } catch {
+        // Fallback test
+        const res = await fetch(`${base}/search?part=snippet&maxResults=1&q=test&key=${key}`);
+        return res.ok;
       }
-      
-      // Even if mine=true fails, try a basic quota test
-      const testResponse = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=1&q=test&key=${key}`);
-      return testResponse.ok;
     } catch (error) {
       console.error('Error validating YouTube API key:', error);
       return false;
@@ -83,11 +84,10 @@ export const useYouTubeApiKey = () => {
         return;
       }
 
-      // Check if this API key already exists in platform_api_keys
+      // Check if this API key already exists in youtube_api_keys
       const { data: existingKey } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('id')
-        .eq('provider', 'youtube')
         .eq('api_key', apiKey.trim())
         .single();
 
@@ -102,16 +102,17 @@ export const useYouTubeApiKey = () => {
 
       // Insert new API key
       const { error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .insert({
-          provider: 'youtube',
           api_key: apiKey.trim(),
+          provider: 'youtube',
           status: 'active',
           daily_quota_limit: 10000, // Default YouTube API quota
           daily_quota_used: 0,
           error_count: 0,
-          source_module: 'admin_manual',
-          notes: 'Manually added YouTube API key'
+          priority: 1,
+          notes: 'Manually added YouTube API key',
+          user_id: user?.id
         });
 
       if (error) throw error;

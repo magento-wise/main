@@ -1,10 +1,8 @@
 
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from '@/hooks/use-toast';
-import { Article, ContentStatus } from '@/types/article';
 
-interface UseArticleDataProps {
+interface UseArticleDataParams {
   customerId: string;
   publishingMode: string;
   searchValue: string;
@@ -16,166 +14,60 @@ interface UseArticleDataProps {
   onFilteredCountChange: (count: number) => void;
 }
 
-export const useArticleData = ({
-  customerId,
-  publishingMode,
-  searchValue,
-  statusFilter,
-  channelFilter,
-  dateRangeFilter,
-  refreshTrigger,
-  onTotalCountChange,
-  onFilteredCountChange
-}: UseArticleDataProps) => {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [customerWordPressUrl, setCustomerWordPressUrl] = useState<string | null>(null);
-
-  const loadArticles = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      // Get total count first
-      const { count: totalCount } = await supabase
-        .from('articles')
-        .select('*', { count: 'exact', head: true })
-        .eq('customer_id', customerId);
-
-      if (totalCount === 0) {
-        setArticles([]);
-        onTotalCountChange(0);
-        onFilteredCountChange(0);
-        return;
-      }
-
-      // Apply filters using the articles table directly with proper RLS
+export const useArticleData = (params: UseArticleDataParams) => {
+  const { data: articles = [], isLoading, error } = useQuery({
+    queryKey: ['articles', params.customerId, params.statusFilter, params.channelFilter, params.dateRangeFilter, params.refreshTrigger],
+    queryFn: async () => {
       let query = supabase
         .from('articles')
-        .select('*', { count: 'exact' })
-        .eq('customer_id', customerId)
+        .select('*')
+        .eq('customer_id', params.customerId)
         .order('created_at', { ascending: false });
 
-      // Search functionality has been completely removed from the system
-
-      if (statusFilter !== 'all') {
-        // Map filter values to actual workflow stages
-        const workflowStageFilters = [
-          'awaiting_final_approval',
-          'queued_for_generation', 
-          'queued_for_publishing',
-          'publishing',
-          'published',
-          'rejected',
-          'regeneration_in_progress',
-          'generating_banner'
-        ];
-        
-        if (workflowStageFilters.includes(statusFilter)) {
-          // Direct mapping for workflow stages
-          console.log('🔍 DEBUG: Filtering by workflow_stage:', statusFilter);
-          console.warn('🚨 ARTICLE FILTER DEBUG:', { statusFilter, customerId });
-          query = query.eq('workflow_stage', statusFilter);
-        } else {
-          // For other filters like 'pending', 'approved', filter by status
-          query = query.eq('status', statusFilter as ContentStatus);
-        }
+      if (params.statusFilter && params.statusFilter !== 'all') {
+        query = query.eq('status', params.statusFilter);
       }
 
-      if (channelFilter !== 'all') {
-        query = query.eq('video_id', channelFilter);
-      }
-
-      if (dateRangeFilter !== 'all') {
-        const today = new Date();
-        let startDate;
-
-        switch (dateRangeFilter) {
-          case '7d':
-            startDate = new Date(today.setDate(today.getDate() - 7));
-            break;
-          case '30d':
-            startDate = new Date(today.setDate(today.getDate() - 30));
-            break;
-          case '90d':
-            startDate = new Date(today.setDate(today.getDate() - 90));
-            break;
-          default:
-            startDate = null;
-        }
-
-        if (startDate) {
-          query = query.gte('created_at', startDate.toISOString());
-        }
-      }
-
-      const { data, error, count } = await query;
-
-      console.log('🔍 DEBUG: Query results - count:', count, 'data length:', data?.length);
-      console.warn('🚨 QUERY RESULTS DEBUG:', { count, dataLength: data?.length, customerId });
-      console.log('🔍 DEBUG: First few articles workflow_stage:', data?.slice(0, 3).map(a => ({ id: a.id, title: a.title?.substring(0, 50), workflow_stage: a.workflow_stage })));
-
-      if (error) {
-        console.error('Error loading articles:', error);
-        throw error;
-      }
-
-      // Type assertion to ensure proper Article type
-      const typedArticles: Article[] = (data || []).map(article => ({
-        ...article,
-        status: article.status as Article['status'],
-        analytics_data: article.analytics_data && typeof article.analytics_data === 'object' 
-          ? article.analytics_data as { strategy_settings_used?: any; generation_metadata?: any; }
-          : undefined
-      }));
-
-      setArticles(typedArticles);
-      onTotalCountChange(totalCount || 0);
-      onFilteredCountChange(count || 0);
-
-    } catch (error: any) {
-      console.error('Error loading articles:', error);
-      setError(error.message || 'Failed to load articles');
-      toast({
-        title: "Error",
-        description: `Failed to load articles: ${error.message}`,
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadCustomerWordPressUrl = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('customers')
-        .select('wordpress_url')
-        .eq('id', customerId)
-        .single();
+      const { data, error } = await query;
 
       if (error) throw error;
+      
+      // Update counts
+      params.onTotalCountChange(data?.length || 0);
+      params.onFilteredCountChange(data?.length || 0);
+      
+      return data || [];
+    },
+    enabled: !!params.customerId
+  });
 
-      setCustomerWordPressUrl(data?.wordpress_url || null);
-    } catch (error: any) {
-      console.error('Error loading customer WordPress URL:', error);
-    }
+  const { data: previews = [], isLoading: previewsLoading, error: previewsError } = useQuery({
+    queryKey: ['article-previews', params.customerId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('article_previews')
+        .select('*')
+        .eq('customer_id', params.customerId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!params.customerId
+  });
+
+  const loadArticles = async () => {
+    // This is handled by react-query refetch
   };
-
-  useEffect(() => {
-    if (customerId) {
-      loadArticles();
-      loadCustomerWordPressUrl();
-    }
-  }, [customerId, publishingMode, searchValue, statusFilter, channelFilter, dateRangeFilter, refreshTrigger]);
 
   return {
     articles,
-    setArticles,
-    loading,
-    error,
-    customerWordPressUrl,
+    previews,
+    isLoading: isLoading || previewsLoading,
+    error: error || previewsError,
+    setArticles: () => {}, // Placeholder function
+    loading: isLoading,
+    customerWordPressUrl: '',
     loadArticles
   };
 };

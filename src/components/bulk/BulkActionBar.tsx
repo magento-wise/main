@@ -15,10 +15,10 @@ import { useBulkSelection } from '@/contexts/BulkSelectionContext';
 import { cn } from '@/lib/utils';
 
 interface BulkActionBarProps {
-  onApprove?: () => void;
-  onReject?: () => void;
-  onMoveToNext?: () => void;
-  onDelete?: () => void;
+  onApprove?: any; // React Query mutation
+  onReject?: any; // React Query mutation
+  onMoveToNext?: any; // React Query mutation
+  onDelete?: any; // React Query mutation
   onClose?: () => void;
   showApprove?: boolean;
   showReject?: boolean;
@@ -48,6 +48,31 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
     onClose?.();
   };
 
+  // Safe click handlers that check if the mutation exists and has a mutate method
+  const handleApprove = () => {
+    if (onApprove && typeof onApprove.mutate === 'function') {
+      onApprove.mutate();
+    }
+  };
+
+  const handleReject = () => {
+    if (onReject && typeof onReject.mutate === 'function') {
+      onReject.mutate();
+    }
+  };
+
+  const handleMoveToNext = () => {
+    if (onMoveToNext && typeof onMoveToNext.mutate === 'function') {
+      onMoveToNext.mutate();
+    }
+  };
+
+  const handleDelete = () => {
+    if (onDelete && typeof onDelete.mutate === 'function') {
+      onDelete.mutate();
+    }
+  };
+
   if (selectedCount === 0) {
     return null;
   }
@@ -75,14 +100,14 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2">
-            {showApprove && (
+            {showApprove && onApprove && (
               <Button
-                onClick={onApprove}
-                disabled={isProcessing}
+                onClick={handleApprove}
+                disabled={isProcessing || onApprove.isPending}
                 size="sm"
                 className="bg-green-600 hover:bg-green-700 text-white"
               >
-                {isProcessing ? (
+                {isProcessing || onApprove.isPending ? (
                   <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
                 ) : (
                   <CheckCircle className="h-4 w-4 mr-2" />
@@ -91,14 +116,14 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               </Button>
             )}
 
-            {showReject && (
+            {showReject && onReject && (
               <Button
-                onClick={onReject}
-                disabled={isProcessing}
+                onClick={handleReject}
+                disabled={isProcessing || onReject.isPending}
                 size="sm"
                 variant="destructive"
               >
-                {isProcessing ? (
+                {isProcessing || onReject.isPending ? (
                   <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
                 ) : (
                   <XCircle className="h-4 w-4 mr-2" />
@@ -107,15 +132,15 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               </Button>
             )}
 
-            {showMoveToNext && (
+            {showMoveToNext && onMoveToNext && (
               <Button
-                onClick={onMoveToNext}
-                disabled={isProcessing}
+                onClick={handleMoveToNext}
+                disabled={isProcessing || onMoveToNext.isPending}
                 size="sm"
                 variant="outline"
                 className="border-primary text-primary hover:bg-primary/10"
               >
-                {isProcessing ? (
+                {isProcessing || onMoveToNext.isPending ? (
                   <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
                 ) : (
                   <ArrowRight className="h-4 w-4 mr-2" />
@@ -124,15 +149,15 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               </Button>
             )}
 
-            {showDelete && (
+            {showDelete && onDelete && (
               <Button
-                onClick={onDelete}
-                disabled={isProcessing}
+                onClick={handleDelete}
+                disabled={isProcessing || onDelete.isPending}
                 size="sm"
                 variant="outline"
                 className="border-destructive text-destructive hover:bg-destructive/10"
               >
-                {isProcessing ? (
+                {isProcessing || onDelete.isPending ? (
                   <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
                 ) : (
                   <Trash2 className="h-4 w-4 mr-2" />

@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 export interface YouTubeKeySource {
   id: string;
   api_key: string;
-  source: 'platform_api_keys' | 'customers';
+  source: 'youtube_api_keys' | 'customers';
   status: 'active' | 'disabled' | 'error' | 'quota_exceeded' | 'failed';
   daily_quota_used?: number;
   daily_quota_limit?: number;
@@ -11,7 +11,7 @@ export interface YouTubeKeySource {
   last_used_at?: string;
   priority?: number;
   provider?: string; // Added to track original provider name
-  customer_id?: string; // Added for customers table keys
+  user_id?: string; // Added for customers table keys
 }
 
 // All possible YouTube provider variations found in the database
@@ -58,21 +58,16 @@ export class UnifiedYouTubeKeyDetector {
    */
   static async getAllWorkingKeys(): Promise<KeyDetectionResult> {
     const startTime = Date.now();
-    console.log('🔍 UnifiedYouTubeKeyDetector: Starting comprehensive key detection...');
+    console.log('🔍 UnifiedYouTubeKeyDetector: Starting YouTube key detection from youtube_api_keys...');
     
     try {
-      // Get keys from platform_api_keys table with all provider variants
-      console.log('📊 Querying platform_api_keys table...');
+      // Get keys from youtube_api_keys table (single source of truth)
+      console.log('📊 Querying youtube_api_keys table...');
       const platformKeys = await this.getPlatformAPIKeys();
-      console.log(`✅ Found ${platformKeys.length} keys in platform_api_keys table`);
+      console.log(`✅ Found ${platformKeys.length} keys in youtube_api_keys table`);
       
-      // Get keys from customers table (if any exist)
-      console.log('👥 Querying customers table...');
-      const customerKeys = await this.getCustomerAPIKeys();
-      console.log(`✅ Found ${customerKeys.length} keys in customers table`);
-      
-      // Combine all keys
-      const allKeys = [...platformKeys, ...customerKeys];
+      // Use only platform keys (consolidated approach)
+      const allKeys = platformKeys;
       console.log(`📋 Total keys found: ${allKeys.length}`);
       
       // Filter active keys based on database status and format validation
@@ -141,8 +136,7 @@ export class UnifiedYouTubeKeyDetector {
         '📋 Total Keys': result.totalKeys.length,
         '⏱️ Detection Time': `${detectionTime}ms`,
         '📍 Sources': {
-          platform_api_keys: platformKeys.length,
-          customers: customerKeys.length
+          youtube_api_keys: platformKeys.length
         }
       });
       
@@ -164,45 +158,45 @@ export class UnifiedYouTubeKeyDetector {
   }
   
   /**
-   * Get YouTube keys from platform_api_keys table with all provider variants
+   * Get YouTube keys from youtube_api_keys table (single source of truth)
    */
   private static async getPlatformAPIKeys(): Promise<YouTubeKeySource[]> {
-    console.log('🔍 Searching platform_api_keys with provider variants:', YOUTUBE_PROVIDER_VARIANTS);
+    console.log('🔍 Searching youtube_api_keys for YouTube keys');
     
     try {
-      // Query with all possible YouTube provider variants
+      // Query only youtube_api_keys table for YouTube keys
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .in('provider', YOUTUBE_PROVIDER_VARIANTS)
-        .order('created_at', { ascending: false });
+        .order('priority', { ascending: true })
+        .order('daily_quota_used', { ascending: true });
 
       if (error) {
-        console.error('❌ Error querying platform_api_keys:', error);
+        console.error('❌ Error querying youtube_api_keys:', error);
         throw error;
       }
       
-      console.log(`📊 Raw platform_api_keys query returned ${data?.length || 0} records`);
+      console.log(`📊 youtube_api_keys query returned ${data?.length || 0} YouTube keys`);
       
       if (data && data.length > 0) {
-        console.log('📋 Platform keys breakdown by provider:');
-        const providerCounts = data.reduce((acc, key) => {
-          acc[key.provider] = (acc[key.provider] || 0) + 1;
+        console.log('📋 YouTube keys breakdown by status:');
+        const statusCounts = data.reduce((acc, key) => {
+          acc[key.status] = (acc[key.status] || 0) + 1;
           return acc;
         }, {} as Record<string, number>);
-        console.log(providerCounts);
+        console.log(statusCounts);
       }
       
       return (data || []).map(key => {
         // Normalize status using mapping
         const normalizedStatus = STATUS_MAPPING[key.status?.toLowerCase()] || 'error';
         
-        console.log(`🔑 Processing platform key ${key.id}: provider=${key.provider}, status=${key.status} -> ${normalizedStatus}`);
+        console.log(`🔑 Processing YouTube key ${key.id}: status=${key.status} -> ${normalizedStatus}, priority=${key.priority}, quota=${key.daily_quota_used}/${key.daily_quota_limit}`);
         
         return {
           id: key.id,
           api_key: key.api_key,
-          source: 'platform_api_keys' as const,
+          source: 'youtube_api_keys' as const,
           status: normalizedStatus,
           daily_quota_used: key.daily_quota_used,
           daily_quota_limit: key.daily_quota_limit,
@@ -255,7 +249,7 @@ export class UnifiedYouTubeKeyDetector {
           last_used_at: null,
           priority: 1,
           provider: 'youtube_customer',
-          customer_id: customer.user_id
+          user_id: customer.user_id
         };
       });
       
@@ -361,7 +355,6 @@ export class UnifiedYouTubeKeyDetector {
     summary: string;
     details: {
       platformKeys: number;
-      customerKeys: number;
       activeKeys: number;
       totalKeys: number;
       providerBreakdown: Record<string, number>;
@@ -390,10 +383,9 @@ export class UnifiedYouTubeKeyDetector {
         return acc;
       }, {} as Record<string, number>);
       
-      const platformKeys = result.totalKeys.filter(k => k.source === 'platform_api_keys').length;
-      const customerKeys = result.totalKeys.filter(k => k.source === 'customers').length;
+      const platformKeys = result.totalKeys.filter(k => k.source === 'youtube_api_keys').length;
       
-      const summary = `Found ${result.activeCount} active YouTube keys out of ${result.totalKeys.length} total keys (${platformKeys} from platform_api_keys, ${customerKeys} from customers)`;
+      const summary = `Found ${result.activeCount} active YouTube keys out of ${result.totalKeys.length} total keys (${platformKeys} from youtube_api_keys)`;
       
       // Get diagnostic alignment info (optional, don't fail if it errors)
       let diagnosticAlignment;
@@ -413,7 +405,6 @@ export class UnifiedYouTubeKeyDetector {
         summary,
         details: {
           platformKeys,
-          customerKeys,
           activeKeys: result.activeCount,
           totalKeys: result.totalKeys.length,
           providerBreakdown,

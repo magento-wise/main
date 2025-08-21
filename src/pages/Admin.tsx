@@ -6,7 +6,7 @@ import UserManagement from '@/components/admin/UserManagement';
 import DashboardOverview from '@/components/admin/DashboardOverview';
 import YouTubeSystem from '@/components/admin/YouTubeSystem';
 import ContentQueueManager from '@/components/admin/ContentQueueManager';
-import CronPanel from '@/components/admin/CronPanel';
+
 import SystemAnalytics from '@/components/admin/SystemAnalytics';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import NotificationCenter from '@/components/admin/NotificationCenter';
@@ -16,11 +16,18 @@ import GlobalScriptManager from '@/components/admin/GlobalScriptManager';
 
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
+import { YacovAccessManager } from '@/components/admin/YacovAccessManager';
+import { AddYouTubeAPIKeys } from '@/components/admin/AddYouTubeAPIKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import PrivilegeManagement from '@/components/admin/PrivilegeManagement';
-import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2 } from 'lucide-react';
+import { HealthMonitorToggle } from '@/components/admin/HealthMonitorToggle';
+import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2, Play } from 'lucide-react';
+import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
+import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
+import { AdminAccessFixer } from '@/components/admin/AdminAccessFixer';
+
 
 const Admin = () => {
   const { user } = useAuth();
@@ -135,12 +142,28 @@ const Admin = () => {
               <Shield className="w-4 h-4 mr-2" />
               Privileges
             </TabsTrigger>
+            <TabsTrigger value="pipeline" className="data-[state=active]:bg-white/20">
+              <Play className="w-4 h-4 mr-2" />
+              Pipeline
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
             <DashboardOverview />
+            {/* Admin Access Fixer - comprehensive solution */}
+            <AdminAccessFixer />
+            {/* Direct Owner Access Fix - for resolving RLS issues */}
+            <DirectOwnerAccessFix />
+            {/* Fix Owner Access - for resolving RLS issues */}
+            <FixOwnerAccess />
+            {/* Health Monitor Toggle - Control system monitoring */}
+            <HealthMonitorToggle />
             {/* Prompt System Monitor - only visible to yacov@ygl.co.il */}
             <PromptSystemMonitor userEmail={user?.email || ''} />
+            {/* Yacov Access Manager - only visible to yacov@ygl.co.il */}
+            <YacovAccessManager />
+            {/* Add YouTube API Keys - for resolving API key issues */}
+            <AddYouTubeAPIKeys />
           </TabsContent>
 
           <TabsContent value="users">
@@ -156,7 +179,12 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="cron">
-            <CronPanel />
+            <div className="text-white">
+              <p className="mb-4">The cron management functionality has been moved to the dedicated Cron_N Dashboard.</p>
+              <p className="text-sm text-gray-400">
+                Access it from: Developer Tools → Cron_N Dashboard
+              </p>
+            </div>
           </TabsContent>
 
           <TabsContent value="analytics">
@@ -190,6 +218,7 @@ const Admin = () => {
           <TabsContent value="privileges">
             <PrivilegeManagement />
           </TabsContent>
+          
         </Tabs>
       </div>
     </div>

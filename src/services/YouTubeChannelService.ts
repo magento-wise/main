@@ -81,7 +81,7 @@ export class YouTubeChannelService {
       const { data: channels, error } = await supabase
         .from('youtube_channels')
         .select('id, channel_url, channel_id, avatar_url, avatar_extracted_at')
-        .eq('customer_id', customerId)
+        .eq('user_id', customerId)
         .or('avatar_url.is.null,avatar_extracted_at.is.null');
 
       if (error) {
@@ -144,38 +144,7 @@ export class YouTubeChannelService {
     }
   }
 
-  /**
-   * Refresh single channel data
-   */
-  static async refreshChannelData(channelId: string): Promise<ChannelExtractionResult> {
-    try {
-      // Get channel from database
-      const { data: channel, error } = await supabase
-        .from('youtube_channels')
-        .select('channel_url, channel_id')
-        .eq('id', channelId)
-        .single();
-
-      if (error || !channel) {
-        return {
-          success: false,
-          error: 'Channel not found'
-        };
-      }
-
-      return await this.extractChannelData(
-        channel.channel_url,
-        channel.channel_id,
-        channelId
-      );
-
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Refresh failed'
-      };
-    }
-  }
+  // Individual refresh functionality removed - use Sync Channels button instead
 
   /**
    * Preview channel data without saving to database
