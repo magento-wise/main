@@ -86,18 +86,161 @@ export class EnhancedTranscriptService {
 
   /**
    * Method 2: Third-party transcript service
-   * This would integrate with services like youtube-transcript-api or similar
+   * Integrates with youtube-transcript-api for real transcript extraction
    */
   private async extractViaThirdPartyService(videoId: string): Promise<string | null> {
-    // This is where you would integrate with a third-party transcript service
-    // Examples:
-    // - youtube-transcript-api (Python)
-    // - youtube-transcript (Node.js)
-    // - AssemblyAI with YouTube URL
-    // - Rev.ai with YouTube URL
-    
-    console.log(`🔍 Third-party transcript services not configured yet`);
-    throw new Error('Third-party services not implemented');
+    try {
+      console.log(`🌐 Attempting youtube-transcript-api for video: ${videoId}`);
+      
+      // Method 2a: Try youtube-transcript API service
+      const transcriptApiResult = await this.tryYouTubeTranscriptAPI(videoId);
+      if (transcriptApiResult) {
+        return transcriptApiResult;
+      }
+      
+      // Method 2b: Try alternative transcript services
+      const alternativeResult = await this.tryAlternativeTranscriptServices(videoId);
+      if (alternativeResult) {
+        return alternativeResult;
+      }
+      
+      throw new Error('All third-party services failed or unavailable');
+      
+    } catch (error) {
+      console.log(`⚠️ Third-party transcript extraction failed: ${error.message}`);
+      throw error;
+    }
+  }
+  
+  /**
+   * Try YouTube Transcript API (third-party service)
+   */
+  private async tryYouTubeTranscriptAPI(videoId: string): Promise<string | null> {
+    try {
+      // Try multiple public transcript API endpoints
+      const apiEndpoints = [
+        `https://youtube-transcript-api.vercel.app/api/transcript?videoId=${videoId}`,
+        `https://youtube-transcript.p.rapidapi.com/youtube-transcript?videoId=${videoId}`,
+        `https://youtube-scraper-api.vercel.app/api/transcript/${videoId}`
+      ];
+      
+      for (const endpoint of apiEndpoints) {
+        try {
+          console.log(`🔍 Trying transcript API: ${endpoint.split('.')[1]}`);
+          
+          const response = await fetch(endpoint, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (compatible; TranscriptExtractor/1.0)',
+              'Accept': 'application/json'
+            }
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            
+            // Handle different API response formats
+            let transcript = null;
+            
+            if (data.transcript && Array.isArray(data.transcript)) {
+              // Format: {transcript: [{text: "...", start: 0}]}
+              transcript = data.transcript.map((item: any) => item.text).join(' ');
+            } else if (data.text) {
+              // Format: {text: "full transcript"}
+              transcript = data.text;
+            } else if (Array.isArray(data)) {
+              // Format: [{text: "..."}]
+              transcript = data.map((item: any) => item.text || item.content).join(' ');
+            } else if (typeof data === 'string') {
+              // Format: "full transcript string"
+              transcript = data;
+            }
+            
+            if (transcript && transcript.trim().length > 100) {
+              const cleanedTranscript = this.cleanTranscriptText(transcript);
+              console.log(`✅ SUCCESS: Retrieved transcript from API (${cleanedTranscript.length} chars)`);
+              return cleanedTranscript;
+            }
+          }
+        } catch (apiError) {
+          console.log(`❌ API endpoint failed: ${apiError.message}`);
+          continue;
+        }
+      }
+      
+      return null;
+    } catch (error) {
+      console.log(`❌ YouTube Transcript API extraction failed: ${error.message}`);
+      return null;
+    }
+  }
+  
+  /**
+   * Try alternative transcript extraction methods
+   */
+  private async tryAlternativeTranscriptServices(videoId: string): Promise<string | null> {
+    try {
+      // Method: Extract from YouTube's own subtitle/caption tracks using different approach
+      const youtubeDirectResult = await this.tryYouTubeDirectSubtitles(videoId);
+      if (youtubeDirectResult) {
+        return youtubeDirectResult;
+      }
+      
+      return null;
+    } catch (error) {
+      console.log(`❌ Alternative transcript services failed: ${error.message}`);
+      return null;
+    }
+  }
+  
+  /**
+   * Try to extract subtitles directly from YouTube's subtitle endpoints
+   */
+  private async tryYouTubeDirectSubtitles(videoId: string): Promise<string | null> {
+    try {
+      console.log(`📺 Attempting direct YouTube subtitle extraction for: ${videoId}`);
+      
+      // This method attempts to extract auto-generated captions from YouTube's public endpoints
+      // Note: This is a simplified approach and may need adjustments based on YouTube's current API
+      
+      const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+      
+      // Try to get the video page to extract subtitle information
+      const response = await fetch(videoUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+        }
+      });
+      
+      if (response.ok) {
+        const html = await response.text();
+        
+        // Look for auto-generated captions in the page source
+        const captionMatches = html.match(/"captions":\{.*?"playerCaptionsTracklistRenderer".*?\}/s);
+        
+        if (captionMatches) {
+          console.log(`📝 Found potential caption data in video page`);
+          // For now, return null as this requires more complex parsing
+          // This is a placeholder for future implementation
+        }
+      }
+      
+      return null;
+    } catch (error) {
+      console.log(`❌ Direct YouTube subtitle extraction failed: ${error.message}`);
+      return null;
+    }
+  }
+  
+  /**
+   * Clean and normalize transcript text
+   */
+  private cleanTranscriptText(text: string): string {
+    return text
+      .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+      .replace(/\[.*?\]/g, '') // Remove text in brackets (like [Music])
+      .replace(/\(.*?\)/g, '') // Remove text in parentheses for timestamps
+      .replace(/[^\w\s.,!?\-'"]/g, '') // Keep only alphanumeric, spaces, and basic punctuation
+      .trim();
   }
 
   /**
