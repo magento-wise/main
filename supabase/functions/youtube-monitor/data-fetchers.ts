@@ -40,7 +40,7 @@ export async function fetchVideoTranscripts(channelId: string, supabase: any, fo
         
         // Extract transcript using TranscriptExtractor
         const { TranscriptExtractor } = await import('./transcript-extractor.ts');
-        const transcriptExtractor = new TranscriptExtractor(apiManager);
+        const transcriptExtractor = new TranscriptExtractor(apiManager, supabase);
         
         const transcript = await transcriptExtractor.extractTranscript(video.id);
         
