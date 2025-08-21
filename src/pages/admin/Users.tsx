@@ -131,26 +131,64 @@ const Users = () => {
           const userId = user.user_id || user.id;
           
           // Get articles count for current month using the correct user_id from customer record
-          const currentMonth = new Date().toISOString().slice(0, 7);
-          const { count: articlesCount, error: articlesError } = await supabase
-            .from('articles')
-            .select('*', { count: 'exact', head: true })
-            .eq('user_id', user.user_id) // Use the customer's user_id
-            .gte('created_at', `${currentMonth}-01`)
-            .lt('created_at', `${currentMonth}-32`);
+          let articlesCount = 0;
+          if (user.user_id) {
+            try {
+              // First try to get from articles table
+              const currentMonth = new Date().toISOString().slice(0, 7);
+              const { count, error: articlesError } = await supabase
+                .from('articles')
+                .select('*', { count: 'exact', head: true })
+                .eq('user_id', user.user_id)
+                .gte('created_at', `${currentMonth}-01`)
+                .lt('created_at', `${currentMonth}-32`);
 
-          if (articlesError) {
-            console.error('Error getting articles count for user:', user.user_id, articlesError);
+              if (articlesError) {
+                console.error('Error getting articles count for user:', user.user_id, articlesError);
+                // Try alternative table name or structure
+                try {
+                  const { count: altCount, error: altError } = await supabase
+                    .from('article_previews')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('user_id', user.user_id)
+                    .gte('created_at', `${currentMonth}-01`)
+                    .lt('created_at', `${currentMonth}-32`);
+                  
+                  if (!altError) {
+                    articlesCount = altCount || 0;
+                  }
+                } catch (altError) {
+                  console.error('Alternative articles count failed:', altError);
+                }
+              } else {
+                articlesCount = count || 0;
+              }
+            } catch (error) {
+              console.error('Exception getting articles count for user:', user.user_id, error);
+            }
+          } else {
+            console.warn('No user_id found for customer:', user.id, 'email:', user.email);
           }
 
           // Get YouTube channels count using the correct user_id from customer record
-          const { count: channelsCount, error: channelsError } = await supabase
-            .from('youtube_channels')
-            .select('*', { count: 'exact', head: true })
-            .eq('user_id', user.user_id); // Use the customer's user_id
+          let channelsCount = 0;
+          if (user.user_id) {
+            try {
+              const { count, error: channelsError } = await supabase
+                .from('youtube_channels')
+                .select('*', { count: 'exact', head: true })
+                .eq('user_id', user.user_id);
 
-          if (channelsError) {
-            console.error('Error getting channels count for user:', userId, channelsError);
+              if (channelsError) {
+                console.error('Error getting channels count for user:', user.user_id, channelsError);
+              } else {
+                channelsCount = count || 0;
+              }
+            } catch (error) {
+              console.error('Exception getting channels count for user:', user.user_id, error);
+            }
+          } else {
+            console.warn('No user_id found for customer:', user.id, 'email:', user.email);
           }
 
           // Get billing plan data for this user using local data
