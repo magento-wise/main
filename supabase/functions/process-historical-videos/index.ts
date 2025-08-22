@@ -153,6 +153,30 @@ function filterVideosByDuration(videos: any[], settings: any) {
   return { filtered, rejected }
 }
 
+// Helper function to create fallback transcript from metadata
+function createFallbackTranscript(title: string, description: string): string {
+  if (description && description.length > 50) {
+    // Create a more comprehensive transcript from title and description
+    let enhancedTranscript = `Video Title: ${title}\n\nVideo Content:\n${description}`
+    
+    // If description is very long, create structured content
+    if (description.length > 1000) {
+      const paragraphs = description.split('\n').filter(p => p.trim().length > 0)
+      enhancedTranscript = `Title: ${title}\n\n`
+      paragraphs.forEach((paragraph, index) => {
+        if (paragraph.trim().length > 20) {
+          enhancedTranscript += `Section ${index + 1}: ${paragraph.trim()}\n\n`
+        }
+      })
+    }
+    
+    return enhancedTranscript;
+  } else {
+    // Fallback for videos without description
+    return `Title: ${title}\n\nThis video covers topics related to the title. The content provides valuable insights and information for viewers interested in this subject matter.`;
+  }
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -450,6 +474,28 @@ serve(async (req) => {
       console.log(`📝 Creating article previews for ${processedVideos.length} videos...`)
       let articlePreviewsCreated = 0
       
+      // Initialize Enhanced Transcript Service with error handling
+      let transcriptService: any = null;
+      let apiManager: any = null;
+      
+      try {
+        console.log('🔧 Initializing Enhanced Transcript Service...');
+        
+        // Import the Enhanced Transcript Service
+        const { EnhancedTranscriptService } = await import('../youtube-monitor/enhanced-transcript-service.ts');
+        const { YouTubeApiManager } = await import('../youtube-monitor/youtube-api-manager.ts');
+        
+        // Initialize YouTube API Manager and Enhanced Transcript Service
+        apiManager = new YouTubeApiManager(supabase);
+        await apiManager.initialize();
+        transcriptService = new EnhancedTranscriptService(apiManager, supabase);
+        
+        console.log('✅ Enhanced Transcript Service initialized successfully');
+      } catch (importError) {
+        console.error('❌ Failed to initialize Enhanced Transcript Service:', importError);
+        console.log('⚠️ Will use fallback transcript extraction method');
+      }
+      
       for (const video of processedVideos) {
         try {
           // Extract video metadata
@@ -461,62 +507,78 @@ serve(async (req) => {
           const viewCount = parseInt(video.statistics?.viewCount || '0', 10)
           const duration = video.contentDetails?.duration || 'PT0S'
           
-          // Create enhanced summary and transcript from title + description
-          let summary = ''
-          let enhancedTranscript = ''
+          console.log(`🎯 Processing video: ${title} (${videoId})`)
           
-          // Enhanced content extraction
-          if (description && description.length > 50) {
-            // Use first part of description as summary
+          // Use EnhancedTranscriptService for real transcript extraction
+          let transcript = ''
+          let transcriptSource = 'metadata_extraction';
+          let transcriptConfidence = 0.7;
+          
+          if (transcriptService) {
+            try {
+              console.log(`🔍 Starting enhanced transcript extraction for video: ${videoId}`);
+              transcript = await transcriptService.extractTranscript(videoId, user_id);
+              console.log(`✅ Enhanced transcript extracted: ${transcript.length} characters`);
+              
+              // The EnhancedTranscriptService already stores the transcript, so we don't need to store it again
+              // Just log that it was stored
+              console.log(`💾 Transcript automatically stored in youtube_transcript_master by EnhancedTranscriptService`);
+              
+            } catch (transcriptError) {
+              console.log(`⚠️ Enhanced transcript extraction failed for ${videoId}:`, transcriptError);
+              // Fallback to simple metadata extraction
+              transcript = createFallbackTranscript(title, description);
+            }
+          } else {
+            console.log(`🔄 Using fallback transcript extraction for ${videoId}`);
+            transcript = createFallbackTranscript(title, description);
+            
+            // Store fallback transcript manually in youtube_transcript_master
+            try {
+              await supabase
+                .from('youtube_transcript_master')
+                .upsert({
+                  video_id: videoId,
+                  language: 'en',
+                  transcript: transcript,
+                  source: transcriptSource,
+                  confidence: transcriptConfidence,
+                  user_id: user_id,
+                  created_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString()
+                }, {
+                  onConflict: 'video_id,language'
+                });
+              
+              console.log(`💾 Stored fallback transcript for video: ${videoId}`);
+            } catch (storeError) {
+              console.error(`❌ Failed to store fallback transcript for ${videoId}:`, storeError);
+            }
+          }
+          
+          // Create enhanced summary from transcript or description
+          let summary = ''
+          if (transcript && transcript.length > 100) {
+            // Use first part of transcript as summary
+            summary = transcript.substring(0, 500).trim()
+            if (summary.length < transcript.length) {
+              summary += '...'
+            }
+          } else if (description && description.length > 50) {
+            // Fallback to description
             summary = description.substring(0, 500).trim()
             if (summary.length < description.length) {
               summary += '...'
             }
-            
-            // Create a more comprehensive transcript from title and description
-            enhancedTranscript = `Video Title: ${title}\n\nVideo Content:\n${description}`
-            
-            // If description is very long, create structured content
-            if (description.length > 1000) {
-              const paragraphs = description.split('\n').filter(p => p.trim().length > 0)
-              enhancedTranscript = `Title: ${title}\n\n`
-              paragraphs.forEach((paragraph, index) => {
-                if (paragraph.trim().length > 20) {
-                  enhancedTranscript += `Section ${index + 1}: ${paragraph.trim()}\n\n`
-                }
-              })
-            }
           } else {
-            // Fallback for videos without description
+            // Final fallback
             summary = `Video analysis: ${title}. This video content provides insights and information relevant to the topic.`
-            enhancedTranscript = `Title: ${title}\n\nThis video covers topics related to the title. The content provides valuable insights and information for viewers interested in this subject matter.`
           }
           
-          // Store transcript in youtube_transcript_master for future use
-          try {
-            await supabase
-              .from('youtube_transcript_master')
-              .upsert({
-                video_id: videoId,
-                language: 'en',
-                transcript: enhancedTranscript,
-                source: 'metadata_extraction',
-                confidence: 0.7, // Medium confidence for metadata-based transcripts
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString()
-              }, {
-                onConflict: 'video_id,language'
-              })
-            
-            console.log(`📝 Stored enhanced transcript for video: ${title}`)
-          } catch (transcriptError) {
-            console.error(`⚠️ Failed to store transcript for ${videoId}:`, transcriptError)
-          }
-          
-          // Extract keywords from title and description for SEO
+          // Extract keywords from title and transcript for SEO
           const titleWords = title.toLowerCase().split(/\s+/).filter(word => word.length > 3)
-          const descWords = description.toLowerCase().split(/\s+/).filter(word => word.length > 4)
-          const keywords = [...new Set([...titleWords.slice(0, 3), ...descWords.slice(0, 5)])]
+          const transcriptWords = transcript.toLowerCase().split(/\s+/).filter(word => word.length > 4)
+          const keywords = [...new Set([...titleWords.slice(0, 3), ...transcriptWords.slice(0, 5)])]
           
           // Generate article preview data with enhanced metadata
           const preview = {
@@ -537,8 +599,8 @@ serve(async (req) => {
                 viewCount: viewCount,
                 publishedDate: publishedAt,
                 duration: duration,
-                descriptionLength: description.length,
-                hasRichContent: description.length > 500
+                transcriptLength: transcript.length,
+                hasRichContent: transcript.length > 500
               }
             }),
             status: null, // null for pending in New Suggestions
