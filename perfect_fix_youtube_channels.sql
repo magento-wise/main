@@ -7,7 +7,7 @@
 
 -- STEP 1: CREATE BACKUP (ALWAYS RUN THIS FIRST!)
 -- =====================================================
-CREATE TABLE IF NOT EXISTS youtube_channels_backup_$(date +%s) AS 
+CREATE TABLE IF NOT EXISTS youtube_channels_backup AS 
 SELECT * FROM youtube_channels;
 
 -- STEP 2: ANALYZE CURRENT STATE
@@ -306,8 +306,8 @@ WHERE channel_url LIKE '%/channel/%'
 -- 
 -- UPDATE youtube_channels 
 -- SET channel_url = backup.channel_url
--- FROM youtube_channels_backup_$(date +%s) backup
+-- FROM youtube_channels_backup backup
 -- WHERE youtube_channels.id = backup.id;
 -- 
--- DROP TABLE youtube_channels_backup_$(date +%s);
+-- DROP TABLE youtube_channels_backup;
 -- =====================================================

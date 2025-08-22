@@ -287,9 +287,9 @@ export default function YouTubeDiagnostics() {
         
         // Update database with success
         await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .update({
-            status: 'active',
+            is_active: true,
             last_error_at: null,
             last_error: null,
             error_count: 0,
@@ -359,10 +359,10 @@ export default function YouTubeDiagnostics() {
         
         // Update database with conservative failure handling
         await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .update({
             // Only mark as failed for truly invalid keys, keep active for temporary issues
-            status: status === 'invalid' ? 'failed' : 'active',
+            is_active: status !== 'invalid',
             last_error_at: status === 'invalid' ? timestamp : null,
             last_error: status === 'invalid' ? errorMessage : null,
             error_count: status === 'invalid' ? ((keyData as any).error_count || 0) + 1 : 0,
@@ -391,9 +391,9 @@ export default function YouTubeDiagnostics() {
       
       // Update database with network error
       await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .update({
-          status: 'failed',
+          is_active: false,
           last_error_at: timestamp,
           last_error: errorMessage,
           error_count: ((keyData as any).error_count || 0) + 1,
