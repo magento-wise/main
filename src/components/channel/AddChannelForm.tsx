@@ -14,6 +14,7 @@ import { useChannelAvatarExtraction } from '@/hooks/useChannelAvatarExtraction';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import { Checkbox } from '@/components/ui/checkbox';
+import { convertChannelIdToHandleUrl } from '@/utils/youtubeChannelUtils';
 interface AddChannelFormProps {
   customerId: string;
   onChannelAdded: () => void;
@@ -209,6 +210,9 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
         throw new Error(`You have reached your limit of ${channelLimit} YouTube channels. Please remove a channel before adding a new one.`);
       }
 
+      // Convert channel ID to modern @handle format
+      const modernChannelUrl = await convertChannelIdToHandleUrl(extractedChannelId);
+      
       // Insert the new channel
       const {
         data: newChannel,
@@ -216,7 +220,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       } = await supabase.from('youtube_channels').insert({
         channel_id: extractedChannelId,
         channel_name: validationResult.channelData!.title,
-        channel_url: `https://www.youtube.com/channel/${extractedChannelId}`,
+        channel_url: modernChannelUrl,
         subscriber_count: validationResult.channelData!.subscriberCount,
         video_count: validationResult.channelData!.videoCount,
         avatar_url: validationResult.channelData!.thumbnailUrl,

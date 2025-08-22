@@ -50,7 +50,7 @@ async function getYouTubeApiKey(supabase: any): Promise<string> {
   }
 
   console.error('❌ No YouTube API keys found in youtube_api_keys table')
-  throw new Error('No active YouTube API keys found. Please add a YouTube API key in the admin settings.')
+  throw new Error('YOUTUBE_API_KEY_MISSING: No active YouTube API keys found. Please add a YouTube API key in the admin settings.')
 }
 
 // Helper function to get duration settings
@@ -342,12 +342,30 @@ serve(async (req) => {
     } catch (processingError) {
       console.error('❌ Video counting error:', processingError)
       
+      // Provide more specific error responses
+      let errorMessage = processingError.message;
+      let suggestion = 'Try again later';
+      let statusCode = 500;
+      
+      if (errorMessage.includes('YOUTUBE_API_KEY_MISSING')) {
+        statusCode = 503; // Service Unavailable
+        suggestion = 'YouTube API keys need to be configured. Please contact administrator.';
+        errorMessage = 'YouTube API service is not configured';
+      } else if (errorMessage.includes('API key')) {
+        statusCode = 503;
+        suggestion = 'Check YouTube API keys in admin settings';
+      } else if (errorMessage.includes('quota')) {
+        statusCode = 429; // Too Many Requests
+        suggestion = 'YouTube API quota exceeded. Please try again later.';
+      }
+      
       return new Response(JSON.stringify({ 
         success: false, 
-        error: processingError.message,
-        suggestion: processingError.message.includes('API key') ? 'Check YouTube API keys in admin settings' : 'Try again later'
+        error: errorMessage,
+        suggestion: suggestion,
+        errorType: 'API_ERROR'
       }), {
-        status: 500,
+        status: statusCode,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }

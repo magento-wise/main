@@ -40,7 +40,7 @@ export async function fetchVideoTranscripts(channelId: string, supabase: any, fo
         
         // Use Enhanced Transcript Service for better extraction
         const { EnhancedTranscriptService } = await import('./enhanced-transcript-service.ts');
-        const transcriptService = new EnhancedTranscriptService(apiManager);
+        const transcriptService = new EnhancedTranscriptService(apiManager, supabase);
         
         console.log(`🔍 Starting transcript extraction for video: ${video.id}`);
         const transcript = await transcriptService.extractTranscript(video.id);

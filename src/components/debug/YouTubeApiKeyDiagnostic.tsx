@@ -52,11 +52,10 @@ export const YouTubeApiKeyDiagnostic: React.FC = () => {
         return;
       }
 
-      // Fetch YouTube API keys from platform_api_keys
+      // Fetch YouTube API keys from youtube_api_keys
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
         .order('created_at', { ascending: false });
 
       if (error) {

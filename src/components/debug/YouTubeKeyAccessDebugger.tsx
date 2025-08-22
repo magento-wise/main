@@ -74,12 +74,11 @@ export const YouTubeKeyAccessDebugger: React.FC = () => {
         });
       }
 
-      // Test 3: Check platform_api_keys access with RLS
-      console.log('🔍 Test 3: Testing platform_api_keys access...');
+      // Test 3: Check youtube_api_keys access with RLS
+      console.log('🔍 Test 3: Testing youtube_api_keys access...');
       const { data: platformKeys, error: platformError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .in('provider', ['youtube', 'youtube_v3', 'youtube_data'])
         .limit(5);
 
       if (platformError) {
@@ -123,12 +122,11 @@ export const YouTubeKeyAccessDebugger: React.FC = () => {
         });
       }
 
-      // Test 5: Check if platform_api_keys have user_id set
-      console.log('🔍 Test 5: Checking platform_api_keys user_id assignment...');
+      // Test 5: Check if youtube_api_keys have user_id set
+      console.log('🔍 Test 5: Checking youtube_api_keys user_id assignment...');
       const { data: userKeys, error: userKeysError } = await supabase
-        .from('platform_api_keys')
-        .select('id, provider, user_id, status')
-        .in('provider', ['youtube', 'youtube_v3', 'youtube_data'])
+        .from('youtube_api_keys')
+        .select('id, user_id, is_active')
         .limit(10);
 
       if (userKeysError) {
@@ -157,10 +155,9 @@ export const YouTubeKeyAccessDebugger: React.FC = () => {
       // Test 6: Try to access keys as current user
       console.log('🔍 Test 6: Testing user-specific key access...');
       const { data: userSpecificKeys, error: userSpecificError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('user_id', user?.id)
-        .in('provider', ['youtube', 'youtube_v3', 'youtube_data']);
+        .eq('user_id', user?.id);
 
       if (userSpecificError) {
         tests.push({

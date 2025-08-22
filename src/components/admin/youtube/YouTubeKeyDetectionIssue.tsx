@@ -15,29 +15,26 @@ const YouTubeKeyDetectionIssue = () => {
   const { data: keyStats, refetch, isLoading } = useQuery({
     queryKey: ['youtubeKeyDetection'],
     queryFn: async () => {
-      // Get all YouTube API keys from platform_api_keys
+      // Get all YouTube API keys from youtube_api_keys
       const { data: allKeys, error: allKeysError } = await supabase
-        .from('platform_api_keys')
-        .select('*')
-        .eq('provider', 'youtube');
+        .from('youtube_api_keys')
+        .select('*');
 
       if (allKeysError) throw allKeysError;
 
       // Get active YouTube API keys
       const { data: activeKeys, error: activeKeysError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
-        .eq('status', 'active');
+        .eq('is_active', true);
 
       if (activeKeysError) throw activeKeysError;
 
       // Get YouTube API keys that start with AIza (YouTube format)
       const { data: aizaKeys, error: aizaKeysError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
-        .eq('status', 'active')
+        .eq('is_active', true)
         .ilike('api_key', 'AIza%');
 
       if (aizaKeysError) throw aizaKeysError;
@@ -86,7 +83,7 @@ const YouTubeKeyDetectionIssue = () => {
           }
           
           await supabase
-            .from('platform_api_keys')
+            .from('youtube_api_keys')
             .update(updateData)
             .eq('id', key.id);
           
@@ -98,9 +95,9 @@ const YouTubeKeyDetectionIssue = () => {
         } else {
           // Deactivate invalid keys
           await supabase
-            .from('platform_api_keys')
+            .from('youtube_api_keys')
             .update({ 
-              status: 'inactive',
+              is_active: false,
               error_count: (key.error_count || 0) + 1
             })
             .eq('id', key.id);

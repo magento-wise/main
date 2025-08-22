@@ -231,10 +231,9 @@ export const DeepYouTubeAPIDiagnostic = () => {
 
       // Get all YouTube API keys
       const { data: keys, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
-        .eq('status', 'active');
+        .eq('is_active', true);
 
       if (error || !keys || keys.length === 0) {
         alert('No YouTube API keys found in database');

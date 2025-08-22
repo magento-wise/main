@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Youtube, Plus, Loader2 } from 'lucide-react';
+import { convertToHandleUrl } from '@/utils/youtubeChannelUtils';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -70,11 +71,14 @@ const QuickChannelSetup: React.FC<QuickChannelSetupProps> = ({ userId, onChannel
         throw new Error('Failed to find customer record');
       }
 
+      // Convert to modern @handle format
+      const modernChannelUrl = await convertToHandleUrl(channelUrl.trim());
+      
       const { data, error } = await supabase
         .from('youtube_channels')
         .insert({
           customer_id: customer.id,
-          channel_url: channelUrl.trim(),
+          channel_url: modernChannelUrl,
           channel_id: channelId,
           channel_name: channelName,
           active_status: true,
