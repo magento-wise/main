@@ -27,8 +27,28 @@ export class CronService {
     try {
       console.log('🔄 CronService: Fetching all cron jobs...');
       
-      // Try to get jobs with last run data first
+      // Try to get jobs with last run data first using the updated function
       const { data: jobsWithLastRun, error: lastRunError } = await supabase.rpc('get_all_cron_jobs_with_last_run' as any);
+      
+      if (lastRunError) {
+        console.error('❌ CronService: Error with get_all_cron_jobs_with_last_run:', lastRunError);
+        
+        // If it's a permission error, provide a helpful message
+        if (lastRunError.message.includes('permission') || lastRunError.message.includes('schema')) {
+          return { 
+            data: null, 
+            error: 'Cron schema access denied. Please run the cron access fix script in your Supabase SQL editor.', 
+            success: false 
+          };
+        }
+        
+        // If the function doesn't exist, try the fallback
+        if (lastRunError.message.includes('function') && lastRunError.message.includes('does not exist')) {
+          console.log('⚠️ CronService: get_all_cron_jobs_with_last_run function not found, using fallback');
+        } else {
+          return { data: null, error: lastRunError.message, success: false };
+        }
+      }
       
       if (!lastRunError && jobsWithLastRun && Array.isArray(jobsWithLastRun)) {
         console.log('✅ CronService: Got jobs with last run data');
@@ -36,19 +56,22 @@ export class CronService {
           jobid: job.jobid,
           schedule: job.schedule,
           command: job.command,
-          nodename: job.nodename,
-          nodeport: job.nodeport,
-          database: job.database,
-          username: job.username,
+          nodename: null, // Not provided by the function
+          nodeport: null, // Not provided by the function
+          database: null, // Not provided by the function
+          username: null, // Not provided by the function
           active: job.active,
-          jobname: job.jobname,
+          jobname: `Job ${job.jobid}`, // Fallback name
           lastRun: job.last_run ? new Date(job.last_run) : undefined,
-          successRate: job.last_run_status === 'succeeded' ? 100 : 0,
-          averageDuration: job.last_run_duration || 0,
+          successRate: job.last_run_status === 'succeeded' ? 100 : 
+                      job.last_run_status === 'failed' ? 0 : 
+                      job.last_run_status === 'never' ? 0 : 50,
+          averageDuration: job.duration_seconds || 0,
           isRunning: false,
           totalRuns: job.last_run ? 1 : 0,
           failedRuns: job.last_run_status === 'failed' ? 1 : 0,
-          lastError: job.last_run_status === 'failed' ? 'Last run failed' : undefined
+          lastError: job.last_run_status === 'failed' ? 'Last run failed' : 
+                    job.last_run_status === 'never' ? 'No runs yet' : undefined
         }));
         
         this.lastCheckTime = new Date();
