@@ -91,20 +91,7 @@ export function SidebarNavigation() {
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-black">
               DEVELOPER TOOLS
             </SidebarGroupLabel>
-            <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-              <button 
-                onClick={refreshOwnerAccess}
-                className="text-xs text-blue-400 px-2 py-1 font-medium hover:text-blue-300 cursor-pointer"
-                title="Refresh owner access"
-              >
-                🔄 Refresh Access
-              </button>
-            </div>
-            <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-                    <p className="text-xs text-green-400 px-2 py-1 font-medium">
-        {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - AR Dashboard: Purple Design Implementation - Cursor
-      </p>
-            </div>
+
             <SidebarGroupContent>
               <SidebarMenu>
 
