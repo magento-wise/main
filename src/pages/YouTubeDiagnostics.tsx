@@ -21,7 +21,9 @@ import {
   Play,
   Ban,
   RotateCcw,
-  Database
+  Database,
+  FileText,
+  Copy
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
