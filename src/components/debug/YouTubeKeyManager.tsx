@@ -45,10 +45,9 @@ export const YouTubeKeyManager = () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
         .eq('user_id', customer.user_id)
-        .eq('provider', 'youtube')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -101,11 +100,10 @@ export const YouTubeKeyManager = () => {
 
       // Add to database
       const { error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .insert({
-          provider: 'youtube',
           api_key: newKey.trim(),
-          status: 'active',
+          is_active: true,
           daily_quota_limit: 10000,
           daily_quota_used: 0,
           error_count: 0,
@@ -137,7 +135,7 @@ export const YouTubeKeyManager = () => {
   const deleteKey = async (keyId: string) => {
     try {
       const { error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .delete()
         .eq('id', keyId);
 

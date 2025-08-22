@@ -27,7 +27,7 @@ export const UserYouTubeApiKeyManager = () => {
   const [testingKeyId, setTestingKeyId] = useState<string | null>(null);
   const [deletingKeyId, setDeletingKeyId] = useState<string | null>(null);
 
-  // Fetch user's YouTube API keys from platform_api_keys
+  // Fetch user's YouTube API keys from youtube_api_keys
   const [apiKeys, setApiKeys] = useState<PlatformApiKey[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -37,7 +37,7 @@ export const UserYouTubeApiKeyManager = () => {
     setLoading(true);
     try {
       // Use a more direct fetch approach to avoid TypeScript issues
-      const result = await fetch('/rest/v1/platform_api_keys', {
+      const result = await fetch('/rest/v1/youtube_api_keys', {
         method: 'GET',
         headers: {
           'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5MzM4NDgsImV4cCI6MjA2NDUwOTg0OH0.fa0KL3tXe8wfkXa0scHYbKAF6o2JS25f8t3KInSqZ5k',
@@ -48,7 +48,7 @@ export const UserYouTubeApiKeyManager = () => {
       
       if (result.ok) {
         const data = await result.json();
-        setApiKeys((data || []).filter((k: any) => k.user_id === user.id && k.provider === 'youtube'));
+        setApiKeys((data || []).filter((k: any) => k.user_id === user.id));
       } else {
         setApiKeys([]);
       }
@@ -117,9 +117,9 @@ export const UserYouTubeApiKeyManager = () => {
         return;
       }
 
-      // Save to platform_api_keys table
+      // Save to youtube_api_keys table
       const { error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .insert({
           user_id: user.id,
           provider: 'youtube',
@@ -185,7 +185,7 @@ export const UserYouTubeApiKeyManager = () => {
     setDeletingKeyId(keyId);
     try {
       // Avoid TypeScript issues with supabase call
-      await fetch('/rest/v1/platform_api_keys', {
+      await fetch('/rest/v1/youtube_api_keys', {
         method: 'PATCH',
         headers: {
           'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5MzM4NDgsImV4cCI6MjA2NDUwOTg0OH0.fa0KL3tXe8wfkXa0scHYbKAF6o2JS25f8t3KInSqZ5k',
