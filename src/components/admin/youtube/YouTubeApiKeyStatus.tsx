@@ -17,15 +17,14 @@ const YouTubeApiKeyStatus = () => {
   const [isValidating, setIsValidating] = useState(false);
   const [deletingKeyId, setDeletingKeyId] = useState<string | null>(null);
 
-  // Fetch existing API keys from platform_api_keys
+  // Fetch existing API keys from youtube_api_keys
   const { data: apiKeys, refetch, isLoading } = useQuery({
     queryKey: ['youtubeApiKeysStatus'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
-        .eq('status', 'active')
+        .eq('is_active', true)
         .order('created_at', { ascending: false });
       
       if (error) throw error;
@@ -89,9 +88,8 @@ const YouTubeApiKeyStatus = () => {
 
       // Check if key already exists
       const { data: existingKey } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('id')
-        .eq('provider', 'youtube')
         .eq('api_key', newApiKey.trim())
         .single();
 
@@ -106,11 +104,10 @@ const YouTubeApiKeyStatus = () => {
 
       // Insert new API key
       const { error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .insert({
-          provider: 'youtube',
           api_key: newApiKey.trim(),
-          status: 'active',
+          is_active: true,
           daily_quota_limit: 10000,
           daily_quota_used: 0,
           error_count: 0,
@@ -144,10 +141,9 @@ const YouTubeApiKeyStatus = () => {
     setDeletingKeyId(keyId);
     try {
       const { error } = await supabase
-        .from('platform_api_keys')
-        .update({ status: 'disabled' })
-        .eq('id', keyId)
-        .eq('provider', 'youtube');
+        .from('youtube_api_keys')
+        .update({ is_active: false })
+        .eq('id', keyId);
 
       if (error) throw error;
 

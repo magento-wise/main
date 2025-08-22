@@ -25,9 +25,8 @@ const SystemStatisticsCard = () => {
 
       // Get API key statistics
       const { data: apiKeys } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
         .eq('status', 'active');
 
       // Calculate error statistics

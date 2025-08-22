@@ -15,15 +15,14 @@ export const YouTubeApiKeyManager = () => {
   const { isValidating, isSaving, deletingKeyId, saveApiKey, deleteApiKey } = useYouTubeApiKeyOperations();
   const [syncing, setSyncing] = useState(false);
 
-  // Fetch YouTube API keys from platform_api_keys
+  // Fetch YouTube API keys from youtube_api_keys
   const { data: apiKeysData, refetch: refetchApiKeys } = useQuery({
     queryKey: ['youtubeApiKeys'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
-        .eq('status', 'active')
+        .eq('is_active', true)
         .order('created_at', { ascending: false });
       
       if (error) throw error;
