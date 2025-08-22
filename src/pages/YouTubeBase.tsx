@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, FileText, Youtube, Copy, Check } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { extractTranscript } from '@/api/transcript-extract';
+import { extractTranscript as extractTranscriptAPI } from '@/api/transcript-extract';
 
 interface TranscriptResponse {
   success: boolean;
@@ -58,7 +58,7 @@ export default function YouTubeBase() {
 
     try {
       // Call the transcript extraction service
-      const data = await extractTranscript({
+      const data = await extractTranscriptAPI({
         video_id: videoId,
         user_id: user?.id || '',
       });
