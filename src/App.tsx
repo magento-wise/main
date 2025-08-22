@@ -98,6 +98,7 @@ import YouTubeSystemStats from "./pages/admin/YouTubeSystemStats";
 import TranscriptLabPage from "./pages/TranscriptLab";
 import EmergencyDashboard from "./pages/EmergencyDashboard";
 import TranscriptCenter from "./pages/TranscriptCenter";
+import YouTubeBase from "./pages/YouTubeBase";
 
 
 import Articles from "./pages/Articles";
@@ -358,6 +359,7 @@ const AppContent = () => {
                   <YouTubeSystemStats />
                 </SecurityGuard>
               } />
+              <Route path="/youtube-base" element={<YouTubeBase />} />
               <Route path="/transcript-lab" element={<TranscriptLabPage />} />
               <Route path="/transcript-center" element={<TranscriptCenter />} />
               <Route path="/emergency-dashboard" element={<EmergencyDashboard />} />

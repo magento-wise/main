@@ -259,6 +259,13 @@ export const developerItems = [
 
 export const openYouTubeItems = [
   {
+    title: 'Base',
+    url: '/youtube-base',
+    icon: FileText,
+    description: 'Extract real transcripts from YouTube videos using our transcript service',
+    badge: 'NEW'
+  },
+  {
     title: 'Youtube Diagnostics',
     url: '/dev-tools/youtube-diagnostics',
     icon: Youtube,
