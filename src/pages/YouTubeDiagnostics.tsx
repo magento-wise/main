@@ -158,8 +158,7 @@ export default function YouTubeDiagnostics() {
         {
           event: '*',
           schema: 'public',
-          table: 'platform_api_keys',
-          filter: 'provider=eq.youtube'
+          table: 'youtube_api_keys'
         },
         (payload) => {
           console.log('YouTube API key updated:', payload);
@@ -189,9 +188,8 @@ export default function YouTubeDiagnostics() {
   const loadStoredDiagnostics = async () => {
     try {
       const { data: apiKeys, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -215,7 +213,7 @@ export default function YouTubeDiagnostics() {
         return {
           id: key.id,
           api_key: key.api_key,
-          key_name: `YouTube Key ${key.id.slice(0, 8)}`,
+          key_name: key.key_name || `YouTube Key ${key.id.slice(0, 8)}`,
           status,
           rotation_status: (key.rotation_status as 'in_use' | 'cooldown' | 'excluded') || 'in_use',
           last_error: key.last_error || (key.last_error_at ? 'Previous error recorded' : undefined),
