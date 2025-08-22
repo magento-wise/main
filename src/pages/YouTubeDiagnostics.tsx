@@ -30,6 +30,7 @@ import { resetFailedYouTubeKeys } from '@/utils/resetFailedYouTubeKeys';
 import { fixYouTubeApiTestFailures } from '@/utils/fixYouTubeApiTestFailures';
 import { UnifiedYouTubeKeyDetector } from '@/services/UnifiedYouTubeKeyDetector';
 import { AutomatedKeyRotationService } from '@/services/AutomatedKeyRotationService';
+import { extractTranscript } from '@/api/transcript-extract';
 
 interface APIKeyDiagnostic {
   id: string;
@@ -67,6 +68,84 @@ export default function YouTubeDiagnostics() {
   const [progress, setProgress] = useState(0);
   const [currentTestingKey, setCurrentTestingKey] = useState<string>('');
   const [rotationFilter, setRotationFilter] = useState<'all' | 'in_use' | 'cooldown' | 'excluded'>('all');
+  
+  // Transcript extraction state
+  const [transcriptUrl, setTranscriptUrl] = useState('');
+  const [transcript, setTranscript] = useState<string>('');
+  const [isExtractingTranscript, setIsExtractingTranscript] = useState(false);
+  const [transcriptError, setTranscriptError] = useState<string>('');
+  const [copied, setCopied] = useState(false);
+
+  // Transcript extraction functions
+  const extractVideoId = (url: string): string | null => {
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+      /youtube\.com\/watch\?.*v=([^&\n?#]+)/,
+    ];
+
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match) return match[1];
+    }
+    return null;
+  };
+
+  const handleExtractTranscript = async () => {
+    if (!transcriptUrl.trim()) {
+      setTranscriptError('Please enter a YouTube URL');
+      return;
+    }
+
+    const videoId = extractVideoId(transcriptUrl);
+    if (!videoId) {
+      setTranscriptError('Invalid YouTube URL. Please enter a valid YouTube video URL.');
+      return;
+    }
+
+    setIsExtractingTranscript(true);
+    setTranscriptError('');
+    setTranscript('');
+
+    try {
+      const data = await extractTranscript({
+        video_id: videoId,
+        user_id: '', // Will be handled by the service
+      });
+
+      if (data.success && data.transcript) {
+        setTranscript(data.transcript);
+        toast.success('Transcript extracted successfully!');
+      } else {
+        setTranscriptError(data.error || 'Failed to extract transcript');
+      }
+    } catch (err) {
+      console.error('❌ Error extracting transcript:', err);
+      setTranscriptError('Failed to connect to transcript service. Please try again.');
+    } finally {
+      setIsExtractingTranscript(false);
+    }
+  };
+
+  const copyToClipboard = async () => {
+    if (transcript) {
+      try {
+        await navigator.clipboard.writeText(transcript);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        toast.success('Transcript copied to clipboard!');
+      } catch (err) {
+        console.error('Failed to copy transcript:', err);
+        toast.error('Failed to copy transcript');
+      }
+    }
+  };
+
+  const clearTranscriptForm = () => {
+    setTranscriptUrl('');
+    setTranscript('');
+    setTranscriptError('');
+    setCopied(false);
+  };
 
   useEffect(() => {
     loadStoredDiagnostics();
@@ -1010,6 +1089,112 @@ Check browser console for detailed logs.`);
               <li>• Verify enhanced fields are present in the test results</li>
             </ul>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Transcript Extraction Section - Blue Frame */}
+      <Card className="border-blue-500 bg-blue-50/10">
+        <CardHeader className="bg-blue-500/10 border-b border-blue-200">
+          <CardTitle className="flex items-center gap-2 text-blue-700">
+            <FileText className="h-5 w-5" />
+            YouTube Transcript Extraction
+          </CardTitle>
+          <CardDescription className="text-blue-600">
+            Extract real transcripts from YouTube videos using our advanced transcript service
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* URL Input */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-blue-700">YouTube Video URL</label>
+            <div className="flex gap-2">
+              <input
+                type="url"
+                placeholder="https://www.youtube.com/watch?v=..."
+                value={transcriptUrl}
+                onChange={(e) => setTranscriptUrl(e.target.value)}
+                className="flex-1 px-3 py-2 border border-blue-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                disabled={isExtractingTranscript}
+              />
+              <Button 
+                onClick={handleExtractTranscript} 
+                disabled={isExtractingTranscript || !transcriptUrl.trim()}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {isExtractingTranscript ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                    Extracting...
+                  </>
+                ) : (
+                  <>
+                    <FileText className="w-4 h-4 mr-2" />
+                    Extract
+                  </>
+                )}
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={clearTranscriptForm}
+                disabled={isExtractingTranscript}
+                className="border-blue-300 text-blue-700 hover:bg-blue-50"
+              >
+                Clear
+              </Button>
+            </div>
+
+            {transcriptError && (
+              <Alert variant="destructive" className="border-red-300 bg-red-50">
+                <AlertDescription className="text-red-700">{transcriptError}</AlertDescription>
+              </Alert>
+            )}
+          </div>
+
+          {/* Transcript Display */}
+          {transcript && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-medium text-blue-700">Extracted Transcript</h4>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={copyToClipboard}
+                  className="border-blue-300 text-blue-700 hover:bg-blue-50"
+                >
+                  {copied ? (
+                    <>
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4 mr-2" />
+                      Copy
+                    </>
+                  )}
+                </Button>
+              </div>
+              <textarea
+                value={transcript}
+                readOnly
+                className="w-full min-h-[300px] p-3 border border-blue-300 rounded-md bg-white font-mono text-sm resize-none focus:outline-none"
+                placeholder="Transcript will appear here..."
+              />
+              <div className="text-sm text-blue-600">
+                <p>Character count: {transcript.length}</p>
+                <p>Word count: {transcript.split(/\s+/).length}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Empty State */}
+          {!transcript && !isExtractingTranscript && !transcriptError && (
+            <div className="text-center py-8 text-blue-600">
+              <FileText className="w-12 h-12 mx-auto mb-4 text-blue-400" />
+              <p className="text-lg font-medium mb-2">Ready to Extract Transcripts</p>
+              <p>Enter a YouTube URL above to get started with real transcript extraction.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
